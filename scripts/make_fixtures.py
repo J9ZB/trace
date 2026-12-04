@@ -212,6 +212,7 @@ def _video(ffmpeg: str, out: Path, src: str, seconds: float, size: str, rate: in
     if location:
         cmd += ["-metadata", f"location={location}"]
     cmd.append(str(out))
+    out.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(cmd, check=True)
 
 
@@ -320,6 +321,291 @@ def make_phase1(out: Path) -> dict:
     return manifest
 
 
+# --- Phase 2: platform exports + capture site ----------------------------------------------------
+
+
+def _meta_mojibake(v: object) -> object:
+    """Meta exports write UTF-8 bytes as Latin-1 code points (\\u00c3\\u00a9 for é)."""
+    if isinstance(v, str):
+        return v.encode("utf-8").decode("latin-1")
+    if isinstance(v, list):
+        return [_meta_mojibake(x) for x in v]
+    if isinstance(v, dict):
+        return {k: _meta_mojibake(x) for k, x in v.items()}
+    return v
+
+
+def _write_meta_json(path: Path, obj: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(_meta_mojibake(obj), ensure_ascii=True, indent=2), encoding="utf-8")
+
+
+def _zip_dir(src: Path, zip_path: Path, prefix: str = "") -> None:
+    import zipfile
+
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+        for f in sorted(src.rglob("*")):
+            if f.is_file():
+                zf.write(f, (prefix + "/" if prefix else "") + f.relative_to(src).as_posix())
+
+
+def _photo(path: Path, seed: int) -> None:
+    """Platform-delivered photo: re-encoded, no EXIF (Meta strips it)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(_jpeg(_scene(seed, (480, 360)), 85))
+
+
+FB_ROOT_PREFIX = "facebook-tracefixture-20240510"
+T0 = 1714557600  # 2024-05-01T10:00:00Z
+DAY = 86400
+
+
+def _iso(ts: int) -> str:
+    from datetime import UTC, datetime
+
+    return datetime.fromtimestamp(ts, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def make_facebook(root: Path, ffmpeg: str | None) -> dict:
+    media = "your_facebook_activity/posts/media/Mobileuploads_3141"
+
+    def m(uri: str, created: int, exif: dict | None = None, video: bool = False, **kw: object) -> dict:
+        d: dict = {"uri": uri, "creation_timestamp": created, **kw}
+        if exif is not None:
+            d["media_metadata"] = {("video_metadata" if video else "photo_metadata"): {"exif_data": [exif]}}
+        return d
+
+    photo1 = m(f"{media}/fb_photo_1.jpg", T0 + DAY - 60,
+               {"upload_ip": "203.0.113.10", "taken_timestamp": T0 + DAY - 3600, "latitude": 26.2235,
+                "longitude": 50.5876, "camera_make": "TraceCam", "camera_model": "Synth 1", "iso_speed": 100},
+               title="Mobile uploads")
+    photo2 = m(f"{media}/fb_photo_2.jpg", T0 + DAY - 50,
+               {"upload_ip": "203.0.113.10", "taken_timestamp": T0 + DAY - 3300}, title="Mobile uploads")
+    video1 = m(f"{media}/fb_video_1.mp4", T0 + 2 * DAY - 10,
+               {"upload_ip": "198.51.100.7", "upload_timestamp": T0 + 2 * DAY - 10}, video=True)
+    photo3 = m(f"{media}/fb_photo_3.jpg", T0 + 6 * DAY, {"upload_ip": "203.0.113.11"}, description="Sunset ❤️")
+    missing = m(f"{media}/fb_photo_missing.jpg", T0 + 5 * DAY, {"upload_ip": "203.0.113.12"})
+    album2 = m("your_facebook_activity/posts/media/Trip_2024/fb_album_2.jpg", T0 + 7 * DAY,
+               {"taken_timestamp": T0 + 7 * DAY - 7200}, description="Harbour at dusk")
+    video2 = m("your_facebook_activity/posts/media/videos/fb_video_2.mp4", T0 + 8 * DAY, {"upload_ip": "198.51.100.8"},
+               video=True, description="Standalone video #clip", title="")
+    uncat = m("your_facebook_activity/posts/media/uncategorized/fb_uncat_1.jpg", T0 + 9 * DAY, {},
+              description="Uncategorised photo")
+
+    def post(ts: int, text: str | None, atts: list[dict], title: str = "Trace Fixture Rémi updated his status.",
+             **kw: object) -> dict:
+        d: dict = {"timestamp": ts, "title": title, **kw}
+        if text is not None:
+            d["data"] = [{"post": text}, {"update_timestamp": ts + 5}]
+        if atts:
+            d["attachments"] = [{"data": atts}]
+        return d
+
+    text1 = "Café au lait ☕ — مرحبا بالعالم 🌍 #morning @friend.one"
+    posts = [
+        post(T0, text1, []),
+        post(T0 + DAY, "Two photos from the market", [{"media": photo1}, {"media": photo2}],
+             tags=[{"name": "Friend One"}]),
+        post(T0 + 2 * DAY, "Short clip", [{"media": video1}]),
+        post(T0 + 3 * DAY, "Read this https://example.org/article?id=1 #news",
+             [{"external_context": {"url": "https://example.org/article?id=1", "name": "Article"}}]),
+        post(T0 + 4 * DAY, "At the souq", [{"place": {"name": "Souq Waqif", "address": "Doha",
+                                                        "coordinate": {"latitude": 25.2867, "longitude": 51.5333},
+                                                        "url": "https://www.facebook.com/souqwaqif"}}]),
+        post(T0 + 5 * DAY, "Lost photo", [{"media": missing}]),
+        post(T0 + 6 * DAY, None, [{"media": photo3}], title="Trace Fixture Rémi added a new photo."),
+    ]
+    _write_meta_json(root / "your_facebook_activity/posts/your_posts__check_ins__photos_and_videos_1.json", posts)
+    _write_meta_json(root / "your_facebook_activity/posts/album/0.json", {
+        "name": "Trip ✈️ 2024", "description": "Album description", "last_modified_timestamp": T0 + 7 * DAY + 600,
+        "photos": [photo1, album2], "cover_photo": photo1})
+    _write_meta_json(root / "your_facebook_activity/posts/your_videos.json", {"videos_v2": [video1, video2]})
+    _write_meta_json(root / "your_facebook_activity/posts/your_uncategorized_photos.json", {"other_photos_v2": [uncat]})
+    _write_meta_json(root / "personal_information/profile_information/profile_information.json", {"profile_v2": {
+        "name": {"full_name": "Trace Fixture Rémi", "first_name": "Rémi", "last_name": "Fixture"},
+        "username": "trace.fixture.remi", "profile_uri": "https://www.facebook.com/trace.fixture.remi",
+        "registration_timestamp": T0 - 400 * DAY}})
+    # an unrelated activity file the importer should ignore without complaint
+    _write_meta_json(root / "your_facebook_activity/comments_and_reactions/comments.json", {"comments_v2": []})
+
+    for i, d in enumerate((photo1, photo2, photo3, album2, uncat)):
+        _photo(root / d["uri"], 900 + i)
+    if ffmpeg:
+        _video(ffmpeg, root / video1["uri"], "testsrc", 2, "320x240", 25, None)
+        _video(ffmpeg, root / video2["uri"], "testsrc2", 2, "320x240", 25, None)
+
+    return {
+        "account": {"handle": "trace.fixture.remi", "display_name": "Trace Fixture Rémi",
+                    "profile_url": "https://www.facebook.com/trace.fixture.remi"},
+        "posts": [
+            {"kind": "post", "posted": _iso(T0), "text": text1, "media": [], "hashtags": ["morning"],
+             "mentions": ["friend.one"]},
+            {"kind": "post", "posted": _iso(T0 + DAY), "text": "Two photos from the market",
+             "media": ["fb_photo_1.jpg", "fb_photo_2.jpg"], "tags": ["Friend One"]},
+            {"kind": "post", "posted": _iso(T0 + 2 * DAY), "text": "Short clip", "media": ["fb_video_1.mp4"]},
+            {"kind": "post", "posted": _iso(T0 + 3 * DAY), "text": "Read this https://example.org/article?id=1 #news",
+             "media": [], "links": ["https://example.org/article?id=1"], "hashtags": ["news"]},
+            {"kind": "post", "posted": _iso(T0 + 4 * DAY), "text": "At the souq", "media": [],
+             "place": {"name": "Souq Waqif", "lat": 25.2867, "lon": 51.5333}},
+            {"kind": "post", "posted": _iso(T0 + 5 * DAY), "text": "Lost photo", "media": [],
+             "missing": ["fb_photo_missing.jpg"]},
+            {"kind": "post", "posted": _iso(T0 + 6 * DAY), "text": "Sunset ❤️", "media": ["fb_photo_3.jpg"]},
+            {"kind": "album", "posted": _iso(T0 + 7 * DAY + 600), "title": "Trip ✈️ 2024", "text": "Album description",
+             "media": ["fb_photo_1.jpg", "fb_album_2.jpg"]},
+            {"kind": "video", "posted": _iso(T0 + 8 * DAY), "text": "Standalone video #clip",
+             "media": ["fb_video_2.mp4"]},
+            {"kind": "photo", "posted": _iso(T0 + 9 * DAY), "text": "Uncategorised photo", "media": ["fb_uncat_1.jpg"]},
+        ],
+        "media_files": 7,
+        "missing": ["fb_photo_missing.jpg"],
+        "media_truth": {
+            "fb_photo_1.jpg": {"taken": _iso(T0 + DAY - 3600), "ip": "203.0.113.10", "lat": 26.2235, "lon": 50.5876,
+                               "camera": "TraceCam Synth 1", "posts": 2},
+            "fb_photo_2.jpg": {"taken": _iso(T0 + DAY - 3300), "ip": "203.0.113.10"},
+            "fb_video_1.mp4": {"taken": None, "ip": "198.51.100.7"},
+            "fb_album_2.jpg": {"taken": _iso(T0 + 7 * DAY - 7200), "ip": None},
+        },
+    }
+
+
+def make_facebook_old(root: Path) -> dict:
+    """Pre-2023 layout: posts/your_posts_1.json, photos_and_videos/ media, profile_information/."""
+    photo = {"uri": "photos_and_videos/MobileUploads_1/old_1.jpg", "creation_timestamp": T0 - 300 * DAY,
+             "media_metadata": {"photo_metadata": {"exif_data": [{"upload_ip": "192.0.2.4",
+                                                                 "taken_timestamp": T0 - 301 * DAY}]}}}
+    _write_meta_json(root / "posts/your_posts_1.json", [
+        {"timestamp": T0 - 300 * DAY, "data": [{"post": "Old layout — première publication"}],
+         "attachments": [{"data": [{"media": photo}]}], "title": "Old post"},
+        {"timestamp": T0 - 299 * DAY, "data": [{"post": "Second old post"}]},
+    ])
+    _write_meta_json(root / "profile_information/profile_information.json", {"profile": {
+        "name": "Old Layout User", "profile_uri": "https://www.facebook.com/old.layout.user"}})
+    _photo(root / photo["uri"], 950)
+    return {"account": {"handle": "old.layout.user"},
+            "posts": [{"posted": _iso(T0 - 300 * DAY), "text": "Old layout — première publication",
+                       "media": ["old_1.jpg"]},
+                      {"posted": _iso(T0 - 299 * DAY), "text": "Second old post", "media": []}]}
+
+
+def make_instagram(root: Path, ffmpeg: str | None) -> dict:
+    def med(uri: str, ts: int, title: str = "", lat: float | None = None, lon: float | None = None,
+            video: bool = False) -> dict:
+        d: dict = {"uri": uri, "creation_timestamp": ts, "title": title}
+        if lat is not None:
+            d["media_metadata"] = {("video_metadata" if video else "photo_metadata"): {
+                "exif_data": [{"latitude": lat, "longitude": lon}]}}
+        return d
+
+    single = med("media/posts/202405/ig_1.jpg", T0, "Morning light ☀️ #sun @trace_friend", 24.7136, 46.6753)
+    car = [med(f"media/posts/202405/ig_car_{i}.jpg", T0 + DAY + i) for i in range(3)]
+    reel = med("media/reels/202405/ig_reel_1.mp4", T0 + 2 * DAY, "Reel caption 🎬", video=True)
+    story = med("media/stories/202405/ig_story_1.jpg", T0 + 3 * DAY, "")
+    _write_meta_json(root / "your_instagram_activity/content/posts_1.json", [
+        {"media": [single]},
+        {"media": car, "title": "Carousel — três fotos 📸", "creation_timestamp": T0 + DAY},
+    ])
+    _write_meta_json(root / "your_instagram_activity/content/reels.json", {"ig_reels_media": [{"media": [reel]}]})
+    _write_meta_json(root / "your_instagram_activity/content/stories.json", {"ig_stories": [story]})
+    _write_meta_json(root / "personal_information/personal_information/personal_information.json", {"profile_user": [
+        {"string_map_data": {"Username": {"value": "trace_fixture_ig", "timestamp": 0},
+                             "Name": {"value": "Trace Fixtüre", "timestamp": 0}}}]})
+    for i, d in enumerate([single, *car, story]):
+        _photo(root / d["uri"], 960 + i)
+    if ffmpeg:
+        _video(ffmpeg, root / reel["uri"], "testsrc", 2, "240x320", 25, None)
+    return {
+        "account": {"handle": "trace_fixture_ig", "display_name": "Trace Fixtüre"},
+        "posts": [
+            {"kind": "post", "posted": _iso(T0), "text": "Morning light ☀️ #sun @trace_friend", "media": ["ig_1.jpg"],
+             "lat": 24.7136, "lon": 46.6753},
+            {"kind": "post", "posted": _iso(T0 + DAY), "text": "Carousel — três fotos 📸",
+             "media": ["ig_car_0.jpg", "ig_car_1.jpg", "ig_car_2.jpg"]},
+            {"kind": "reel", "posted": _iso(T0 + 2 * DAY), "text": "Reel caption 🎬", "media": ["ig_reel_1.mp4"]},
+            {"kind": "story", "posted": _iso(T0 + 3 * DAY), "text": "", "media": ["ig_story_1.jpg"]},
+        ],
+    }
+
+
+def make_tiktok(out: Path) -> dict:
+    older = {
+        "Profile": {"Profile Information": {"ProfileMap": {"userName": "trace.fixture.tt", "bioDescription": "bio ✨",
+                                                           "likesReceived": "12"}}},
+        "Video": {"Videos": {"VideoList": [
+            {"Date": "2024-05-01 10:00:00", "Link": "https://v16.tiktokcdn.example/obj/v1.mp4", "Likes": "3"},
+            {"Date": "2024-05-02 18:30:15", "Link": "https://v16.tiktokcdn.example/obj/v2.mp4", "Likes": "0",
+             "Title": "Dance #fyp @trace.friend", "Location": "Riyadh"},
+            {"Date": "2024-05-03 07:05:00", "Link": "https://v16.tiktokcdn.example/obj/v3.mp4", "Likes": "1"},
+        ]}},
+        "Activity": {"Favorite Videos": {"FavoriteVideoList": [{"Date": "2024-01-01 00:00:00",
+                                                                "Link": "https://www.tiktok.com/@x/video/1"}]},
+                     "Like List": {"ItemFavoriteList": [{"date": "2024-01-02 00:00:00",
+                                                         "link": "https://www.tiktok.com/@y/video/2"}]}},
+    }
+    newer = {
+        "Profile": {"Profile Info": {"ProfileMap": {"userName": "trace.fixture.tt2", "displayName": "TT Two"}}},
+        "Post": {"Posts": {"VideoList": [
+            {"Date": "2024-06-01 12:00:00", "Link": "https://v16.tiktokcdn.example/obj/n1.mp4",
+             "Desc": "Newer layout 🙂"},
+            {"Date": "2024-06-02 12:00:00", "Link": "https://v16.tiktokcdn.example/obj/n2.mp4", "Desc": ""},
+        ]}},
+    }
+    (out / "tiktok").mkdir(parents=True, exist_ok=True)
+    (out / "tiktok" / "user_data_tiktok.json").write_text(json.dumps(older, ensure_ascii=False, indent=2),
+                                                          encoding="utf-8")
+    (out / "tiktok_post_layout").mkdir(parents=True, exist_ok=True)
+    (out / "tiktok_post_layout" / "user_data_tiktok.json").write_text(json.dumps(newer, ensure_ascii=False, indent=2),
+                                                                      encoding="utf-8")
+    return {
+        "older": {"account": {"handle": "trace.fixture.tt"}, "posts": [
+            {"posted": "2024-05-01T10:00:00Z", "text": "", "link": "https://v16.tiktokcdn.example/obj/v1.mp4"},
+            {"posted": "2024-05-02T18:30:15Z", "text": "Dance #fyp @trace.friend", "hashtags": ["fyp"],
+             "mentions": ["trace.friend"]},
+            {"posted": "2024-05-03T07:05:00Z", "text": ""}]},
+        "newer": {"account": {"handle": "trace.fixture.tt2", "display_name": "TT Two"}, "posts": [
+            {"posted": "2024-06-01T12:00:00Z", "text": "Newer layout 🙂"},
+            {"posted": "2024-06-02T12:00:00Z", "text": ""}]},
+    }
+
+
+def make_capture_site(site: Path, ffmpeg: str | None) -> None:
+    site.mkdir(parents=True, exist_ok=True)
+    (site / "pic.png").write_bytes(_save(_pattern_image(77, (300, 200)), "PNG"))
+    long_text = "".join(f"<p>Paragraph {i}: synthetic capture content for Trace.</p>" for i in range(60))
+    (site / "index.html").write_text(f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Trace capture fixture</title>
+<style>body{{font-family:sans-serif;background:#fafafa;margin:24px}} .box{{width:300px;height:200px}}</style></head>
+<body><h1>Trace capture fixture</h1>
+<p id="unicode">Unicode check: café — مرحبا — 🌍</p>
+<img class="box" src="pic.png" alt="pattern">
+<p><a href="page2.html">Second page</a></p>
+{long_text}
+<p id="end">END OF PAGE</p>
+</body></html>
+""", encoding="utf-8")
+    (site / "page2.html").write_text("<!doctype html><title>Page two</title><h1>Page two</h1>", encoding="utf-8")
+    if ffmpeg:
+        _video(ffmpeg, site / "clip.mp4", "testsrc", 2, "320x240", 25, None)
+
+
+def make_phase2(out: Path) -> dict:
+    import shutil
+
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    ffmpeg = _find_ffmpeg()
+    fb = make_facebook(out / "facebook_export", ffmpeg)
+    _zip_dir(out / "facebook_export", out / "facebook_export.zip", FB_ROOT_PREFIX)
+    fb_old = make_facebook_old(out / "facebook_old")
+    ig = make_instagram(out / "instagram_export", ffmpeg)
+    _zip_dir(out / "instagram_export", out / "instagram_export.zip")
+    tt = make_tiktok(out)
+    make_capture_site(out / "capture_site", ffmpeg)
+    manifest = {"facebook": fb, "facebook_old": fb_old, "instagram": ig, "tiktok": tt, "ffmpeg": bool(ffmpeg)}
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    return manifest
+
+
 def _to_utc(dt: str, offset: str) -> str:
     from datetime import datetime
 
@@ -333,6 +619,9 @@ def main() -> None:
     print(f"Wrote {len(paths)} files to {out / 'basic'}")
     man = make_phase1(out / "phase1")
     print(f"Wrote {len(man['files'])} files to {out / 'phase1'}")
+    man2 = make_phase2(out / "phase2")
+    print(f"Wrote platform exports ({len(man2['facebook']['posts'])} Facebook, {len(man2['instagram']['posts'])} "
+          f"Instagram posts), TikTok JSON and a capture site to {out / 'phase2'}")
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ from sqlmodel import col, delete, func, select
 from app.core import config
 from app.core.case import CaseContext
 from app.core.jobs import JobContext
-from app.models import Evidence, Metadata, PHash, utcnow_iso
+from app.models import Evidence, Metadata, PHash, Post, PostMedia, utcnow_iso
 from app.services import dupes, report, tools
 from app.services.metadata import ANALYSIS_VERSION, extract
 
@@ -90,9 +90,12 @@ def _run_locked(ctx: CaseContext, job: JobContext | None, force: bool,
             except Exception as exc:  # noqa: BLE001 - keep going with other extractors
                 tool_problems.add(f"ExifTool failed: {exc}")
 
-            def work(ev: Evidence, p: Path, exif: dict[str, dict[str, Any]] = exif_by_path) -> tuple[Evidence, Any]:
+            hints = platform_hints(ctx, [e.id or 0 for e in batch])
+
+            def work(ev: Evidence, p: Path, exif: dict[str, dict[str, Any]] = exif_by_path,
+                     h: dict[int, dict[str, Any]] = hints) -> tuple[Evidence, Any]:
                 return ev, extract(p, ev.kind, ev.mime, exif.get(str(p)), ev.source_mtime,
-                                   case.timezone_default, thumb_path(ctx, ev))
+                                   case.timezone_default, thumb_path(ctx, ev), h.get(ev.id or 0))
 
             for ev, res in pool.map(lambda a: work(*a), zip(batch, paths, strict=True)):
                 if job and job.cancelled:
@@ -136,6 +139,27 @@ def _run_locked(ctx: CaseContext, job: JobContext | None, force: bool,
     if job:
         job.update(1.0, f"Analysed {done} item(s), {n_groups} duplicate group(s)", force=True)
     return result
+
+
+EXPORT_NAME = {"facebook": "Facebook", "instagram": "Instagram", "tiktok": "TikTok"}
+
+
+def platform_hints(ctx: CaseContext, ids: list[int]) -> dict[int, dict[str, Any]]:
+    """Capture time and location that a platform export recorded for each media item (if any)."""
+    out: dict[int, dict[str, Any]] = {}
+    with ctx.session() as s:
+        rows = s.exec(select(PostMedia, Post).join(Post, col(Post.id) == col(PostMedia.post_id))
+                      .where(col(PostMedia.evidence_id).in_(ids))).all()
+    for pm, post in rows:
+        eid = pm.evidence_id or 0
+        name = EXPORT_NAME.get(post.platform, post.platform)
+        h = out.setdefault(eid, {})
+        if pm.taken_at_utc and (not h.get("taken") or pm.taken_at_utc < h["taken"]):
+            h["taken"] = pm.taken_at_utc
+            h["taken_label"] = f"{name} export media_metadata taken_timestamp (UTC)"
+        if pm.lat is not None and pm.lon is not None and "lat" not in h:
+            h.update({"lat": pm.lat, "lon": pm.lon, "gps_label": f"{name} export media_metadata exif_data"})
+    return out
 
 
 def _save(ctx: CaseContext, ev: Evidence, res: Any, errors: list[str]) -> None:

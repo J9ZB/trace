@@ -15,7 +15,18 @@ from app.api.analysis import start_analysis
 from app.api.deps import require_case
 from app.core.case import CaseContext
 from app.core.jobs import job_to_dict, manager
-from app.models import AuditLog, DuplicateGroup, DuplicateMember, Evidence, Metadata, PHash
+from app.models import (
+    Account,
+    AuditLog,
+    Capture,
+    DuplicateGroup,
+    DuplicateMember,
+    Evidence,
+    Metadata,
+    PHash,
+    Post,
+    PostMedia,
+)
 from app.services import analysis
 from app.services.importer import ImportItem, collect_paths, import_items, remove_tree
 from app.services.metadata import ANALYSIS_VERSION
@@ -48,6 +59,8 @@ def list_evidence(
     q: str | None = None,
     has_gps: bool | None = None,
     analysed: bool | None = None,
+    account_id: int | None = None,
+    source: str | None = None,
     sort: str = Query("id", pattern="^(id|name|size|imported|captured)$"),
     desc: bool = False,
     offset: int = 0,
@@ -63,6 +76,10 @@ def list_evidence(
         conds.append(or_(col(Evidence.original_name).like(like), col(Evidence.sha256).like(like),
                          col(Evidence.md5).like(like), col(Evidence.notes).like(like),
                          col(Metadata.make).like(like), col(Metadata.model).like(like)))
+    if account_id is not None:
+        conds.append(Evidence.account_id == account_id)
+    if source:
+        conds.append(Evidence.source == source)
     if has_gps is not None:
         conds.append(col(Metadata.gps_lat).is_not(None) if has_gps else col(Metadata.gps_lat).is_(None))
     if analysed is not None:
@@ -152,7 +169,41 @@ def evidence_detail(evidence_id: int, ctx: CaseContext = Depends(require_case)) 
         meta["jpeg_qtables"] = json.loads(m.jpeg_qtables_json) if m.jpeg_qtables_json else None
         meta["errors"] = json.loads(m.errors_json or "[]")
     return {"evidence": ev.model_dump(), "metadata": meta, "hashes": hashes, "duplicate_groups": groups,
-            "audit": trail, "has_thumb": analysis.thumb_path(ctx, ev).exists()}
+            "audit": trail, "has_thumb": analysis.thumb_path(ctx, ev).exists(), **_links(ctx, ev)}
+
+
+def _role_of(ids: dict[str, Any], eid: int) -> str | None:
+    """Which part of a capture (png, html, mhtml, json, media, info_json) an evidence id is."""
+    for role, v in ids.items():
+        if v == eid or (isinstance(v, list) and eid in v):
+            return role
+    return None
+
+
+def _links(ctx: CaseContext, ev: Evidence) -> dict[str, Any]:
+    """Account, posts (with what the platform export said about this file) and capture for one item."""
+    with ctx.session() as s:
+        acc = s.get(Account, ev.account_id) if ev.account_id else None
+        posts = []
+        for pm, p in s.exec(select(PostMedia, Post).join(Post, col(Post.id) == col(PostMedia.post_id))
+                            .where(PostMedia.evidence_id == ev.id).order_by(col(Post.posted_at_utc))):
+            posts.append({"post_id": p.id, "platform": p.platform, "kind": p.kind, "title": p.title,
+                          "text": p.text[:500], "posted_at_utc": p.posted_at_utc,
+                          "posted_time_source": p.posted_time_source,
+                          "post_url": p.post_url, "source": p.source, "source_ref": p.source_ref,
+                          "export_media": {"uri": pm.uri, "taken_at_utc": pm.taken_at_utc,
+                                           "uploaded_at_utc": pm.uploaded_at_utc, "upload_ip": pm.upload_ip,
+                                           "lat": pm.lat, "lon": pm.lon, "camera": pm.camera,
+                                           "raw": json.loads(pm.raw_json or "{}")}})
+        cap = None
+        if ev.source in ("url_capture", "ytdlp"):
+            for c in s.exec(select(Capture).where(col(Capture.evidence_ids_json).like(f"%{ev.id}%"))):
+                role = _role_of(json.loads(c.evidence_ids_json or "{}"), ev.id or 0)
+                if role:
+                    cap = {"id": c.id, "url": c.url, "final_url": c.final_url, "title": c.title, "role": role,
+                           "captured_at": c.captured_at, "http_status": c.http_status}
+                    break
+    return {"account": acc.model_dump() if acc else None, "posts": posts, "capture": cap}
 
 
 @router.get("/{evidence_id}/thumb")

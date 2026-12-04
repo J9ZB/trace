@@ -25,6 +25,10 @@ class JobCancelled(Exception):
     pass
 
 
+class JobError(Exception):
+    """An expected failure whose message is written for the user (no exception type, no traceback)."""
+
+
 class JobContext:
     def __init__(self, manager: JobManager, job: Job) -> None:
         self._m = manager
@@ -49,6 +53,19 @@ class JobContext:
     @property
     def cancelled(self) -> bool:
         return self.cancel_event.is_set()
+
+
+class SubJob(JobContext):
+    """A step of a bigger job: its 0..1 progress is mapped onto [start, end] of the parent."""
+
+    def __init__(self, parent: JobContext, start: float, end: float) -> None:  # noqa: D107
+        self._parent, self._a, self._b = parent, start, end
+        self.job = parent.job
+        self.cancel_event = parent.cancel_event
+
+    def update(self, progress: float | None = None, message: str | None = None, force: bool = False) -> None:
+        p = None if progress is None else self._a + (self._b - self._a) * max(0.0, min(1.0, progress))
+        self._parent.update(p, message, force)
 
 
 JobFn = Callable[[JobContext], Any]
@@ -89,6 +106,9 @@ class JobManager:
         except JobCancelled:
             job.status = "cancelled"
             job.message = "Cancelled"
+        except JobError as exc:
+            job.status = "failed"
+            job.error = job.message = str(exc)
         except Exception as exc:  # noqa: BLE001 - job failures are reported, not raised
             job.status = "failed"
             job.error = f"{type(exc).__name__}: {exc}"

@@ -115,7 +115,8 @@ def iso_utc(dt: datetime) -> str:
 
 
 def resolve_capture_time(exif: dict[str, Any], probe: dict[str, Any] | None, source_mtime: str | None,
-                         case_tz: str, export_taken: str | None = None) -> dict[str, Any]:
+                         case_tz: str, export_taken: str | None = None,
+                         export_label: str = "Platform export taken_timestamp") -> dict[str, Any]:
     # 1. EXIF DateTimeOriginal (+ OffsetTimeOriginal)
     dto, off_inline = parse_exif_datetime(tag(exif, "DateTimeOriginal", ("ExifIFD", "XMP-exif", "XMP-photoshop")))
     if dto:
@@ -147,7 +148,7 @@ def resolve_capture_time(exif: dict[str, Any], probe: dict[str, Any] | None, sou
     # 4. platform export taken_timestamp
     if export_taken:
         return {"capture_time_utc": export_taken, "tz_offset": None, "capture_time_weak": False,
-                "capture_time_source": "Platform export taken_timestamp"}
+                "capture_time_source": export_label}
     # 5. source file modified time
     if source_mtime:
         return {"capture_time_utc": source_mtime, "tz_offset": None, "capture_time_weak": True,
@@ -347,7 +348,9 @@ def analyse_audio(path: Path, res: Extracted) -> dict[str, Any] | None:
 
 
 def extract(path: Path, kind: str, mime: str, exif: dict[str, Any] | None, source_mtime: str | None,
-            case_tz: str, thumb_out: Path) -> Extracted:
+            case_tz: str, thumb_out: Path, platform_hint: dict[str, Any] | None = None) -> Extracted:
+    """platform_hint (from a platform export's media_metadata): {"taken", "taken_label", "lat", "lon",
+    "gps_label"}. Used only when the file itself has no capture time / GPS (Meta strips EXIF)."""
     res = Extracted()
     exif = exif or {}
     f = res.fields
@@ -359,8 +362,13 @@ def extract(path: Path, kind: str, mime: str, exif: dict[str, Any] | None, sourc
     elif kind == "audio":
         probe = analyse_audio(path, res)
 
-    f.update(resolve_capture_time(exif, probe, source_mtime, case_tz))
+    hint = platform_hint or {}
+    f.update(resolve_capture_time(exif, probe, source_mtime, case_tz, hint.get("taken"),
+                                  hint.get("taken_label") or "Platform export taken_timestamp"))
     f.update(resolve_gps(exif))
+    if f.get("gps_lat") is None and hint.get("lat") is not None and hint.get("lon") is not None:
+        f.update({"gps_lat": hint["lat"], "gps_lon": hint["lon"], "gps_alt": None,
+                  "gps_source": hint.get("gps_label") or "Platform export media_metadata"})
     f["make"] = _clean_str(tag(exif, "Make", ("IFD0", "QuickTime", "Keys", "XMP-tiff")))
     f["model"] = _clean_str(tag(exif, "Model", ("IFD0", "QuickTime", "Keys", "XMP-tiff")))
     f["software"] = _clean_str(tag(exif, "Software", ("IFD0", "XMP-xmp", "Keys"))) or \

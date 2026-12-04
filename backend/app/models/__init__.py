@@ -25,6 +25,7 @@ class Case(SQLModel, table=True):
     timezone_default: str = "UTC"
     examiner_name: str = ""
     last_analysed_at: str | None = None
+    current_account_id: int | None = None  # the subject account being examined (Session screen)
 
 
 class Account(SQLModel, table=True):
@@ -34,6 +35,9 @@ class Account(SQLModel, table=True):
     display_name: str = ""
     profile_url: str = ""
     notes: str = ""
+    platform_user_id: str = ""
+    source: str = "manual"  # manual | fb_export | ig_export | tiktok_export
+    created_at: str = Field(default_factory=utcnow_iso)
 
 
 EVIDENCE_KINDS = ("image", "video", "audio", "document", "webcapture", "model3d", "other")
@@ -57,6 +61,84 @@ class Evidence(SQLModel, table=True):
     post_id: int | None = None
     notes: str = ""
     source_mtime: str | None = None  # last-modified time of the file we imported from (UTC ISO)
+
+
+POST_SOURCES = ("fb_export", "ig_export", "tiktok_export", "manual")
+
+
+class Post(SQLModel, table=True):
+    """A post (or album, story, reel, video entry) from a platform export or entered by hand."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    account_id: int | None = Field(default=None, foreign_key="account.id", index=True)
+    platform: str = Field(index=True)  # facebook | instagram | tiktok | x | youtube | telegram | other
+    kind: str = "post"  # post | album | video | photo | reel | story | manual
+    post_url: str = ""
+    title: str = ""
+    text: str = ""
+    posted_at_utc: str | None = Field(default=None, index=True)
+    posted_time_source: str = ""  # human-readable: which field / what timezone assumption
+    posted_time_input: str = ""  # manual entry: what the examiner typed, with its timezone
+    hashtags_json: str = "[]"
+    mentions_json: str = "[]"
+    links_json: str = "[]"
+    place_json: str | None = None
+    raw_json: str = "{}"
+    source: str = "manual"
+    source_ref: str = ""  # export file + index, or "manual"
+    fingerprint: str = Field(index=True, unique=True)
+    created_at: str = Field(default_factory=utcnow_iso)
+    notes: str = ""
+
+
+class PostMedia(SQLModel, table=True):
+    """Media referenced by a post. evidence_id is None when the export lists a file that is missing."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    post_id: int = Field(foreign_key="post.id", index=True)
+    evidence_id: int | None = Field(default=None, foreign_key="evidence.id", index=True)
+    position: int = 0
+    uri: str = ""  # path as written in the export
+    taken_at_utc: str | None = None  # media_metadata ... taken_timestamp
+    uploaded_at_utc: str | None = None  # creation_timestamp / upload_timestamp
+    upload_ip: str | None = None
+    lat: float | None = None
+    lon: float | None = None
+    camera: str | None = None
+    title: str = ""
+    description: str = ""
+    raw_json: str = "{}"
+
+
+class Capture(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    url: str
+    final_url: str = ""
+    title: str = ""
+    captured_at: str = Field(default_factory=utcnow_iso, index=True)
+    finished_at: str | None = None
+    http_status: int | None = None
+    headers_json: str = "{}"
+    redirects_json: str = "[]"
+    evidence_ids_json: str = "{}"  # role -> evidence id: png, html, mhtml, json, media[], info_json[]
+    sha256s_json: str = "{}"  # role -> sha256
+    browser: str = ""
+    media_status: str = ""  # "" (not requested) | downloaded | failed: ...
+    highlights_json: str = "[]"  # Phase 9 capture browser
+    account_id: int | None = Field(default=None, foreign_key="account.id")
+    post_id: int | None = Field(default=None, foreign_key="post.id")
+    notes: str = ""
+
+
+class ExamSession(SQLModel, table=True):
+    """An examination session: who worked on the case and when (Session screen)."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    examiner: str = ""
+    started_at: str = Field(default_factory=utcnow_iso)
+    ended_at: str | None = None
+    account_id: int | None = Field(default=None, foreign_key="account.id")
+    notes: str = ""
 
 
 class Metadata(SQLModel, table=True):

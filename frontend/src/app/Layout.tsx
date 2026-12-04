@@ -6,6 +6,7 @@ import { JobTray } from "@/components/JobTray";
 import { Toaster } from "@/components/Toaster";
 import { CommandPalette } from "@/components/CommandPalette";
 import { EvidenceDrawer } from "@/features/evidence/EvidenceDrawer";
+import { PostDrawer } from "@/features/posts/PostDrawer";
 import { connectJobsSocket } from "@/lib/ws";
 import { useUi } from "@/lib/stores";
 
@@ -35,6 +36,7 @@ export function Layout() {
       <JobTray />
       <Toaster />
       <CommandPalette />
+      <PostDrawer />
       <EvidenceDrawer />
     </div>
   );

@@ -29,6 +29,7 @@ class ImportItem:
     original_name: str
     original_path: str  # informational: absolute source path or uploaded relative path
     mtime: float | None = None  # source last-modified time (POSIX seconds), if known
+    kind: str | None = None  # force a kind (e.g. "webcapture" for saved pages); None = detect from content
 
 
 @dataclass
@@ -36,6 +37,8 @@ class ImportReport:
     imported: list[dict[str, Any]] = field(default_factory=list)
     duplicates: list[dict[str, Any]] = field(default_factory=list)
     skipped: list[dict[str, Any]] = field(default_factory=list)
+    # item index -> evidence id (new or the existing duplicate); lets callers link what they imported
+    ids: dict[int, int] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -110,12 +113,15 @@ def import_items(
             continue
 
         if sha in seen:
+            report.ids[i] = seen[sha]
             tmp.unlink(missing_ok=True)
             report.duplicates.append({"name": item.original_name, "path": item.original_path,
                                       "sha256": sha, "existing_id": seen[sha]})
             continue
 
         kind, mime, ext = sniff_file(tmp)
+        if item.kind:
+            kind = item.kind
         if not ext:
             ext = Path(item.original_name).suffix.lower()[:10]
         final = ctx.originals / f"{sha}{ext}"
@@ -137,6 +143,7 @@ def import_items(
             s.refresh(ev)
         assert ev.id is not None
         seen[sha] = ev.id
+        report.ids[i] = ev.id
         ctx.audit.log("evidence.import", "evidence", ev.id, {
             "original_name": ev.original_name, "original_path": ev.original_path, "sha256": sha, "md5": md5,
             "size": size, "kind": kind, "mime": mime, "stored_path": ev.stored_path, "source": source,

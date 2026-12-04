@@ -1,22 +1,29 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Copy, FileWarning, FolderInput, FolderUp, HardDriveUpload, Loader2, Upload } from "lucide-react";
-import { post, uploadWithProgress, type ImportReport, type Job } from "@/lib/api";
+import { post, type ImportReport, type Job } from "@/lib/api";
+import { uploadBatch } from "@/lib/upload";
 import { waitForJob } from "@/lib/ws";
-import { toast, useJobs } from "@/lib/stores";
-import { Link } from "react-router-dom";
+import { toast } from "@/lib/stores";
+import { useSearchParams } from "react-router-dom";
+import { PlatformExportTab } from "./PlatformExportTab";
+import { CaptureTab } from "./CaptureTab";
+import { ManualPostTab } from "./ManualPostTab";
+import { AnalysisFollowup } from "./AnalysisFollowup";
 import { errorMessage, formatBytes, plural, shortHash } from "@/lib/format";
 import { PageHeader, ProgressBar, Section, Stat } from "@/components/ui";
 import { JobProgress } from "@/components/JobProgress";
 import { KindChip } from "@/components/evidence";
 import { filesFromDrop, filesFromInput, type PickedFile } from "./collectFiles";
 
-const FUTURE_TABS = [
-  { label: "Facebook export", phase: 2 },
-  { label: "Instagram / TikTok export", phase: 2 },
-  { label: "URL capture", phase: 2 },
-  { label: "Manual post entry", phase: 2 },
-];
+const TABS = [
+  { id: "device", label: "From device" },
+  { id: "facebook", label: "Facebook export" },
+  { id: "instagram", label: "Instagram / TikTok export" },
+  { id: "url", label: "URL capture" },
+  { id: "manual", label: "Manual post entry" },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
 
 type Stage =
   | { kind: "idle" }
@@ -26,22 +33,30 @@ type Stage =
   | { kind: "error"; message: string };
 
 export function CollectPage() {
+  const [params, setParams] = useSearchParams();
+  const tab = (TABS.find((t) => t.id === params.get("tab"))?.id ?? "device") as TabId;
   return (
     <>
       <PageHeader title="Collect" subtitle="Evidence intake. Every file is copied into the case, hashed (SHA-256 + MD5) and logged. Your originals are never modified." />
       <div className="mx-auto max-w-6xl p-6">
-        <div className="mb-5 flex gap-1 border-b border-line" role="tablist">
-          <button role="tab" aria-selected className="-mb-px border-b-2 border-accent px-3 py-2 text-[13px] font-medium text-accent">
-            From device
-          </button>
-          {import.meta.env.DEV &&
-            FUTURE_TABS.map((t) => (
-              <span key={t.label} className="px-3 py-2 text-[13px] text-faint opacity-60" title={`Coming in phase ${t.phase} (dev build only)`}>
-                {t.label} <span className="chip bg-raised text-[10px]">P{t.phase}</span>
-              </span>
-            ))}
+        <div className="mb-5 flex gap-1 border-b border-line" role="tablist" aria-label="Collect sources">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setParams(t.id === "device" ? {} : { tab: t.id }, { replace: true })}
+              className={`-mb-px border-b-2 px-3 py-2 text-[13px] ${tab === t.id ? "border-accent font-medium text-accent" : "border-transparent text-muted hover:text-fg"}`}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
-        <FromDevice />
+        {tab === "device" && <FromDevice />}
+        {tab === "facebook" && <PlatformExportTab key="fb" platforms={["facebook"]} />}
+        {tab === "instagram" && <PlatformExportTab key="ig" platforms={["instagram", "tiktok"]} />}
+        {tab === "url" && <CaptureTab />}
+        {tab === "manual" && <ManualPostTab />}
       </div>
     </>
   );
@@ -70,31 +85,12 @@ function FromDevice() {
 
   const uploadFiles = async (picked: PickedFile[]) => {
     if (picked.length === 0 || busy) return;
-    const totalBytes = picked.reduce((a, p) => a + p.file.size, 0);
     const ctrl = new AbortController();
     abortRef.current = ctrl;
-    let batch: string | null = null;
     try {
-      batch = (await post<{ batch_id: string }>("/api/evidence/uploads")).batch_id;
-      let sent = 0;
-      for (let i = 0; i < picked.length; i++) {
-        const p = picked[i];
-        setStage({ kind: "uploading", done: i, total: picked.length, bytes: sent, totalBytes });
-        const form = new FormData();
-        form.append("file", p.file, p.file.name);
-        form.append("relative_path", p.relativePath);
-        form.append("last_modified", String(p.file.lastModified));
-        await uploadWithProgress(
-          `/api/evidence/uploads/${batch}/files`,
-          form,
-          (loaded) => setStage({ kind: "uploading", done: i, total: picked.length, bytes: sent + loaded, totalBytes }),
-          ctrl.signal,
-        );
-        sent += p.file.size;
-      }
+      const batch = await uploadBatch(picked, (p) => setStage({ kind: "uploading", ...p }), ctrl.signal);
       await finishJob(await post<Job>(`/api/evidence/uploads/${batch}/commit`));
     } catch (e) {
-      if (batch) void fetch(`/api/evidence/uploads/${batch}`, { method: "DELETE" });
       setStage({ kind: "error", message: errorMessage(e) });
     } finally {
       abortRef.current = null;
@@ -267,26 +263,6 @@ function Report({ report, onDismiss }: { report: ImportReport; onDismiss: () => 
         )}
       </div>
     </Section>
-  );
-}
-
-function AnalysisFollowup({ jobId }: { jobId: string }) {
-  const job = useJobs((s) => s.jobs[jobId]);
-  const active = !job || job.status === "queued" || job.status === "running";
-  return (
-    <div className="mt-3 flex items-center gap-3 rounded-md border border-line bg-panel-2 px-3 py-2 text-xs" data-testid="import-analysis">
-      {active ? <Loader2 className="h-4 w-4 animate-spin text-accent" /> : job.status === "done" ? <CheckCircle2 className="h-4 w-4 text-ok" /> : <FileWarning className="h-4 w-4 text-danger" />}
-      <span className="min-w-0 flex-1 truncate text-muted">
-        {active ? `Metadata analysis: ${job?.message ?? "queued"}` : job.status === "done" ? "Metadata analysis finished" : `Metadata analysis ${job.status}: ${job.error ?? job.message}`}
-      </span>
-      {active && job && <ProgressBar value={job.progress} className="w-40" />}
-      {!active && (
-        <>
-          <Link to="/library" className="btn btn-sm">Open Library</Link>
-          <Link to="/analysis" className="btn btn-sm">Open Analysis</Link>
-        </>
-      )}
-    </div>
   );
 }
 

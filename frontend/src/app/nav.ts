@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 
 /** Phase that is currently built. Bump at the end of every phase. */
-export const BUILT_PHASE = 1;
+export const BUILT_PHASE = 2;
 
 export interface NavItem {
   path: string;
@@ -31,7 +31,7 @@ export interface NavItem {
 
 export const NAV: NavItem[] = [
   { path: "/cases", label: "Cases", icon: Briefcase, phase: 0, needsCase: false, description: "Create, open, export and import cases" },
-  { path: "/collect", label: "Collect", icon: FolderInput, phase: 0, needsCase: true, description: "Import evidence from this device" },
+  { path: "/collect", label: "Collect", icon: FolderInput, phase: 0, needsCase: true, description: "Import files, platform exports, page captures and manual posts" },
   { path: "/library", label: "Library", icon: Images, phase: 1, needsCase: true, description: "All evidence with filters" },
   { path: "/analysis", label: "Analysis", icon: ChartColumn, phase: 1, needsCase: true, description: "Metadata dashboard, duplicates, GPS" },
   { path: "/texts", label: "Texts", icon: FileText, phase: 5, needsCase: true, description: "OCR and post text search" },
@@ -40,7 +40,7 @@ export const NAV: NavItem[] = [
   { path: "/timeline", label: "Timeline", icon: Clock, phase: 3, needsCase: true, description: "Capture and post timeline" },
   { path: "/audio", label: "Audio Lab", icon: AudioWaveform, phase: 7, needsCase: true, description: "Spectrogram and ENF analysis" },
   { path: "/landmark", label: "Landmark", icon: MapPin, phase: 9, needsCase: true, description: "Satellite pin map" },
-  { path: "/session", label: "Session", icon: UserRound, phase: 0, needsCase: true, description: "Examiner and case information" },
+  { path: "/session", label: "Session", icon: UserRound, phase: 0, needsCase: true, description: "Examiner, subject accounts and examination sessions" },
   { path: "/settings", label: "Settings", icon: Settings, phase: 0, needsCase: false, description: "External tools and preferences" },
   { path: "/help", label: "Help", icon: CircleHelp, phase: 10, needsCase: false, description: "In-app documentation" },
   { path: "/log", label: "Log", icon: ScrollText, phase: 0, needsCase: true, description: "Audit log, chain verification, export" },

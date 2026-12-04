@@ -37,6 +37,7 @@ export async function api<T>(path: string, init?: RequestInit & { json?: unknown
 export const get = <T>(path: string) => api<T>(path);
 export const post = <T>(path: string, json?: unknown) => api<T>(path, { method: "POST", json: json ?? {} });
 export const patch = <T>(path: string, json: unknown) => api<T>(path, { method: "PATCH", json });
+export const put = <T>(path: string, json: unknown) => api<T>(path, { method: "PUT", json });
 
 /** Upload with progress (fetch has no upload progress). */
 export function uploadWithProgress<T>(
@@ -78,6 +79,18 @@ export interface Account {
   platform: string;
   handle: string;
   display_name: string;
+  profile_url: string;
+  notes: string;
+  source: string;
+  platform_user_id: string;
+  created_at: string;
+}
+
+export interface AccountRow extends Account {
+  post_count: number;
+  evidence_count: number;
+  capture_count: number;
+  current: boolean;
 }
 
 export interface CaseInfo {
@@ -94,6 +107,9 @@ export interface CaseInfo {
   evidence_by_kind: Partial<Record<EvidenceKind, number>>;
   evidence_bytes: number;
   accounts: Account[];
+  post_count: number;
+  current_account_id: number | null;
+  current_account: Account | null;
 }
 
 export interface CaseSummary {
@@ -127,6 +143,8 @@ export interface Evidence {
   source: string;
   source_ref: string;
   notes: string;
+  account_id: number | null;
+  post_id: number | null;
 }
 
 export interface LibraryItem extends Evidence {
@@ -192,6 +210,136 @@ export interface EvidenceDetail {
   duplicate_groups: { group_id: number; method: string; threshold: number; distance: number; others: number[] }[];
   audit: AuditEntry[];
   has_thumb: boolean;
+  account: Account | null;
+  posts: EvidencePostLink[];
+  capture: { id: number; url: string; final_url: string; title: string; role: string; captured_at: string; http_status: number | null } | null;
+}
+
+export interface EvidencePostLink {
+  post_id: number;
+  platform: string;
+  kind: string;
+  title: string;
+  text: string;
+  posted_at_utc: string | null;
+  posted_time_source: string;
+  post_url: string;
+  source: string;
+  source_ref: string;
+  export_media: {
+    uri: string;
+    taken_at_utc: string | null;
+    uploaded_at_utc: string | null;
+    upload_ip: string | null;
+    lat: number | null;
+    lon: number | null;
+    camera: string | null;
+    raw: Record<string, unknown>;
+  };
+}
+
+export interface PostMediaItem {
+  id: number;
+  evidence_id: number | null;
+  position: number;
+  uri: string;
+  missing: boolean;
+  taken_at_utc: string | null;
+  uploaded_at_utc: string | null;
+  upload_ip: string | null;
+  lat: number | null;
+  lon: number | null;
+  camera: string | null;
+  kind: EvidenceKind | null;
+  original_name: string;
+  has_thumb: boolean;
+}
+
+export interface Post {
+  id: number;
+  account_id: number | null;
+  platform: string;
+  kind: string;
+  post_url: string;
+  title: string;
+  text: string;
+  posted_at_utc: string | null;
+  posted_time_source: string;
+  posted_time_input: string;
+  source: string;
+  source_ref: string;
+  created_at: string;
+  notes: string;
+  hashtags: string[];
+  mentions: string[];
+  links: string[];
+  place: { name: string; address?: string; url?: string; lat?: number | null; lon?: number | null } | null;
+  account: { id: number; handle: string; display_name: string; platform: string } | null;
+  media: PostMediaItem[];
+}
+
+export interface PostDetail extends Post {
+  raw: Record<string, unknown>;
+  audit: AuditEntry[];
+}
+
+export interface CaptureRecord {
+  id: number;
+  url: string;
+  final_url: string;
+  title: string;
+  captured_at: string;
+  finished_at: string | null;
+  http_status: number | null;
+  headers: Record<string, string>;
+  redirects: { url: string; status: number | null; location: string | null }[];
+  evidence_ids: { png?: number; html?: number; mhtml?: number; json?: number; media?: number[]; info_json?: number[] };
+  sha256: Record<string, string | string[]>;
+  browser: string;
+  media_status: string;
+  account_id: number | null;
+  post_id: number | null;
+  notes: string;
+}
+
+export interface CaptureResult {
+  capture: CaptureRecord;
+  new_evidence_ids: number[];
+  media_status: string;
+  analysis_job?: string;
+}
+
+export interface PlatformImportResult {
+  platform: string;
+  label: string;
+  layout: string;
+  source: { name: string; path: string; type: "zip" | "folder"; sha256?: string; size?: number };
+  account: { id: number; handle: string; display_name: string; created: boolean };
+  counts: {
+    posts_found: number;
+    posts_new: number;
+    posts_existing: number;
+    media_listed: number;
+    media_files: number;
+    media_imported: number;
+    media_duplicates: number;
+    media_missing: number;
+    source_files: number;
+    files_skipped: number;
+  };
+  missing: { uri: string; post_id: number; post_kind: string }[];
+  warnings: string[];
+  posts: { id: number; kind: string; posted_at_utc: string | null; text: string; title: string; media: number; missing: number }[];
+  analysis_job?: string;
+}
+
+export interface ExamSession {
+  id: number;
+  examiner: string;
+  started_at: string;
+  ended_at: string | null;
+  account_id: number | null;
+  notes: string;
 }
 
 export type StatRow = MetadataRecord & {

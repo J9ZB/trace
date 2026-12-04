@@ -1,5 +1,6 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { Briefcase, Command, Wifi, WifiOff } from "lucide-react";
+import { Briefcase, Command, UserRound, Wifi, WifiOff } from "lucide-react";
+import { platformLabel, useExamSession } from "@/lib/accounts";
 import { visibleNav, BUILT_PHASE } from "./nav";
 import { useCurrentCase } from "@/lib/queries";
 import { useJobs, useUi } from "@/lib/stores";
@@ -65,6 +66,7 @@ export function Sidebar() {
             </div>
           </div>
         </button>
+        {current && <SubjectCard />}
         {current && <AnalysisStatus />}
         <TzToggle />
         <div className="flex items-center justify-between text-[11px] text-faint">
@@ -79,5 +81,28 @@ export function Sidebar() {
         </div>
       </div>
     </aside>
+  );
+}
+
+/** The subject account under examination and whether an examination session is running. */
+function SubjectCard() {
+  const { data: c } = useCurrentCase();
+  const { data: sess } = useExamSession();
+  const navigate = useNavigate();
+  const a = c?.current_account;
+  return (
+    <button
+      onClick={() => navigate("/session")}
+      className="flex w-full items-center gap-2.5 rounded-md border border-line bg-bg px-2.5 py-2 text-left hover:border-line-strong"
+      data-testid="subject-card"
+      title="Subject account and examination session"
+    >
+      <UserRound className={`h-4 w-4 shrink-0 ${a ? "text-accent" : "text-faint"}`} strokeWidth={1.8} />
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[13px] font-medium">{a ? `@${a.handle}` : "No subject account"}</div>
+        <div className="truncate text-[11px] text-faint">{a ? platformLabel(a.platform) : "Choose one on Session"}</div>
+      </div>
+      {sess?.active && <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-ok" title="Examination session running" />}
+    </button>
   );
 }

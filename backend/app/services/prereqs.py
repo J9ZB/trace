@@ -96,6 +96,17 @@ def playwright_chromium() -> dict[str, Any]:
             "error": None if found else "Not installed"}
 
 
+def ytdlp() -> dict[str, Any]:
+    try:
+        from yt_dlp.version import __version__ as v
+    except ImportError:
+        v = None
+    return {"name": "yt-dlp", "purpose": "Optional media download in URL capture (public content only)",
+            "needed_from_phase": 2, "install": ".venv\\Scripts\\python -m pip install yt-dlp",
+            "path": "python package" if v else None, "ok": bool(v), "version": v,
+            "error": None if v else "Not installed"}
+
+
 def check_all() -> dict[str, Any]:
     py_ok = sys.version_info >= (3, 12)
     items = [{"name": "python", "purpose": "Backend runtime", "needed_from_phase": 0,
@@ -104,4 +115,5 @@ def check_all() -> dict[str, Any]:
               "error": None if py_ok else "Python 3.12+ required"}]
     items += [test_tool(n) for n in TOOLS]
     items.append(playwright_chromium())
+    items.append(ytdlp())
     return {"items": items, "all_ok": all(i["ok"] for i in items)}

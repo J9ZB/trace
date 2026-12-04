@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { Link, useSearchParams } from "react-router-dom";
+import { SOURCE_LABEL, accountLabel, useAccounts } from "@/lib/accounts";
+import { PostsView } from "./PostsView";
+import { CapturesView } from "./CapturesView";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, Clock, Images, LayoutGrid, List, MapPin, Search } from "lucide-react";
-import { get, type LibraryItem } from "@/lib/api";
-import { useDisplayZone } from "@/lib/queries";
+import { get, type CaptureRecord, type LibraryItem } from "@/lib/api";
+import { useCurrentCase, useDisplayZone } from "@/lib/queries";
 import { useUi } from "@/lib/stores";
 import { formatTime } from "@/lib/time";
 import { formatBytes, formatDuration } from "@/lib/format";
-import { EmptyState, ErrorState, Loading, PageHeader } from "@/components/ui";
+import { EmptyState, ErrorState, Loading } from "@/components/ui";
 import { KindChip, Thumb } from "@/components/evidence";
 
 const PAGE = 120;
@@ -21,7 +24,68 @@ function loadView(): View {
   }
 }
 
+const VIEWS = [
+  { id: "media", label: "Media" },
+  { id: "posts", label: "Posts" },
+  { id: "captures", label: "Captures" },
+] as const;
+
 export function LibraryPage() {
+  const [params, setParams] = useSearchParams();
+  const view = VIEWS.find((v) => v.id === params.get("view"))?.id ?? "media";
+  const account = params.get("account") ?? "";
+  const setAccount = (a: string) => {
+    const next = new URLSearchParams(params);
+    if (a) next.set("account", a);
+    else next.delete("account");
+    setParams(next, { replace: true });
+  };
+  const { data: c } = useCurrentCase();
+  const { data: caps } = useQuery({ queryKey: ["captures", "count"], queryFn: () => get<{ total: number; items: CaptureRecord[] }>("/api/collect/captures?limit=1") });
+  const counts: Record<string, number | undefined> = { media: c?.evidence_count, posts: c?.post_count, captures: caps?.total };
+  return (
+    <>
+      <div className="border-b border-line px-6 pt-4">
+        <div className="flex items-end gap-6">
+          <h1 className="pb-3 text-[19px] font-semibold tracking-tight">Library</h1>
+          <div className="flex gap-1" role="tablist" aria-label="Library views">
+            {VIEWS.map((v) => (
+              <button
+                key={v.id}
+                role="tab"
+                aria-selected={view === v.id}
+                onClick={() => {
+                  const next = new URLSearchParams(account ? { account } : {});
+                  if (v.id !== "media") next.set("view", v.id);
+                  setParams(next, { replace: true });
+                }}
+                className={`-mb-px border-b-2 px-3 pb-2.5 text-[13px] ${view === v.id ? "border-accent font-medium text-accent" : "border-transparent text-muted hover:text-fg"}`}
+              >
+                {v.label} {counts[v.id] != null && <span className="ml-0.5 text-faint">{counts[v.id]!.toLocaleString("en-US")}</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      {view === "media" && <MediaView account={account} setAccount={setAccount} />}
+      {view === "posts" && <PostsView account={account} setAccount={setAccount} />}
+      {view === "captures" && <CapturesView account={account} setAccount={setAccount} />}
+    </>
+  );
+}
+
+export function AccountFilter({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { data } = useAccounts();
+  if (!data?.length) return null;
+  return (
+    <select className="input w-56" value={value} onChange={(e) => onChange(e.target.value)} aria-label="Account">
+      <option value="">All accounts</option>
+      {data.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
+    </select>
+  );
+}
+
+function MediaView({ account, setAccount }: { account: string; setAccount: (a: string) => void }) {
   const zone = useDisplayZone();
   const open = useUi((s) => s.setOpenEvidence);
   const [view, setViewState] = useState<View>(loadView);
@@ -30,6 +94,7 @@ export function LibraryPage() {
   const [kind, setKind] = useState("");
   const [gps, setGps] = useState("");
   const [analysed, setAnalysed] = useState("");
+  const [source, setSource] = useState("");
   const [sort, setSort] = useState("id");
   const [desc, setDesc] = useState(false);
 
@@ -53,8 +118,10 @@ export function LibraryPage() {
     if (kind) p.set("kind", kind);
     if (gps) p.set("has_gps", gps);
     if (analysed) p.set("analysed", analysed);
+    if (account) p.set("account_id", account);
+    if (source) p.set("source", source);
     return p.toString();
-  }, [q, kind, gps, analysed, sort, desc]);
+  }, [q, kind, gps, analysed, sort, desc, account, source]);
 
   const query = useInfiniteQuery({
     queryKey: ["library", params],
@@ -68,24 +135,21 @@ export function LibraryPage() {
   });
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
   const total = query.data?.pages[0]?.total ?? 0;
-  const filtered = !!(q || kind || gps || analysed);
+  const filtered = !!(q || kind || gps || analysed || account || source);
 
   return (
     <>
-      <PageHeader
-        title="Library"
-        subtitle={query.data ? `${total.toLocaleString("en-US")} item${total === 1 ? "" : "s"}${filtered ? " match the filters" : ""} · times in ${zone}` : "All evidence in this case"}
-        actions={
-          <div className="flex rounded-md border border-line-strong p-0.5">
-            <button className={`rounded px-2 py-1 ${view === "grid" ? "bg-raised text-accent" : "text-faint"}`} onClick={() => setView("grid")} aria-label="Grid view" aria-pressed={view === "grid"}>
-              <LayoutGrid className="h-4 w-4" />
-            </button>
-            <button className={`rounded px-2 py-1 ${view === "list" ? "bg-raised text-accent" : "text-faint"}`} onClick={() => setView("list")} aria-label="List view" aria-pressed={view === "list"}>
-              <List className="h-4 w-4" />
-            </button>
-          </div>
-        }
-      />
+      <div className="flex items-center gap-3 px-6 pt-4 text-xs text-muted">
+        <span className="flex-1">{query.data ? `${total.toLocaleString("en-US")} item${total === 1 ? "" : "s"}${filtered ? " match the filters" : ""} · times in ${zone}` : "All evidence in this case"}</span>
+        <div className="flex rounded-md border border-line-strong p-0.5">
+          <button className={`rounded px-2 py-1 ${view === "grid" ? "bg-raised text-accent" : "text-faint"}`} onClick={() => setView("grid")} aria-label="Grid view" aria-pressed={view === "grid"}>
+            <LayoutGrid className="h-4 w-4" />
+          </button>
+          <button className={`rounded px-2 py-1 ${view === "list" ? "bg-raised text-accent" : "text-faint"}`} onClick={() => setView("list")} aria-label="List view" aria-pressed={view === "list"}>
+            <List className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
       <div className="space-y-4 p-6">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-56 flex-1">
@@ -100,6 +164,11 @@ export function LibraryPage() {
             <option value="">Any location</option>
             <option value="true">Has GPS</option>
             <option value="false">No GPS</option>
+          </select>
+          <AccountFilter value={account} onChange={setAccount} />
+          <select className="input w-40" value={source} onChange={(e) => setSource(e.target.value)} aria-label="Source">
+            <option value="">Any source</option>
+            {Object.entries(SOURCE_LABEL).filter(([k]) => k !== "manual").map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
           <select className="input w-40" value={analysed} onChange={(e) => setAnalysed(e.target.value)} aria-label="Analysis state">
             <option value="">Analysed or not</option>

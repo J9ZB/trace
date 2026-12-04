@@ -10,6 +10,7 @@ import { formatTime } from "@/lib/time";
 import { errorMessage, formatBytes, formatDuration } from "@/lib/format";
 import { ErrorState, Loading } from "@/components/ui";
 import { JsonTree, KindChip, Thumb } from "@/components/evidence";
+import { platformLabel } from "@/lib/accounts";
 
 export function EvidenceDrawer() {
   const id = useUi((s) => s.openEvidence);
@@ -112,6 +113,7 @@ function DrawerBody({ id }: { id: number }) {
                 ["Duplicates", data.duplicate_groups.length ? data.duplicate_groups.map((g) => <DupLink key={g.group_id} g={g} />) : "None found"],
               ]}
             />
+            <Provenance data={data} />
             <Facts
               title="Evidence record"
               rows={[
@@ -278,6 +280,65 @@ function Notes({ id, notes }: { id: number; notes: string }) {
         <button className="btn btn-sm" disabled={value === notes || save.isPending} onClick={() => save.mutate()}>
           {save.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save note
         </button>
+      </div>
+    </div>
+  );
+}
+
+const CAPTURE_ROLE: Record<string, string> = { png: "full-page screenshot", html: "rendered HTML", mhtml: "MHTML archive", json: "capture record (headers, redirects)", media: "media downloaded with yt-dlp" };
+
+/** Subject account, posts this file belongs to (with what the platform export recorded) and the capture that produced it. */
+function Provenance({ data }: { data: EvidenceDetail }) {
+  const zone = useDisplayZone();
+  const openPost = useUi((s) => s.setOpenPost);
+  const { account, posts, capture } = data;
+  if (!account && !posts.length && !capture) return null;
+  return (
+    <div data-testid="evidence-provenance">
+      <div className="label">Where it came from</div>
+      <div className="space-y-2 text-[13px]">
+        {account && (
+          <div className="flex gap-3"><span className="w-[140px] shrink-0 text-muted">Subject account</span><span>{platformLabel(account.platform)} · @{account.handle}{account.display_name ? ` (${account.display_name})` : ""}</span></div>
+        )}
+        {capture && (
+          <div className="flex gap-3">
+            <span className="w-[140px] shrink-0 text-muted">Page capture</span>
+            <span className="min-w-0">
+              {CAPTURE_ROLE[capture.role] ?? capture.role} of <span className="mono break-all text-xs">{capture.final_url || capture.url}</span>
+              <span className="block text-xs text-faint">captured {formatTime(capture.captured_at, zone)}{capture.http_status != null ? ` · HTTP ${capture.http_status}` : ""} · capture #{capture.id}</span>
+            </span>
+          </div>
+        )}
+        {posts.map((p) => {
+          const m = p.export_media;
+          const recorded = [
+            m.taken_at_utc && `taken ${formatTime(m.taken_at_utc, zone)}`,
+            m.uploaded_at_utc && `uploaded ${formatTime(m.uploaded_at_utc, zone)}`,
+            m.upload_ip && `upload IP ${m.upload_ip}`,
+            m.camera,
+            m.lat != null && `${m.lat.toFixed(5)}, ${m.lon?.toFixed(5)}`,
+          ].filter(Boolean);
+          return (
+            <div key={p.post_id} className="rounded-md border border-line p-3" data-testid="evidence-post-link">
+              <button className="block w-full text-left" onClick={() => openPost(p.post_id)}>
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="chip bg-accent/12 text-accent">{platformLabel(p.platform)}</span>
+                  <span className="font-medium">Post #{p.post_id}</span>
+                  <span className="flex-1" />
+                  <span className="mono text-muted">{p.posted_at_utc ? formatTime(p.posted_at_utc, zone, { seconds: false }) : "no posted time"}</span>
+                </div>
+                <p className={`mt-1.5 line-clamp-2 text-[13px] ${p.text ? "" : "text-faint italic"}`} dir="auto">{p.text || p.title || "No text"}</p>
+              </button>
+              {recorded.length > 0 && (
+                <div className="mt-2 border-t border-line pt-2 text-xs">
+                  <span className="text-muted">Recorded by the platform export: </span>
+                  <span className="mono">{recorded.join(" · ")}</span>
+                </div>
+              )}
+              <div className="mt-1 mono truncate text-[11px] text-faint" title={m.uri}>{m.uri}</div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

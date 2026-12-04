@@ -17,7 +17,7 @@ from app.core import case as case_mod
 from app.core import config
 from app.core.case import CaseContext, CaseError
 from app.core.jobs import job_to_dict, manager
-from app.models import Account, AuditLog, Evidence
+from app.models import Account, AuditLog, Evidence, Post
 from app.services import case_archive
 
 router = APIRouter(prefix="/api/cases", tags=["cases"])
@@ -82,8 +82,11 @@ def current_payload(ctx: CaseContext) -> dict[str, Any]:
         kinds = dict(s.exec(select(Evidence.kind, func.count()).group_by(Evidence.kind)).all())
         total_size = s.exec(select(func.coalesce(func.sum(Evidence.size), 0))).one()
         accounts = [a.model_dump() for a in s.exec(select(Account))]
+        n_posts = s.exec(select(func.count()).select_from(Post)).one()
+        cur = s.get(Account, info.current_account_id) if info.current_account_id else None
     return {**info.model_dump(), "path": str(ctx.root), "evidence_count": n_ev, "log_count": n_log,
-            "evidence_by_kind": kinds, "evidence_bytes": total_size, "accounts": accounts}
+            "evidence_by_kind": kinds, "evidence_bytes": total_size, "accounts": accounts, "post_count": n_posts,
+            "current_account": cur.model_dump() if cur else None}
 
 
 @router.get("")

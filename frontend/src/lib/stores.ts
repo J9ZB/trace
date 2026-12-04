@@ -80,6 +80,9 @@ interface UiState {
   /** evidence id shown in the detail drawer */
   openEvidence: number | null;
   setOpenEvidence: (id: number | null) => void;
+  /** post id shown in the post drawer */
+  openPost: number | null;
+  setOpenPost: (id: number | null) => void;
 }
 
 export const useUi = create<UiState>((set) => ({
@@ -96,4 +99,6 @@ export const useUi = create<UiState>((set) => ({
   setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
   openEvidence: null,
   setOpenEvidence: (openEvidence) => set({ openEvidence }),
+  openPost: null,
+  setOpenPost: (openPost) => set({ openPost }),
 }));
