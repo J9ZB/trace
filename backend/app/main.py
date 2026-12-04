@@ -12,7 +12,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import accounts, analysis, cases, collect, evidence, jobs, log, posts, session, system
+from app.api import accounts, analysis, cases, collect, evidence, jobs, log, posts, session, system, timeline
 from app.core import case as case_mod
 from app.core.config import APP_NAME, APP_VERSION
 from app.core.ws import hub
@@ -31,7 +31,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title=APP_NAME, version=APP_VERSION, lifespan=lifespan)
 
 for r in (system.router, cases.router, evidence.router, analysis.router, log.router, jobs.router, accounts.router,
-          posts.router, collect.router, session.router):
+          posts.router, collect.router, session.router, timeline.router):
     app.include_router(r)
 
 

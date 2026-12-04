@@ -5,7 +5,7 @@ export function Toaster() {
   const toasts = useToasts((s) => s.toasts);
   const dismiss = useToasts((s) => s.dismiss);
   return (
-    <div className="pointer-events-none fixed top-4 right-4 z-50 flex w-96 flex-col gap-2" aria-live="polite">
+    <div className="pointer-events-none fixed top-4 right-4 z-50 flex w-96 flex-col gap-2" aria-live="polite" data-testid="toaster">
       {toasts.map((t) => {
         const Icon = t.kind === "success" ? CheckCircle2 : t.kind === "error" ? XCircle : Info;
         const color = t.kind === "success" ? "text-ok" : t.kind === "error" ? "text-danger" : "text-blue";

@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 
 /** Phase that is currently built. Bump at the end of every phase. */
-export const BUILT_PHASE = 2;
+export const BUILT_PHASE = 3;
 
 export interface NavItem {
   path: string;
@@ -37,7 +37,7 @@ export const NAV: NavItem[] = [
   { path: "/texts", label: "Texts", icon: FileText, phase: 5, needsCase: true, description: "OCR and post text search" },
   { path: "/objects", label: "Objects", icon: ScanSearch, phase: 5, needsCase: true, description: "Object detection browser" },
   { path: "/board", label: "Board", icon: Network, phase: 6, needsCase: true, description: "Investigation board" },
-  { path: "/timeline", label: "Timeline", icon: Clock, phase: 3, needsCase: true, description: "Capture and post timeline" },
+  { path: "/timeline", label: "Timeline", icon: Clock, phase: 3, needsCase: true, description: "Capture, post and external-event timeline" },
   { path: "/audio", label: "Audio Lab", icon: AudioWaveform, phase: 7, needsCase: true, description: "Spectrogram and ENF analysis" },
   { path: "/landmark", label: "Landmark", icon: MapPin, phase: 9, needsCase: true, description: "Satellite pin map" },
   { path: "/session", label: "Session", icon: UserRound, phase: 0, needsCase: true, description: "Examiner, subject accounts and examination sessions" },

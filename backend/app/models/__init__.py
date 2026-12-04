@@ -141,6 +141,34 @@ class ExamSession(SQLModel, table=True):
     notes: str = ""
 
 
+EVENT_KINDS = ("external", "note")
+
+
+class TimelineEvent(SQLModel, table=True):
+    """A user-added timeline item: an external event (purple lane) or an examiner note."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    kind: str = "external"  # external | note
+    time_utc: str = Field(index=True)
+    time_end_utc: str | None = None
+    time_input: str = ""  # what the examiner typed, with its timezone
+    title: str = ""
+    description: str = ""
+    color: str = ""
+    evidence_id: int | None = Field(default=None, foreign_key="evidence.id")
+    post_id: int | None = Field(default=None, foreign_key="post.id")
+    source: str = "manual"  # manual | csv
+    created_at: str = Field(default_factory=utcnow_iso)
+
+
+class TimelineHidden(SQLModel, table=True):
+    """Items removed from the timeline view ("Remove selected"). The evidence itself is untouched."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    item_key: str = Field(unique=True)  # ev:12 | post:3
+    created_at: str = Field(default_factory=utcnow_iso)
+
+
 class Metadata(SQLModel, table=True):
     """Extracted metadata, one row per evidence item. Raw tool output is kept verbatim."""
 

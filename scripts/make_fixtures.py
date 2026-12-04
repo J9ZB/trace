@@ -606,6 +606,50 @@ def make_phase2(out: Path) -> dict:
     return manifest
 
 
+def make_phase3(out: Path) -> dict:
+    """Timeline fixtures: event CSVs (2,000 rows for the performance test, a small mixed-timezone one, a broken
+    one) and two EXIF-dated photos for the capture-after-post check."""
+    import csv
+    import random
+    import shutil
+    from datetime import UTC, datetime, timedelta
+
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    rng = random.Random(3)
+    base = datetime(2024, 5, 1, tzinfo=UTC)
+    zones = ["UTC", "Asia/Qatar", "Europe/London", "America/New_York"]
+    with (out / "events_2000.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["time", "end_time", "title", "description", "timezone", "kind"])
+        for i in range(2000):
+            t = base + timedelta(seconds=rng.randint(0, 30 * 86400))
+            end = (t + timedelta(minutes=rng.randint(30, 600))).strftime("%Y-%m-%dT%H:%M:%SZ") if i % 7 == 0 else ""
+            w.writerow([t.strftime("%Y-%m-%dT%H:%M:%SZ"), end, f"Synthetic event {i + 1}",
+                        f"Generated row {i + 1} for the timeline performance test", "",
+                        "note" if i % 5 == 0 else "external"])
+    small = [
+        ["time", "end_time", "title", "description", "timezone"],
+        ["2024-05-02T09:00:00Z", "", "Protest reported", "UTC time with Z", ""],
+        ["2024-05-03 14:30", "2024-05-03 16:00", "Road closed — إغلاق الطريق", "Naive, row timezone", "Asia/Qatar"],
+        ["2024-05-04T08:15:00+03:00", "", "Statement issued", "Own offset", "Europe/London"],
+        ["2024-05-05T20:00", "", "Video first seen elsewhere", "Naive time, default timezone", ""],
+    ]
+    with (out / "events_small.csv").open("w", newline="", encoding="utf-8") as f:
+        csv.writer(f).writerows(small)
+    bad = ["time,title", "2024-05-01T10:00Z,Fine", "yesterday,Broken row"]
+    (out / "events_bad.csv").write_text("\n".join(bad) + "\n", encoding="utf-8")
+    # EXIF 2024-05-10 12:00:00 +03:00 = 09:00Z; attach to a post at 08:00Z -> captured 1 h after posting (flag)
+    (out / "late_capture.jpg").write_bytes(_jpeg(_scene(301), 90, _exif_bytes("2024:05:10 12:00:00", "+03:00")))
+    # EXIF 2024-05-09 10:00:00 +03:00 = 07:00Z; attach to a post at 2024-05-10 08:00Z -> 1 d 1 h gap, no flag
+    (out / "early_capture.jpg").write_bytes(_jpeg(_scene(302), 90, _exif_bytes("2024:05:09 10:00:00", "+03:00")))
+    manifest = {"events_2000": 2000, "events_small": len(small) - 1, "zones_used": zones,
+                "late_capture_utc": "2024-05-10T09:00:00Z", "early_capture_utc": "2024-05-09T07:00:00Z"}
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return manifest
+
+
 def _to_utc(dt: str, offset: str) -> str:
     from datetime import datetime
 
@@ -622,6 +666,8 @@ def main() -> None:
     man2 = make_phase2(out / "phase2")
     print(f"Wrote platform exports ({len(man2['facebook']['posts'])} Facebook, {len(man2['instagram']['posts'])} "
           f"Instagram posts), TikTok JSON and a capture site to {out / 'phase2'}")
+    make_phase3(out / "phase3")
+    print(f"Wrote timeline event CSVs and capture-after-post photos to {out / 'phase3'}")
 
 
 if __name__ == "__main__":

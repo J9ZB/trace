@@ -30,6 +30,8 @@ describe("time formatting", () => {
   it("handles negative offsets with DST", () => {
     expect(offsetLabel(new Date("2026-07-01T12:00:00Z"), "America/New_York")).toBe("UTC-4");
     expect(offsetLabel(new Date("2026-01-01T12:00:00Z"), "America/New_York")).toBe("UTC-5");
+    expect(offsetLabel(new Date("2026-01-01T12:00:00Z"), "UTC")).toBe("UTC");
+    expect(offsetLabel(new Date("2026-01-01T12:00:00Z"), "Europe/London")).toBe("UTC");
   });
 
   it("treats naive timestamps as UTC and passes through junk", () => {

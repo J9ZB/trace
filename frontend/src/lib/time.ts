@@ -15,7 +15,7 @@ export function offsetLabel(date: Date, timeZone: string): string {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" }).formatToParts(date);
   const name = parts.find((p) => p.type === "timeZoneName")?.value ?? "GMT";
   const m = name.match(/GMT([+-])(\d{2}):(\d{2})/);
-  if (!m) return "UTC";
+  if (!m || (m[2] === "00" && m[3] === "00")) return "UTC"; // some engines report UTC as "GMT+00:00"
   const h = String(Number(m[2]));
   return m[3] === "00" ? `UTC${m[1]}${h}` : `UTC${m[1]}${h}:${m[3]}`;
 }
