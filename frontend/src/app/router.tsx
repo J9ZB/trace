@@ -1,0 +1,33 @@
+import { createBrowserRouter, Navigate } from "react-router-dom";
+import { Layout } from "./Layout";
+import { NAV, BUILT_PHASE } from "./nav";
+import { CasesPage } from "@/features/cases/CasesPage";
+import { CollectPage } from "@/features/collect/CollectPage";
+import { LogPage } from "@/features/log/LogPage";
+import { SessionPage } from "@/features/session/SessionPage";
+import { SettingsPage } from "@/features/settings/SettingsPage";
+import { ComingInPhase } from "@/components/ComingInPhase";
+import { RequireCase } from "@/components/RequireCase";
+
+const built: Record<string, JSX.Element> = {
+  "/cases": <CasesPage />,
+  "/collect": <RequireCase><CollectPage /></RequireCase>,
+  "/log": <RequireCase><LogPage /></RequireCase>,
+  "/session": <RequireCase><SessionPage /></RequireCase>,
+  "/settings": <SettingsPage />,
+};
+
+const children = NAV.flatMap((n) => {
+  if (built[n.path]) return [{ path: n.path.slice(1), element: built[n.path] }];
+  // Future screens exist only in dev builds, clearly marked.
+  if (import.meta.env.DEV && n.phase > BUILT_PHASE) return [{ path: n.path.slice(1), element: <ComingInPhase item={n} /> }];
+  return [];
+});
+
+export const router = createBrowserRouter([
+  {
+    path: "/",
+    element: <Layout />,
+    children: [{ index: true, element: <Navigate to="/cases" replace /> }, ...children, { path: "*", element: <Navigate to="/cases" replace /> }],
+  },
+]);

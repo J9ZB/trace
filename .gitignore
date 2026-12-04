@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+frontend/.e2e/
+
+# Generated fixtures (regenerate with scripts/make_fixtures.py) — never commit media
+fixtures/
+
+# Case data never belongs in the repo
+*.tracecase
+Trace Cases/
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+.claude/settings.local.json

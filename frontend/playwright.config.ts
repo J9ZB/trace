@@ -1,0 +1,48 @@
+import { defineConfig } from "@playwright/test";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// E2E runs against its own backend + Vite on separate ports with an isolated data folder,
+// so it never touches the user's real cases.
+const root = path.resolve(__dirname, "..");
+const e2eDir = path.join(__dirname, ".e2e");
+const python = path.join(root, ".venv", "Scripts", "python.exe");
+const BACKEND = 8766;
+const VITE = 5174;
+
+export default defineConfig({
+  testDir: "./tests/e2e",
+  timeout: 60_000,
+  fullyParallel: false,
+  workers: 1,
+  reporter: [["list"]],
+  globalSetup: "./tests/e2e/global-setup.ts",
+  use: {
+    baseURL: `http://localhost:${VITE}`,
+    viewport: { width: 1440, height: 900 },
+    colorScheme: "dark",
+    trace: "retain-on-failure",
+  },
+  webServer: [
+    {
+      command: `"${python}" -m uvicorn app.main:app --host 127.0.0.1 --port ${BACKEND}`,
+      cwd: path.join(root, "backend"),
+      url: `http://127.0.0.1:${BACKEND}/api/system/health`,
+      reuseExistingServer: false,
+      env: {
+        TRACE_HOME: path.join(e2eDir, "home"),
+        TRACE_CASES_ROOT: path.join(e2eDir, "cases"),
+        TRACE_FRONTEND_DIST: path.join(e2eDir, "no-dist"),
+      },
+    },
+    {
+      command: "npx vite",
+      cwd: __dirname,
+      url: `http://localhost:${VITE}`,
+      reuseExistingServer: false,
+      env: { TRACE_BACKEND: `http://127.0.0.1:${BACKEND}`, TRACE_VITE_PORT: String(VITE) },
+    },
+  ],
+});

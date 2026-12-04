@@ -1,0 +1,207 @@
+"""Case folders, per-case SQLite databases and the currently open case."""
+
+from __future__ import annotations
+
+import re
+import sqlite3
+import threading
+import unicodedata
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import Engine, event
+from sqlmodel import Session, create_engine, select
+
+from app.core import config
+from app.models import Case
+
+MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "migrations"
+DB_NAME = "case.db"
+SUBDIRS = ("evidence/originals", "evidence/derived", "captures", "exports", "log")
+
+
+class CaseError(Exception):
+    """A user-facing problem with a case (bad path, not a case, already exists...)."""
+
+
+def slugify(name: str) -> str:
+    s = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    s = re.sub(r"[^A-Za-z0-9]+", "-", s).strip("-").lower()
+    return s[:60] or "case"
+
+
+def unique_folder(root: Path, slug: str) -> Path:
+    candidate = root / slug
+    n = 2
+    while candidate.exists():
+        candidate = root / f"{slug}-{n}"
+        n += 1
+    return candidate
+
+
+def _engine_for(db_path: Path) -> Engine:
+    engine = create_engine(
+        f"sqlite:///{db_path.as_posix()}",
+        connect_args={"check_same_thread": False, "timeout": 30},
+    )
+
+    @event.listens_for(engine, "connect")
+    def _pragmas(dbapi_conn: sqlite3.Connection, _rec: object) -> None:
+        cur = dbapi_conn.cursor()
+        cur.execute("PRAGMA journal_mode=WAL")
+        cur.execute("PRAGMA foreign_keys=ON")
+        cur.close()
+
+    return engine
+
+
+def migrate(engine: Engine) -> None:
+    cfg = Config()
+    cfg.set_main_option("script_location", str(MIGRATIONS_DIR))
+    with engine.begin() as conn:
+        cfg.attributes["connection"] = conn
+        command.upgrade(cfg, "head")
+
+
+class CaseContext:
+    """An open case: its folder, database engine and audit logger."""
+
+    def __init__(self, root: Path) -> None:
+        from app.core.audit import AuditLogger  # local import to avoid a cycle
+
+        self.root = root.resolve()
+        self.db_path = self.root / DB_NAME
+        if not self.db_path.exists():
+            raise CaseError(f"Not a Trace case folder (no {DB_NAME}): {self.root}")
+        for sub in SUBDIRS:
+            (self.root / sub).mkdir(parents=True, exist_ok=True)
+        self.engine = _engine_for(self.db_path)
+        migrate(self.engine)
+        self.audit = AuditLogger(self)
+
+    # --- paths -------------------------------------------------------------------------
+    @property
+    def originals(self) -> Path:
+        return self.root / "evidence" / "originals"
+
+    @property
+    def derived(self) -> Path:
+        return self.root / "evidence" / "derived"
+
+    @property
+    def exports(self) -> Path:
+        return self.root / "exports"
+
+    @property
+    def staging(self) -> Path:
+        p = self.root / ".staging"
+        p.mkdir(exist_ok=True)
+        return p
+
+    @property
+    def audit_jsonl(self) -> Path:
+        return self.root / "log" / "audit.jsonl"
+
+    # --- db ----------------------------------------------------------------------------
+    @contextmanager
+    def session(self) -> Iterator[Session]:
+        with Session(self.engine, expire_on_commit=False) as s:
+            yield s
+
+    def info(self) -> Case:
+        with self.session() as s:
+            case = s.exec(select(Case)).first()
+            if case is None:
+                raise CaseError("Case database has no case record")
+            return case
+
+    def examiner(self) -> str:
+        try:
+            return self.info().examiner_name or "examiner"
+        except CaseError:
+            return "examiner"
+
+    def checkpoint(self) -> None:
+        with self.engine.connect() as conn:
+            conn.exec_driver_sql("PRAGMA wal_checkpoint(TRUNCATE)")
+
+    def snapshot_db(self, dest: Path) -> None:
+        """Consistent copy of case.db using SQLite's online backup API."""
+        src = sqlite3.connect(self.db_path)
+        try:
+            dst = sqlite3.connect(dest)
+            try:
+                src.backup(dst)
+            finally:
+                dst.close()
+        finally:
+            src.close()
+
+    def close(self) -> None:
+        with suppress(Exception):  # best effort on close
+            self.checkpoint()
+        self.engine.dispose()
+
+
+def create_case_folder(
+    name: str,
+    description: str = "",
+    timezone_default: str = "UTC",
+    examiner_name: str = "",
+    root: Path | None = None,
+) -> Path:
+    name = name.strip()
+    if not name:
+        raise CaseError("Case name is required")
+    base = Path(root) if root else Path(config.load_settings().cases_root)
+    base.mkdir(parents=True, exist_ok=True)
+    slug = slugify(name)
+    folder = unique_folder(base, slug)
+    folder.mkdir(parents=True)
+    for sub in SUBDIRS:
+        (folder / sub).mkdir(parents=True, exist_ok=True)
+    engine = _engine_for(folder / DB_NAME)
+    try:
+        migrate(engine)
+        with Session(engine) as s:
+            s.add(Case(name=name, slug=folder.name, description=description,
+                       timezone_default=timezone_default, examiner_name=examiner_name))
+            s.commit()
+    finally:
+        engine.dispose()
+    return folder
+
+
+# --- currently open case (one per app instance) ------------------------------------------
+
+_current: CaseContext | None = None
+_current_lock = threading.Lock()
+
+
+def open_case(path: Path) -> CaseContext:
+    global _current
+    path = Path(path)
+    if not path.is_dir():
+        raise CaseError(f"Folder not found: {path}")
+    ctx = CaseContext(path)
+    with _current_lock:
+        if _current is not None:
+            _current.close()
+        _current = ctx
+    config.remember_recent_case(ctx.root)
+    return ctx
+
+
+def close_case() -> None:
+    global _current
+    with _current_lock:
+        if _current is not None:
+            _current.close()
+        _current = None
+
+
+def current_case() -> CaseContext | None:
+    return _current
