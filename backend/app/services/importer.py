@@ -10,6 +10,7 @@ import shutil
 import stat
 import uuid
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +28,7 @@ class ImportItem:
     path: Path  # file to read
     original_name: str
     original_path: str  # informational: absolute source path or uploaded relative path
+    mtime: float | None = None  # source last-modified time (POSIX seconds), if known
 
 
 @dataclass
@@ -53,7 +55,7 @@ def collect_paths(paths: list[Path]) -> tuple[list[ImportItem], list[dict[str, A
     for p in paths:
         p = Path(p)
         if p.is_file():
-            items.append(ImportItem(p, p.name, str(p.resolve())))
+            items.append(ImportItem(p, p.name, str(p.resolve()), p.stat().st_mtime))
         elif p.is_dir():
             base = p.resolve()
             for root, dirs, files in os.walk(base):
@@ -62,10 +64,16 @@ def collect_paths(paths: list[Path]) -> tuple[list[ImportItem], list[dict[str, A
                     fp = Path(root) / name
                     if fp.is_symlink():
                         continue
-                    items.append(ImportItem(fp, name, str(fp)))
+                    items.append(ImportItem(fp, name, str(fp), fp.stat().st_mtime))
         else:
             missing.append({"name": p.name, "path": str(p), "reason": "Not found"})
     return items, missing
+
+
+def _iso(ts: float | None) -> str | None:
+    if ts is None:
+        return None
+    return datetime.fromtimestamp(ts, UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
 def set_read_only(path: Path) -> None:
@@ -121,7 +129,7 @@ def import_items(
         ev = Evidence(
             kind=kind, original_name=item.original_name, original_path=item.original_path,
             stored_path=final.relative_to(ctx.root).as_posix(), sha256=sha, md5=md5, size=size,
-            mime=mime, source=source, source_ref=source_ref,
+            mime=mime, source=source, source_ref=source_ref, source_mtime=_iso(item.mtime),
         )
         with ctx.session() as s:
             s.add(ev)
@@ -132,6 +140,7 @@ def import_items(
         ctx.audit.log("evidence.import", "evidence", ev.id, {
             "original_name": ev.original_name, "original_path": ev.original_path, "sha256": sha, "md5": md5,
             "size": size, "kind": kind, "mime": mime, "stored_path": ev.stored_path, "source": source,
+            "source_mtime": ev.source_mtime,
         })
         report.imported.append({"id": ev.id, "name": ev.original_name, "kind": kind, "mime": mime,
                                 "size": size, "sha256": sha, "md5": md5})

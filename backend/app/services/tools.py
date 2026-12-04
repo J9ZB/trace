@@ -1,0 +1,97 @@
+"""Thin wrappers around ExifTool, ffprobe and ffmpeg. Missing tools raise ToolMissing with the
+install command, so the UI can say exactly what to install."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from app.services import prereqs
+from app.services.prereqs import CREATE_NO_WINDOW
+
+
+class ToolMissing(Exception):
+    def __init__(self, name: str) -> None:
+        self.name = name
+        winget = prereqs.TOOLS[name]["winget"]
+        super().__init__(f"{name} not found — install it with: winget install -e --id {winget} "
+                         "(or set its path in Settings)")
+
+
+def tool(name: str) -> str:
+    path = prereqs.find_tool(name)
+    if not path:
+        raise ToolMissing(name)
+    return path
+
+
+def _run(args: list[str], timeout: float = 300) -> subprocess.CompletedProcess[bytes]:
+    return subprocess.run(args, capture_output=True, timeout=timeout, creationflags=CREATE_NO_WINDOW)
+
+
+# --- ExifTool ---------------------------------------------------------------------------------
+
+EXIFTOOL_ARGS = ["-G1", "-n", "-a", "-u", "-api", "largefilesupport=1", "-charset", "filename=utf8"]
+
+
+def exiftool_batch(paths: list[Path]) -> dict[str, dict[str, Any]]:
+    """Run ExifTool once over many files. Returns {absolute path: tag dict}."""
+    import exiftool  # pyexiftool
+
+    if not paths:
+        return {}
+    with exiftool.ExifToolHelper(executable=tool("exiftool"), common_args=EXIFTOOL_ARGS) as et:
+        results = et.get_metadata([str(p) for p in paths])
+    out: dict[str, dict[str, Any]] = {}
+    for p, r in zip(paths, results, strict=True):
+        out[str(p)] = r
+    return out
+
+
+# --- ffprobe / ffmpeg ---------------------------------------------------------------------------
+
+
+def ffprobe(path: Path) -> dict[str, Any]:
+    proc = _run([tool("ffprobe"), "-v", "error", "-print_format", "json", "-show_format", "-show_streams",
+                 str(path)], timeout=120)
+    if proc.returncode != 0:
+        raise RuntimeError(f"ffprobe failed: {proc.stderr.decode(errors='replace').strip()[:300]}")
+    data: dict[str, Any] = json.loads(proc.stdout.decode("utf-8", errors="replace") or "{}")
+    return data
+
+
+def count_keyframes(path: Path) -> int | None:
+    proc = _run([tool("ffprobe"), "-v", "error", "-skip_frame", "nokey", "-select_streams", "v:0",
+                 "-count_frames", "-show_entries", "stream=nb_read_frames", "-of", "json", str(path)], timeout=600)
+    if proc.returncode != 0:
+        return None
+    try:
+        return int(json.loads(proc.stdout)["streams"][0]["nb_read_frames"])
+    except (KeyError, IndexError, ValueError, TypeError):
+        return None
+
+
+def sample_gray_frames(path: Path, duration: float, max_frames: int = 60, size: int = 32
+                       ) -> tuple[np.ndarray, float]:
+    """Decode up to max_frames evenly spaced frames as size×size grayscale. Returns (frames, interval_s)."""
+    interval = max(1.0, duration / max_frames) if duration > 0 else 1.0
+    proc = _run([tool("ffmpeg"), "-v", "error", "-i", str(path), "-an", "-vf",
+                 f"fps=1/{interval:.6f},scale={size}:{size}:flags=area,format=gray",
+                 "-frames:v", str(max_frames), "-f", "rawvideo", "-"], timeout=900)
+    if proc.returncode != 0:
+        raise RuntimeError(f"ffmpeg frame sampling failed: {proc.stderr.decode(errors='replace').strip()[:300]}")
+    buf = np.frombuffer(proc.stdout, dtype=np.uint8)
+    n = buf.size // (size * size)
+    return buf[: n * size * size].reshape(n, size, size), interval
+
+
+def video_thumbnail(path: Path, out: Path, at_seconds: float, max_side: int = 320) -> bool:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    vf = f"scale='if(gt(iw,ih),{max_side},-2)':'if(gt(iw,ih),-2,{max_side})'"
+    proc = _run([tool("ffmpeg"), "-v", "error", "-y", "-ss", f"{at_seconds:.3f}", "-i", str(path),
+                 "-frames:v", "1", "-vf", vf, "-q:v", "4", str(out)], timeout=120)
+    return proc.returncode == 0 and out.exists()

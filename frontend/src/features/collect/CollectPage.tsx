@@ -3,10 +3,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Copy, FileWarning, FolderInput, FolderUp, HardDriveUpload, Loader2, Upload } from "lucide-react";
 import { post, uploadWithProgress, type ImportReport, type Job } from "@/lib/api";
 import { waitForJob } from "@/lib/ws";
-import { toast } from "@/lib/stores";
+import { toast, useJobs } from "@/lib/stores";
+import { Link } from "react-router-dom";
 import { errorMessage, formatBytes, plural, shortHash } from "@/lib/format";
 import { PageHeader, ProgressBar, Section, Stat } from "@/components/ui";
 import { JobProgress } from "@/components/JobProgress";
+import { KindChip } from "@/components/evidence";
 import { filesFromDrop, filesFromInput, type PickedFile } from "./collectFiles";
 
 const FUTURE_TABS = [
@@ -81,6 +83,7 @@ function FromDevice() {
         const form = new FormData();
         form.append("file", p.file, p.file.name);
         form.append("relative_path", p.relativePath);
+        form.append("last_modified", String(p.file.lastModified));
         await uploadWithProgress(
           `/api/evidence/uploads/${batch}/files`,
           form,
@@ -209,6 +212,7 @@ function Report({ report, onDismiss }: { report: ImportReport; onDismiss: () => 
           <Stat label="Duplicates (by hash)" value={<span className={c.duplicates ? "text-warn" : ""}>{c.duplicates}</span>} hint="Already in this case — not copied again" />
           <Stat label="Skipped" value={<span className={c.skipped ? "text-danger" : ""}>{c.skipped}</span>} />
         </div>
+        {report.analysis_job && <AnalysisFollowup jobId={report.analysis_job} />}
 
         {report.imported.length > 0 && (
           <ReportTable icon={<CheckCircle2 className="h-4 w-4 text-ok" />} title={plural(report.imported.length, "file") + " imported"}>
@@ -266,6 +270,26 @@ function Report({ report, onDismiss }: { report: ImportReport; onDismiss: () => 
   );
 }
 
+function AnalysisFollowup({ jobId }: { jobId: string }) {
+  const job = useJobs((s) => s.jobs[jobId]);
+  const active = !job || job.status === "queued" || job.status === "running";
+  return (
+    <div className="mt-3 flex items-center gap-3 rounded-md border border-line bg-panel-2 px-3 py-2 text-xs" data-testid="import-analysis">
+      {active ? <Loader2 className="h-4 w-4 animate-spin text-accent" /> : job.status === "done" ? <CheckCircle2 className="h-4 w-4 text-ok" /> : <FileWarning className="h-4 w-4 text-danger" />}
+      <span className="min-w-0 flex-1 truncate text-muted">
+        {active ? `Metadata analysis: ${job?.message ?? "queued"}` : job.status === "done" ? "Metadata analysis finished" : `Metadata analysis ${job.status}: ${job.error ?? job.message}`}
+      </span>
+      {active && job && <ProgressBar value={job.progress} className="w-40" />}
+      {!active && (
+        <>
+          <Link to="/library" className="btn btn-sm">Open Library</Link>
+          <Link to="/analysis" className="btn btn-sm">Open Analysis</Link>
+        </>
+      )}
+    </div>
+  );
+}
+
 function ReportTable({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
     <div className="mt-5">
@@ -297,17 +321,4 @@ function HashCell({ hash }: { hash: string }) {
       {shortHash(hash, 16)}
     </button>
   );
-}
-
-const KIND_COLOR: Record<string, string> = {
-  image: "bg-blue/15 text-blue",
-  video: "bg-accent/15 text-accent",
-  audio: "bg-warn/15 text-warn",
-  document: "bg-raised text-muted",
-  model3d: "bg-danger/15 text-danger",
-  other: "bg-raised text-faint",
-};
-
-export function KindChip({ kind }: { kind: string }) {
-  return <span className={`chip ${KIND_COLOR[kind] ?? KIND_COLOR.other}`}>{kind}</span>;
 }

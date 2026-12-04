@@ -49,6 +49,7 @@ class AppSettings(BaseModel):
     default_timezone: str = "UTC"
     theme: str = "dark"
     tool_paths: ToolPaths = Field(default_factory=ToolPaths)
+    phash_threshold: int = 8
     recent_cases: list[str] = Field(default_factory=list)
 
 

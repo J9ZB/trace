@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { formatTime, offsetLabel } from "./time";
-import { formatBytes, shortHash } from "./format";
+import { formatBytes, formatDuration, shortHash } from "./format";
+
+describe("formatDuration", () => {
+  it("formats hh:mm:ss and rounds without overflow", () => {
+    expect(formatDuration(3725.4)).toBe("01:02:05");
+    expect(formatDuration(14)).toBe("00:00:14");
+    expect(formatDuration(59.9996, true)).toBe("00:01:00.000");
+    expect(formatDuration(1.01, true)).toBe("00:00:01.010");
+    expect(formatDuration(null)).toBe("—");
+  });
+});
 
 describe("time formatting", () => {
   const iso = "2026-12-04T01:58:06.474007Z";

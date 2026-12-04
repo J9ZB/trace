@@ -109,10 +109,230 @@ def make_basic(out: Path) -> list[Path]:
     return paths
 
 
+# ---------------------------------------------------------------------------------------------
+# Phase 1 set: metadata, near-duplicates, video, audio with mains hum.
+# A manifest.json next to the files records the ground truth the tests check against.
+# ---------------------------------------------------------------------------------------------
+
+
+def _scene(seed: int, size: tuple[int, int] = (640, 480)) -> Image.Image:
+    """Natural-looking synthetic scene: smooth random field + a few shapes. Different seeds give
+    perceptually different images (large pHash distance)."""
+    rng = np.random.default_rng(1000 + seed)
+    w, h = size
+    small = rng.random((6, 8, 3))
+    base = Image.fromarray((small * 255).astype(np.uint8), "RGB").resize((w, h), Image.Resampling.BICUBIC)
+    d = ImageDraw.Draw(base)
+    for _ in range(6):
+        x0, y0 = int(rng.integers(0, w - 80)), int(rng.integers(0, h - 80))
+        r = int(rng.integers(20, 80))
+        col = tuple(int(v) for v in rng.integers(0, 255, 3))
+        if rng.random() < 0.5:
+            d.ellipse([x0, y0, x0 + r, y0 + r], fill=col)
+        else:
+            d.rectangle([x0, y0, x0 + r, y0 + r // 2], fill=col)
+    return base
+
+
+def _deg_to_rational(value: float) -> tuple[tuple[int, int], tuple[int, int], tuple[int, int]]:
+    v = abs(value)
+    deg = int(v)
+    minutes_f = (v - deg) * 60
+    minutes = int(minutes_f)
+    seconds = round((minutes_f - minutes) * 60 * 1_000_000)
+    return ((deg, 1), (minutes, 1), (seconds, 1_000_000))
+
+
+def _exif_bytes(
+    dt: str | None = None,
+    offset: str | None = None,
+    gps: tuple[float, float, float] | None = None,
+    make: str = "TraceCam",
+    model: str = "Synth 1",
+    thumbnail: bytes | None = None,
+) -> bytes:
+    import piexif
+
+    zeroth = {piexif.ImageIFD.Make: make.encode(), piexif.ImageIFD.Model: model.encode(),
+              piexif.ImageIFD.Software: b"trace-fixture-gen"}
+    exif: dict[int, object] = {}
+    if dt:
+        exif[piexif.ExifIFD.DateTimeOriginal] = dt.encode()
+        exif[piexif.ExifIFD.DateTimeDigitized] = dt.encode()
+    if offset:
+        exif[piexif.ExifIFD.OffsetTimeOriginal] = offset.encode()
+    gps_ifd: dict[int, object] = {}
+    if gps:
+        lat, lon, alt = gps
+        gps_ifd = {
+            piexif.GPSIFD.GPSLatitudeRef: b"N" if lat >= 0 else b"S",
+            piexif.GPSIFD.GPSLatitude: _deg_to_rational(lat),
+            piexif.GPSIFD.GPSLongitudeRef: b"E" if lon >= 0 else b"W",
+            piexif.GPSIFD.GPSLongitude: _deg_to_rational(lon),
+            piexif.GPSIFD.GPSAltitudeRef: 0,
+            piexif.GPSIFD.GPSAltitude: (int(alt * 100), 100),
+        }
+    data = {"0th": zeroth, "Exif": exif, "GPS": gps_ifd, "1st": {}, "thumbnail": thumbnail}
+    if thumbnail:
+        data["1st"] = {piexif.ImageIFD.Compression: 6}
+    return piexif.dump(data)
+
+
+def _jpeg(img: Image.Image, quality: int, exif: bytes | None = None) -> bytes:
+    buf = io.BytesIO()
+    kw: dict[str, object] = {"quality": quality}
+    if exif:
+        kw["exif"] = exif
+    img.save(buf, "JPEG", **kw)
+    return buf.getvalue()
+
+
+def _find_ffmpeg() -> str | None:
+    import os
+    import shutil
+
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    local = Path(os.environ.get("LOCALAPPDATA", ""))
+    hits = sorted((local / "Microsoft" / "WinGet" / "Packages").glob("Gyan.FFmpeg*/*/bin/ffmpeg.exe"))
+    return str(hits[-1]) if hits else None
+
+
+def _video(ffmpeg: str, out: Path, src: str, seconds: float, size: str, rate: int, creation: str | None,
+           location: str | None = None, crf: int = 23) -> None:
+    import subprocess
+
+    cmd = [ffmpeg, "-y", "-v", "error", "-f", "lavfi", "-i", f"{src}=duration={seconds}:size={size}:rate={rate}",
+           "-f", "lavfi", "-i", f"sine=frequency=440:duration={seconds}:sample_rate=44100",
+           "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf), "-pix_fmt", "yuv420p", "-g", str(rate),
+           "-c:a", "aac", "-b:a", "96k", "-shortest", "-fflags", "+bitexact", "-map_metadata", "-1"]
+    if creation:
+        cmd += ["-metadata", f"creation_time={creation}"]
+    if location:
+        cmd += ["-metadata", f"location={location}"]
+    cmd.append(str(out))
+    subprocess.run(cmd, check=True)
+
+
+def _hum_wav(seconds: float = 10.0, rate: int = 44100, mains: float = 50.0) -> bytes:
+    rng = np.random.default_rng(7)
+    t = np.arange(int(seconds * rate)) / rate
+    sig = 0.2 * np.sin(2 * math.pi * mains * t)
+    for k, a in ((2, 0.05), (3, 0.08), (5, 0.03)):
+        sig += a * np.sin(2 * math.pi * mains * k * t)
+    sig += 0.01 * rng.standard_normal(t.size)
+    pcm = (np.clip(sig, -1, 1) * 32767).astype("<i2")
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(pcm.tobytes())
+    return buf.getvalue()
+
+
+def make_phase1(out: Path) -> dict:
+    """Metadata / duplicate / video fixtures. Returns the manifest (also written to manifest.json)."""
+    out.mkdir(parents=True, exist_ok=True)
+    m: dict[str, dict] = {}
+
+    def put(name: str, data: bytes, **truth: object) -> None:
+        (out / name).write_bytes(data)
+        m[name] = truth
+
+    # GPS + capture time (with offset) — includes southern/western hemisphere for sign handling
+    for name, seed, gps, dt, off in (
+        ("gps_riyadh.jpg", 1, (24.7136, 46.6753, 612.0), "2024:05:01 13:00:00", "+03:00"),
+        ("gps_manama.jpg", 2, (26.2235, 50.5876, 5.0), "2024:05:03 09:15:30", "+03:00"),
+        ("gps_lima.jpg", 3, (-12.0464, -77.0428, 154.0), "2024:04:20 18:45:00", "-05:00"),
+    ):
+        put(name, _jpeg(_scene(seed), 90, _exif_bytes(dt, off, gps)), kind="image", gps=list(gps),
+            capture_utc=_to_utc(dt, off), capture_source="exif", quality=90, has_exif=True)
+
+    # EXIF time without offset → case timezone assumed
+    put("exif_no_offset.jpg", _jpeg(_scene(4), 88, _exif_bytes("2024:05:05 20:00:00")), kind="image",
+        gps=None, capture_source="exif_no_offset", local_time="2024-05-05T20:00:00", quality=88, has_exif=True)
+
+    # Stripped (no metadata at all), various qualities
+    put("stripped_q75.jpg", _jpeg(_scene(5), 75), kind="image", gps=None, has_exif=False, quality=75,
+        capture_source="mtime")
+    put("stripped_q95.jpg", _jpeg(_scene(6), 95), kind="image", gps=None, has_exif=False, quality=95,
+        capture_source="mtime")
+
+    # EXIF thumbnail of a different picture → mismatch indicator
+    thumb = _scene(99, (160, 120))
+    tb = io.BytesIO()
+    thumb.save(tb, "JPEG", quality=80)
+    put("thumb_mismatch.jpg", _jpeg(_scene(7), 90, _exif_bytes("2024:05:06 10:00:00", "+03:00",
+                                                                 thumbnail=tb.getvalue())),
+        kind="image", thumb_mismatch=True, quality=90, has_exif=True)
+    good_thumb = io.BytesIO()
+    _scene(8).resize((160, 120), Image.Resampling.LANCZOS).save(good_thumb, "JPEG", quality=80)
+    put("thumb_match.jpg", _jpeg(_scene(8), 90, _exif_bytes("2024:05:06 11:00:00", "+03:00",
+                                                              thumbnail=good_thumb.getvalue())),
+        kind="image", thumb_mismatch=False, quality=90, has_exif=True)
+
+    # Near duplicates of scene 50: original, resized+recompressed, PNG re-save
+    base = _scene(50)
+    put("near_dup_original.jpg", _jpeg(base, 92), kind="image", dup_group="scene50")
+    put("near_dup_resized_q60.jpg", _jpeg(base.resize((320, 240), Image.Resampling.LANCZOS), 60), kind="image",
+        dup_group="scene50")
+    put("near_dup_crop_q70.jpg", _jpeg(base.crop((8, 6, 632, 474)), 70), kind="image", dup_group="scene50")
+
+    # Identical pixels, different bytes (PNG text chunk differs)
+    from PIL import PngImagePlugin
+
+    px = _scene(60, (400, 300))
+    for i in (1, 2):
+        info = PngImagePlugin.PngInfo()
+        info.add_text("Comment", f"copy {i}")
+        b = io.BytesIO()
+        px.save(b, "PNG", pnginfo=info)
+        put(f"same_pixels_{i}.png", b.getvalue(), kind="image", dup_group="pixels60", pixel_exact="pixels60")
+
+    # Distinct images (must NOT cluster)
+    for s in (70, 71, 72):
+        put(f"distinct_{s}.jpg", _jpeg(_scene(s), 85), kind="image", dup_group=None, quality=85)
+
+    # Audio with 50 Hz mains hum
+    put("hum_50hz.wav", _hum_wav(), kind="audio", duration=10.0, sample_rate=44100)
+
+    # Videos
+    ffmpeg = _find_ffmpeg()
+    if ffmpeg:
+        _video(ffmpeg, out / "video_a.mp4", "testsrc", 4, "320x240", 25, "2024-05-02T08:30:00.000000Z",
+               "+26.2235+050.5876/")
+        m["video_a.mp4"] = {"kind": "video", "duration": 4.0, "fps": 25, "width": 320, "height": 240,
+                            "capture_utc": "2024-05-02T08:30:00Z", "capture_source": "ffprobe",
+                            "gps": [26.2235, 50.5876, None], "dup_group": "videoA"}
+        _video(ffmpeg, out / "video_a_small.mp4", "testsrc", 4, "160x120", 25, None, crf=32)
+        m["video_a_small.mp4"] = {"kind": "video", "duration": 4.0, "fps": 25, "width": 160, "height": 120,
+                                  "dup_group": "videoA"}
+        _video(ffmpeg, out / "video_b.mp4", "testsrc2", 6, "640x360", 30, "2024-05-04T17:00:00.000000Z")
+        m["video_b.mp4"] = {"kind": "video", "duration": 6.0, "fps": 30, "width": 640, "height": 360,
+                            "capture_utc": "2024-05-04T17:00:00Z", "dup_group": None}
+    else:
+        print("ffmpeg not found — video fixtures skipped", file=sys.stderr)
+
+    manifest = {"files": m, "ffmpeg": bool(ffmpeg)}
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return manifest
+
+
+def _to_utc(dt: str, offset: str) -> str:
+    from datetime import datetime
+
+    d = datetime.strptime(f"{dt}{offset}", "%Y:%m:%d %H:%M:%S%z")
+    return d.astimezone(tz=None).astimezone(__import__("datetime").UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "fixtures"
     paths = make_basic(out / "basic")
     print(f"Wrote {len(paths)} files to {out / 'basic'}")
+    man = make_phase1(out / "phase1")
+    print(f"Wrote {len(man['files'])} files to {out / 'phase1'}")
 
 
 if __name__ == "__main__":

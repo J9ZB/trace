@@ -4,6 +4,7 @@ import { visibleNav, BUILT_PHASE } from "./nav";
 import { useCurrentCase } from "@/lib/queries";
 import { useJobs, useUi } from "@/lib/stores";
 import { TzToggle } from "@/components/TzToggle";
+import { AnalysisStatus } from "@/components/AnalysisStatus";
 import { plural } from "@/lib/format";
 
 declare const __APP_VERSION__: string | undefined;
@@ -64,6 +65,7 @@ export function Sidebar() {
             </div>
           </div>
         </button>
+        {current && <AnalysisStatus />}
         <TzToggle />
         <div className="flex items-center justify-between text-[11px] text-faint">
           <button className="flex items-center gap-1 hover:text-fg" onClick={() => setPaletteOpen(true)}>

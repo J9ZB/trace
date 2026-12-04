@@ -24,6 +24,7 @@ class Case(SQLModel, table=True):
     created_at: str = Field(default_factory=utcnow_iso)
     timezone_default: str = "UTC"
     examiner_name: str = ""
+    last_analysed_at: str | None = None
 
 
 class Account(SQLModel, table=True):
@@ -55,6 +56,76 @@ class Evidence(SQLModel, table=True):
     account_id: int | None = Field(default=None, foreign_key="account.id")
     post_id: int | None = None
     notes: str = ""
+    source_mtime: str | None = None  # last-modified time of the file we imported from (UTC ISO)
+
+
+class Metadata(SQLModel, table=True):
+    """Extracted metadata, one row per evidence item. Raw tool output is kept verbatim."""
+
+    evidence_id: int = Field(primary_key=True, foreign_key="evidence.id")
+    raw_exiftool_json: str | None = None
+    ffprobe_json: str | None = None
+    capture_time_utc: str | None = Field(default=None, index=True)
+    capture_time_source: str | None = None  # human-readable: which field won
+    capture_time_weak: bool = False
+    tz_offset: str | None = None  # e.g. "+03:00" when known from the file
+    gps_lat: float | None = None
+    gps_lon: float | None = None
+    gps_alt: float | None = None
+    gps_source: str | None = None
+    make: str | None = None
+    model: str | None = None
+    software: str | None = None
+    width: int | None = None
+    height: int | None = None
+    duration: float | None = None
+    fps: float | None = None
+    codec: str | None = None
+    bitrate: int | None = None
+    audio_channels: int | None = None
+    sample_rate: int | None = None
+    # image indicators
+    has_exif: bool | None = None
+    metadata_stripped: bool | None = None
+    jpeg_quality: int | None = None
+    jpeg_qtables_json: str | None = None
+    thumb_mismatch: bool | None = None
+    thumb_distance: int | None = None
+    pixel_sha256: str | None = None
+    # video extras
+    rotation: int | None = None
+    encoder: str | None = None
+    keyframes: int | None = None
+    audio_codec: str | None = None
+    container: str | None = None
+    # bookkeeping
+    analysed_at: str | None = None
+    analysis_version: int = 0
+    errors_json: str = "[]"
+
+
+class PHash(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    evidence_id: int = Field(index=True, foreign_key="evidence.id")
+    frame_index: int = 0
+    frame_ms: int | None = None
+    phash: str  # 16 hex chars (64-bit)
+    dhash: str
+    ahash: str
+
+
+class DuplicateGroup(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    method: str  # pixels | phash | video_keyframes
+    threshold: int = 0
+    created_at: str = Field(default_factory=lambda: utcnow_iso())
+
+
+class DuplicateMember(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    group_id: int = Field(index=True, foreign_key="duplicategroup.id")
+    evidence_id: int = Field(foreign_key="evidence.id")
+    distance: float = 0
 
 
 class AuditLog(SQLModel, table=True):

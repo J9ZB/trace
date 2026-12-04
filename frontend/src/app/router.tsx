@@ -6,12 +6,16 @@ import { CollectPage } from "@/features/collect/CollectPage";
 import { LogPage } from "@/features/log/LogPage";
 import { SessionPage } from "@/features/session/SessionPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
+import { LibraryPage } from "@/features/library/LibraryPage";
+import { AnalysisPage } from "@/features/analysis/AnalysisPage";
 import { ComingInPhase } from "@/components/ComingInPhase";
 import { RequireCase } from "@/components/RequireCase";
 
 const built: Record<string, JSX.Element> = {
   "/cases": <CasesPage />,
   "/collect": <RequireCase><CollectPage /></RequireCase>,
+  "/library": <RequireCase><LibraryPage /></RequireCase>,
+  "/analysis": <RequireCase><AnalysisPage /></RequireCase>,
   "/log": <RequireCase><LogPage /></RequireCase>,
   "/session": <RequireCase><SessionPage /></RequireCase>,
   "/settings": <SettingsPage />,

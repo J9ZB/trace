@@ -19,6 +19,18 @@ export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 }
 
+/** 3725.4 → "01:02:05" (or "01:02:05.400" with ms). */
+export function formatDuration(seconds: number | null | undefined, ms = false): string {
+  if (seconds == null || Number.isNaN(seconds)) return "—";
+  const totalMs = Math.round(Math.max(0, seconds) * (ms ? 1000 : 1)) * (ms ? 1 : 1000);
+  const h = Math.floor(totalMs / 3_600_000);
+  const m = Math.floor((totalMs % 3_600_000) / 60_000);
+  const s = Math.floor((totalMs % 60_000) / 1000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const base = `${pad(h)}:${pad(m)}:${pad(s)}`;
+  return ms ? `${base}.${String(totalMs % 1000).padStart(3, "0")}` : base;
+}
+
 export function errorMessage(e: unknown): string {
   if (e instanceof Error) return e.message;
   return String(e);

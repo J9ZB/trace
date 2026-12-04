@@ -1,0 +1,284 @@
+import { useEffect, useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import * as Tabs from "@radix-ui/react-tabs";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, Copy, Download, ExternalLink, Loader2, MapPin, X } from "lucide-react";
+import { get, patch, type EvidenceDetail } from "@/lib/api";
+import { useUi, toast } from "@/lib/stores";
+import { useDisplayZone } from "@/lib/queries";
+import { formatTime } from "@/lib/time";
+import { errorMessage, formatBytes, formatDuration } from "@/lib/format";
+import { ErrorState, Loading } from "@/components/ui";
+import { JsonTree, KindChip, Thumb } from "@/components/evidence";
+
+export function EvidenceDrawer() {
+  const id = useUi((s) => s.openEvidence);
+  const setId = useUi((s) => s.setOpenEvidence);
+  return (
+    <Dialog.Root open={id !== null} onOpenChange={(o) => !o && setId(null)}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
+        <Dialog.Content className="fixed top-0 right-0 z-50 flex h-full w-[min(760px,92vw)] flex-col border-l border-line-strong bg-panel shadow-2xl" aria-describedby={undefined} data-testid="evidence-drawer">
+          {id !== null && <DrawerBody id={id} />}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+function DrawerBody({ id }: { id: number }) {
+  const zone = useDisplayZone();
+  const { data, isLoading, error, refetch } = useQuery({ queryKey: ["evidence-detail", id], queryFn: () => get<EvidenceDetail>(`/api/evidence/${id}/detail`) });
+  const [filter, setFilter] = useState("");
+
+  if (isLoading) return <Loading />;
+  if (error || !data) return <ErrorState error={error ?? "Not found"} onRetry={() => refetch()} />;
+  const { evidence: ev, metadata: md } = data;
+
+  return (
+    <>
+      <div className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-5">
+        <KindChip kind={ev.kind} />
+        <Dialog.Title className="min-w-0 flex-1 truncate text-[15px] font-semibold" title={ev.original_name}>
+          {ev.original_name}
+        </Dialog.Title>
+        <span className="text-xs text-faint">#{ev.id}</span>
+        <a className="btn btn-sm" href={`/api/evidence/${ev.id}/file`} target="_blank" rel="noreferrer" title="Open the stored original in a new tab">
+          <ExternalLink className="h-3.5 w-3.5" /> Open
+        </a>
+        <a className="btn btn-sm" href={`/api/evidence/${ev.id}/file?download=true`} download>
+          <Download className="h-3.5 w-3.5" /> Save copy
+        </a>
+        <Dialog.Close className="text-faint hover:text-fg" aria-label="Close">
+          <X className="h-4 w-4" />
+        </Dialog.Close>
+      </div>
+
+      <Tabs.Root defaultValue="overview" className="flex min-h-0 flex-1 flex-col">
+        <Tabs.List className="flex shrink-0 gap-1 border-b border-line px-5">
+          {[
+            ["overview", "Overview"],
+            ["exif", "ExifTool"],
+            ["ffprobe", "ffprobe"],
+            ["hashes", "Hashes"],
+            ["history", `History (${data.audit.length})`],
+          ].map(([v, l]) => (
+            <Tabs.Trigger key={v} value={v} className="-mb-px border-b-2 border-transparent px-3 py-2 text-[13px] text-muted data-[state=active]:border-accent data-[state=active]:text-accent">
+              {l}
+            </Tabs.Trigger>
+          ))}
+        </Tabs.List>
+
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          <Tabs.Content value="overview" className="space-y-5">
+            <Preview id={ev.id} kind={ev.kind} mime={ev.mime} hasThumb={data.has_thumb} />
+            {md?.errors && md.errors.length > 0 && (
+              <div className="flex gap-2 rounded-md border border-warn/40 bg-warn/10 p-3 text-xs text-warn">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <div>{md.errors.map((e, i) => <div key={i}>{e}</div>)}</div>
+              </div>
+            )}
+            {!md && <div className="rounded-md border border-line bg-panel-2 p-3 text-xs text-muted">Not analysed yet. Run “Analyse now” on the Analysis screen.</div>}
+            <Facts
+              rows={[
+                ["Captured", md?.capture_time_utc ? <span className={md.capture_time_weak ? "text-warn" : ""}>{formatTime(md.capture_time_utc, zone)}</span> : "—"],
+                ["Time source", md?.capture_time_source ? <span className={md.capture_time_weak ? "text-warn" : "text-muted"}>{md.capture_time_source}{md.tz_offset ? ` · offset ${md.tz_offset}` : ""}</span> : "—"],
+                ["Location", md?.gps_lat != null ? (
+                  <span className="flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-accent" />
+                    <span className="mono">{md.gps_lat.toFixed(6)}, {md.gps_lon!.toFixed(6)}</span>
+                    {md.gps_alt != null && <span className="text-faint">· {md.gps_alt.toFixed(1)} m</span>}
+                    <span className="text-faint">· {md.gps_source}</span>
+                  </span>
+                ) : "None in file"],
+                ["Camera", [md?.make, md?.model].filter(Boolean).join(" ") || "—"],
+                ["Software", md?.software ?? "—"],
+                ["Dimensions", md?.width ? `${md.width} × ${md.height}${md.rotation ? ` · rotated ${md.rotation}°` : ""}` : "—"],
+                ...(ev.kind === "video" || ev.kind === "audio"
+                  ? ([
+                      ["Duration", md?.duration != null ? formatDuration(md.duration, true) : "—"],
+                      ["Streams", [md?.codec && `${md.codec}${md.fps ? ` @ ${md.fps} fps` : ""}`, md?.audio_codec && `${md.audio_codec} ${md.audio_channels ?? ""}ch ${md.sample_rate ? `${md.sample_rate} Hz` : ""}`].filter(Boolean).join(" · ") || "—"],
+                      ["Container", [md?.container, md?.encoder].filter(Boolean).join(" · ") || "—"],
+                      ["Keyframes", md?.keyframes ?? "—"],
+                    ] as [string, React.ReactNode][])
+                  : []),
+                ...(ev.kind === "image"
+                  ? ([
+                      ["Format", [md?.codec, md?.jpeg_quality != null && `JPEG quality ≈ ${md.jpeg_quality} (estimated from quantisation tables)`].filter(Boolean).join(" · ") || "—"],
+                      ["Metadata", md?.has_exif == null ? "—" : md.has_exif ? "EXIF/XMP present" : md.metadata_stripped ? <span className="text-warn">None — consistent with platform re-encode or removal (indicator)</span> : "None"],
+                      ["EXIF thumbnail", md?.thumb_mismatch == null ? "None embedded" : md.thumb_mismatch ? <span className="text-warn">Differs from main image — pHash distance {md.thumb_distance} bits (indicator)</span> : `Matches main image (distance ${md.thumb_distance} bits)`],
+                    ] as [string, React.ReactNode][])
+                  : []),
+                ["Duplicates", data.duplicate_groups.length ? data.duplicate_groups.map((g) => <DupLink key={g.group_id} g={g} />) : "None found"],
+              ]}
+            />
+            <Facts
+              title="Evidence record"
+              rows={[
+                ["SHA-256", <HashLine key="s" v={ev.sha256} />],
+                ["MD5", <HashLine key="m" v={ev.md5} />],
+                ["Size", `${formatBytes(ev.size)} (${ev.size.toLocaleString("en-US")} bytes)`],
+                ["Type", `${ev.mime} (detected from content)`],
+                ["Imported", formatTime(ev.imported_at, zone)],
+                ["Source", <span key="src" className="mono break-all text-muted">{ev.original_path || ev.original_name}</span>],
+                ["Source modified", ev.source_mtime ? formatTime(ev.source_mtime, zone) : "Unknown"],
+                ["Stored as", <span key="st" className="mono break-all text-muted">{ev.stored_path}</span>],
+              ]}
+            />
+            <Notes id={ev.id} notes={ev.notes} />
+          </Tabs.Content>
+
+          <Tabs.Content value="exif">
+            {md?.exiftool ? (
+              <>
+                <input className="input mb-3" placeholder="Filter tags…" value={filter} onChange={(e) => setFilter(e.target.value)} />
+                <JsonTree data={md.exiftool} filter={filter} />
+              </>
+            ) : (
+              <div className="text-sm text-muted">No ExifTool output for this item.</div>
+            )}
+          </Tabs.Content>
+
+          <Tabs.Content value="ffprobe">
+            {md?.ffprobe ? <JsonTree data={md.ffprobe} /> : <div className="text-sm text-muted">ffprobe is only run for video and audio.</div>}
+          </Tabs.Content>
+
+          <Tabs.Content value="hashes" className="space-y-4">
+            <Facts rows={[["SHA-256", <HashLine key="s" v={ev.sha256} />], ["MD5", <HashLine key="m" v={ev.md5} />], ["Decoded pixels SHA-256", md?.pixel_sha256 ? <HashLine key="p" v={md.pixel_sha256} /> : "—"]]} />
+            {data.hashes.length > 0 && (
+              <div className="overflow-hidden rounded-md border border-line">
+                <table className="w-full text-xs">
+                  <thead className="bg-panel-2 text-[11px] text-faint">
+                    <tr><th className="px-3 py-1.5 text-left font-medium">Frame</th><th className="px-3 py-1.5 text-left font-medium">Time</th><th className="px-3 py-1.5 text-left font-medium">pHash</th><th className="px-3 py-1.5 text-left font-medium">dHash</th><th className="px-3 py-1.5 text-left font-medium">aHash</th></tr>
+                  </thead>
+                  <tbody className="mono">
+                    {data.hashes.map((h) => (
+                      <tr key={h.frame_index} className="border-t border-line">
+                        <td className="px-3 py-1">{h.frame_index}</td>
+                        <td className="px-3 py-1 text-muted">{h.frame_ms != null ? formatDuration(h.frame_ms / 1000, true) : "—"}</td>
+                        <td className="px-3 py-1">{h.phash}</td>
+                        <td className="px-3 py-1 text-muted">{h.dhash}</td>
+                        <td className="px-3 py-1 text-muted">{h.ahash}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {md?.jpeg_qtables && (
+              <div>
+                <div className="label">JPEG quantisation tables</div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {Object.entries(md.jpeg_qtables).map(([k, t]) => (
+                    <div key={k} className="rounded-md border border-line p-2">
+                      <div className="mb-1 text-[11px] text-faint">Table {k} {k === "0" ? "(luminance)" : "(chrominance)"}</div>
+                      <div className="mono grid grid-cols-8 gap-x-2 text-[11px]">{t.map((v, i) => <span key={i} className="text-right">{v}</span>)}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </Tabs.Content>
+
+          <Tabs.Content value="history">
+            <ul className="space-y-2">
+              {data.audit.map((a) => (
+                <li key={a.id} className="rounded-md border border-line p-3 text-xs">
+                  <div className="flex gap-3">
+                    <span className="mono text-accent">{a.action}</span>
+                    <span className="flex-1 text-muted">{a.actor}</span>
+                    <span className="mono text-faint">{formatTime(a.ts_utc, zone)}</span>
+                  </div>
+                  <pre className="mono mt-2 overflow-x-auto whitespace-pre-wrap break-all text-faint">{JSON.stringify(a.details, null, 2)}</pre>
+                </li>
+              ))}
+            </ul>
+          </Tabs.Content>
+        </div>
+      </Tabs.Root>
+    </>
+  );
+}
+
+function Preview({ id, kind, mime, hasThumb }: { id: number; kind: string; mime: string; hasThumb: boolean }) {
+  const src = `/api/evidence/${id}/file`;
+  if (kind === "image" && /^image\/(jpeg|png|gif|webp|bmp|svg\+xml|avif)$/.test(mime))
+    return <img src={src} alt="" className="max-h-[360px] w-full rounded-md border border-line bg-bg object-contain" />;
+  if (kind === "video") return <video src={src} controls preload="metadata" className="max-h-[360px] w-full rounded-md border border-line bg-black" />;
+  if (kind === "audio") return <audio src={src} controls preload="metadata" className="w-full" />;
+  return <Thumb id={id} kind={kind} hasThumb={hasThumb} fit="contain" className="h-48 w-full rounded-md border border-line" />;
+}
+
+function Facts({ title, rows }: { title?: string; rows: [string, React.ReactNode][] }) {
+  return (
+    <div>
+      {title && <div className="label">{title}</div>}
+      <dl className="grid grid-cols-[140px_1fr] gap-x-3 gap-y-1.5 text-[13px]">
+        {rows.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-muted">{k}</dt>
+            <dd className="min-w-0">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+function HashLine({ v }: { v: string }) {
+  return (
+    <button
+      className="mono flex max-w-full items-center gap-1.5 text-left break-all hover:text-accent"
+      onClick={() => {
+        void navigator.clipboard.writeText(v);
+        toast.info("Copied", v);
+      }}
+      title="Copy"
+    >
+      {v} <Copy className="h-3 w-3 shrink-0 text-faint" />
+    </button>
+  );
+}
+
+const METHOD_LABEL: Record<string, string> = { pixels: "identical pixels", phash: "perceptual hash", video_keyframes: "video keyframes" };
+
+function DupLink({ g }: { g: EvidenceDetail["duplicate_groups"][number] }) {
+  const setOpen = useUi((s) => s.setOpenEvidence);
+  return (
+    <div className="text-xs">
+      <span className="chip bg-warn/15 text-warn">{METHOD_LABEL[g.method] ?? g.method}</span>{" "}
+      with{" "}
+      {g.others.map((o, i) => (
+        <span key={o}>
+          {i > 0 && ", "}
+          <button className="text-accent hover:underline" onClick={() => setOpen(o)}>#{o}</button>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Notes({ id, notes }: { id: number; notes: string }) {
+  const qc = useQueryClient();
+  const [value, setValue] = useState(notes);
+  useEffect(() => setValue(notes), [notes]);
+  const save = useMutation({
+    mutationFn: () => patch(`/api/evidence/${id}`, { notes: value }),
+    onSuccess: () => {
+      toast.success("Note saved");
+      void qc.invalidateQueries({ queryKey: ["evidence-detail", id] });
+    },
+    onError: (e) => toast.error("Could not save note", errorMessage(e)),
+  });
+  return (
+    <div>
+      <div className="label">Examiner notes (changes are audit-logged)</div>
+      <textarea className="input h-auto min-h-[70px] py-2" value={value} onChange={(e) => setValue(e.target.value)} />
+      <div className="mt-2 flex justify-end">
+        <button className="btn btn-sm" disabled={value === notes || save.isPending} onClick={() => save.mutate()}>
+          {save.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save note
+        </button>
+      </div>
+    </div>
+  );
+}

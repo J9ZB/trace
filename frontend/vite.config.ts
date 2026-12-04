@@ -14,7 +14,14 @@ export default defineConfig({
     port: Number(process.env.TRACE_VITE_PORT ?? 5173),
     strictPort: true,
     proxy: {
-      "/api/ws": { target: backend.replace(/^http/, "ws"), ws: true },
+      "/api/ws": {
+        target: backend.replace(/^http/, "ws"),
+        ws: true,
+        // a browser reload drops the socket mid-write; that is expected, not an error worth a stack trace
+        configure: (proxy) => {
+          proxy.on("error", () => undefined);
+        },
+      },
       "/api": { target: backend, changeOrigin: false },
     },
   },

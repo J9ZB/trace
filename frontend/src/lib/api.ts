@@ -129,7 +129,151 @@ export interface Evidence {
   notes: string;
 }
 
-export type JobStatus = "queued" | "running" | "done" | "failed" | "cancelled";
+export interface LibraryItem extends Evidence {
+  source_mtime: string | null;
+  analysed: boolean;
+  capture_time_utc: string | null;
+  capture_time_weak: boolean;
+  gps_lat: number | null;
+  gps_lon: number | null;
+  width: number | null;
+  height: number | null;
+  duration: number | null;
+  has_thumb: boolean;
+}
+
+export interface MetadataRecord {
+  evidence_id: number;
+  capture_time_utc: string | null;
+  capture_time_source: string | null;
+  capture_time_weak: boolean;
+  tz_offset: string | null;
+  gps_lat: number | null;
+  gps_lon: number | null;
+  gps_alt: number | null;
+  gps_source: string | null;
+  make: string | null;
+  model: string | null;
+  software: string | null;
+  width: number | null;
+  height: number | null;
+  duration: number | null;
+  fps: number | null;
+  codec: string | null;
+  bitrate: number | null;
+  audio_codec: string | null;
+  audio_channels: number | null;
+  sample_rate: number | null;
+  rotation: number | null;
+  encoder: string | null;
+  keyframes: number | null;
+  container: string | null;
+  has_exif: boolean | null;
+  metadata_stripped: boolean | null;
+  jpeg_quality: number | null;
+  thumb_mismatch: boolean | null;
+  thumb_distance: number | null;
+  pixel_sha256: string | null;
+  analysed_at: string | null;
+  analysis_version: number;
+}
+
+export interface EvidenceDetail {
+  evidence: Evidence & { source_mtime: string | null };
+  metadata:
+    | (MetadataRecord & {
+        exiftool: Record<string, unknown> | null;
+        ffprobe: Record<string, unknown> | null;
+        jpeg_qtables: Record<string, number[]> | null;
+        errors: string[];
+      })
+    | null;
+  hashes: { frame_index: number; frame_ms: number | null; phash: string; dhash: string; ahash: string }[];
+  duplicate_groups: { group_id: number; method: string; threshold: number; distance: number; others: number[] }[];
+  audit: AuditEntry[];
+  has_thumb: boolean;
+}
+
+export type StatRow = MetadataRecord & {
+  original_name: string;
+  size: number;
+  mime: string;
+  sha256: string;
+  has_gps: boolean;
+  errors: string[];
+};
+
+export interface AnalysisSummary {
+  images: { total: number; analysed: number };
+  videos: { total: number; analysed: number };
+  audio: number;
+  other: number;
+  duplicate_groups: number;
+  gps_tagged: number;
+  video_duration: number;
+  date_range: [string, string] | null;
+  weak_times: number;
+  coverage: Coverage;
+  last_analysed_at: string | null;
+}
+
+export interface Coverage {
+  total: number;
+  analysed: number;
+  pending: number;
+  fraction: number;
+  last_analysed_at?: string | null;
+  running?: boolean;
+}
+
+export type DupMethod = "pixels" | "phash" | "video_keyframes";
+
+export interface DupCluster {
+  method: DupMethod;
+  threshold: number;
+  reference_id: number;
+  min_match_fraction?: number;
+  members: {
+    evidence_id: number;
+    distance: number;
+    match_fraction?: number | null;
+    original_name: string;
+    kind: EvidenceKind;
+    size: number;
+    width: number | null;
+    height: number | null;
+    duration: number | null;
+    capture_time_utc: string | null;
+  }[];
+}
+
+export interface DupResult {
+  threshold: number;
+  default_threshold: number;
+  clusters: DupCluster[];
+  counts: Record<DupMethod, number>;
+}
+
+export interface GpsPoint {
+  evidence_id: number;
+  original_name: string;
+  kind: EvidenceKind;
+  lat: number;
+  lon: number;
+  alt: number | null;
+  source: string | null;
+  capture_time_utc: string | null;
+}
+
+export interface AnalysisResult {
+  analysed: number;
+  requested: number;
+  errors: Record<string, string[]>;
+  tool_problems: string[];
+  duplicate_groups: number;
+}
+
+export type JobStatus ="queued" | "running" | "done" | "failed" | "cancelled";
 
 export interface Job<R = unknown> {
   id: string;
@@ -144,6 +288,7 @@ export interface Job<R = unknown> {
 }
 
 export interface ImportReport {
+  analysis_job?: string;
   counts: { total: number; imported: number; duplicates: number; skipped: number };
   imported: { id: number; name: string; kind: EvidenceKind; mime: string; size: number; sha256: string; md5: string }[];
   duplicates: { name: string; path: string; sha256: string; existing_id: number }[];
