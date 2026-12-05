@@ -48,23 +48,23 @@ test("phase 1 click-through: import → auto-analysis → library → drawer →
   await expect(page).toHaveURL(/\/library$/);
   const grid = page.getByTestId("library-grid");
   await expect(grid).toBeVisible();
-  await expect(grid.getByRole("button")).toHaveCount(20);
+  await expect(grid.locator(":scope > div")).toHaveCount(20); // one card per item (cards hold an open + a "View" button)
   await expect(grid.locator("img").first()).toBeVisible();
   await shot(page, "p1-02-library-grid");
 
   // filters: has GPS → 3 images + video_a + video_a_small
   await page.getByLabel("Location").selectOption("true");
   await expect(page.getByText(/item.* match the filters/)).toBeVisible();
-  const gpsCount = await grid.getByRole("button").count();
+  const gpsCount = await grid.locator(":scope > div").count();
   expect(gpsCount).toBeGreaterThanOrEqual(4);
   await page.getByLabel("Location").selectOption("");
   // camera make is searchable: 3 GPS images + exif_no_offset + 2 thumbnail fixtures carry EXIF "TraceCam"
   await page.getByPlaceholder(/Search name/).fill("TraceCam");
-  await expect(grid.getByRole("button")).toHaveCount(6);
+  await expect(grid.locator(":scope > div")).toHaveCount(6);
   await page.getByPlaceholder(/Search name/).fill("gps_");
-  await expect(grid.getByRole("button")).toHaveCount(3);
+  await expect(grid.locator(":scope > div")).toHaveCount(3);
   await page.getByPlaceholder(/Search name/).fill("");
-  await expect(grid.getByRole("button")).toHaveCount(20);
+  await expect(grid.locator(":scope > div")).toHaveCount(20); // one card per item (cards hold an open + a "View" button)
 
   // list view with sort by capture time
   await page.getByRole("button", { name: "List view" }).click();

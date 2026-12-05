@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 
 /** Phase that is currently built. Bump at the end of every phase. */
-export const BUILT_PHASE = 3;
+export const BUILT_PHASE = 4;
 
 export interface NavItem {
   path: string;

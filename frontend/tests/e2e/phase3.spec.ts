@@ -31,7 +31,8 @@ async function clickItem(page: Page, match: (key: string) => boolean) {
   const covered = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.getAttribute("data-testid") !== "timeline-canvas", [px, py]);
   if (covered) {
     const close = page.getByTestId("toaster").getByRole("button", { name: "Dismiss" });
-    while (await close.count()) await close.first().click();
+    // toasts also close on their own, so one can vanish between count() and click()
+    for (let i = 0; i < 10 && (await close.count()); i++) await close.first().click({ timeout: 1000 }).catch(() => undefined);
   }
   await page.mouse.click(px, py);
 }
@@ -181,7 +182,8 @@ test("phase 3 click-through: timeline lanes, flags, timezone, events, exports, 2
   // drag the marker's handle (on the axis, 75 % across) to 40 % across: before the photos and the post
   {
     const close = page.getByTestId("toaster").getByRole("button", { name: "Dismiss" });
-    while (await close.count()) await close.first().click();
+    // toasts also close on their own, so one can vanish between count() and click()
+    for (let i = 0; i < 10 && (await close.count()); i++) await close.first().click({ timeout: 1000 }).catch(() => undefined);
     const cb = (await page.getByTestId("timeline-canvas").boundingBox())!;
     const inner = cb.width - 96;
     const hy = cb.y + 40 - 9;

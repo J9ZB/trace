@@ -169,6 +169,36 @@ class TimelineHidden(SQLModel, table=True):
     created_at: str = Field(default_factory=utcnow_iso)
 
 
+DERIVED_KINDS = ("version", "frame")
+
+
+class Derived(SQLModel, table=True):
+    """A file made from an evidence item by the viewer (SPEC §7): a processed version (filters / forensic view,
+    with the exact recipe recorded) or a grabbed video frame. Stored in evidence/derived/versions/, hashed,
+    read-only; the original is never touched. Re-running the recipe on the parent reproduces ``pixel_sha256``."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    evidence_id: int = Field(foreign_key="evidence.id", index=True)  # the parent (original) item
+    kind: str = "version"  # version | frame
+    label: str = ""
+    recipe_json: str = "[]"
+    report_json: str = "{}"
+    frame_index: int | None = None
+    frame_time: float | None = None  # seconds from the start of the video stream
+    stored_path: str  # relative to the case folder
+    sha256: str = Field(index=True)
+    md5: str
+    size: int
+    pixel_sha256: str
+    width: int
+    height: int
+    mime: str = "image/png"
+    parent_sha256: str = ""
+    tool_versions_json: str = "{}"
+    created_at: str = Field(default_factory=utcnow_iso)
+    notes: str = ""
+
+
 class Metadata(SQLModel, table=True):
     """Extracted metadata, one row per evidence item. Raw tool output is kept verbatim."""
 

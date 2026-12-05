@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Copy, Download, ExternalLink, Loader2, MapPin, X } from "lucide-react";
+import { AlertTriangle, Copy, Download, ExternalLink, Loader2, MapPin, ScanEye, X } from "lucide-react";
 import { get, patch, type EvidenceDetail } from "@/lib/api";
 import { useUi, toast } from "@/lib/stores";
 import { useDisplayZone } from "@/lib/queries";
@@ -11,6 +11,7 @@ import { errorMessage, formatBytes, formatDuration } from "@/lib/format";
 import { ErrorState, Loading } from "@/components/ui";
 import { JsonTree, KindChip, Thumb } from "@/components/evidence";
 import { platformLabel } from "@/lib/accounts";
+import type { DerivedRecord } from "@/features/viewer/types";
 
 export function EvidenceDrawer() {
   const id = useUi((s) => s.openEvidence);
@@ -31,6 +32,7 @@ function DrawerBody({ id }: { id: number }) {
   const zone = useDisplayZone();
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ["evidence-detail", id], queryFn: () => get<EvidenceDetail>(`/api/evidence/${id}/detail`) });
   const [filter, setFilter] = useState("");
+  const openViewer = useUi((s) => s.openViewer);
 
   if (isLoading) return <Loading />;
   if (error || !data) return <ErrorState error={error ?? "Not found"} onRetry={() => refetch()} />;
@@ -44,6 +46,11 @@ function DrawerBody({ id }: { id: number }) {
           {ev.original_name}
         </Dialog.Title>
         <span className="text-xs text-faint">#{ev.id}</span>
+        {(ev.kind === "image" || ev.kind === "video") && (
+          <button className="btn btn-sm btn-primary" onClick={() => openViewer({ id: ev.id })} title="Zoom, filters, forensic views, frame stepping">
+            <ScanEye className="h-3.5 w-3.5" /> Open in viewer
+          </button>
+        )}
         <a className="btn btn-sm" href={`/api/evidence/${ev.id}/file`} target="_blank" rel="noreferrer" title="Open the stored original in a new tab">
           <ExternalLink className="h-3.5 w-3.5" /> Open
         </a>
@@ -114,6 +121,7 @@ function DrawerBody({ id }: { id: number }) {
               ]}
             />
             <Provenance data={data} />
+            {(ev.kind === "image" || ev.kind === "video") && <DerivedFiles id={ev.id} />}
             <Facts
               title="Evidence record"
               rows={[
@@ -339,6 +347,36 @@ function Provenance({ data }: { data: EvidenceDetail }) {
             </div>
           );
         })}
+      </div>
+    </div>
+  );
+}
+
+/** Versions and frames made from this item in the viewer (Phase 4). */
+function DerivedFiles({ id }: { id: number }) {
+  const zone = useDisplayZone();
+  const openViewer = useUi((s) => s.openViewer);
+  const { data } = useQuery({ queryKey: ["derived", id], queryFn: () => get<DerivedRecord[]>(`/api/viewer/${id}/derived`) });
+  if (!data || !data.length) return null;
+  return (
+    <div data-testid="derived-files">
+      <div className="label">Made in the viewer ({data.length})</div>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
+        {data.map((d) => (
+          <button
+            key={d.id}
+            className="overflow-hidden rounded-md border border-line bg-panel-2 text-left text-xs hover:border-accent/60"
+            onClick={() => openViewer({ id, recipe: d.recipe, frame: d.frame_index })}
+            title={d.recipe.length ? "Open in the viewer with this recipe" : "Open this frame in the viewer"}
+          >
+            <img src={`/api/viewer/derived/${d.id}/thumb?max_side=200`} alt="" className="h-24 w-full bg-bg object-contain" />
+            <div className="p-1.5">
+              <div className="truncate font-medium" title={d.label}>{d.label}</div>
+              <div className="text-faint">#{d.id} · {d.kind === "frame" ? "frame" : "version"} · {formatTime(d.created_at, zone, { seconds: false })}</div>
+              <div className="mono truncate text-[10px] text-faint" title={d.sha256}>{d.sha256.slice(0, 16)}…</div>
+            </div>
+          </button>
+        ))}
       </div>
     </div>
   );

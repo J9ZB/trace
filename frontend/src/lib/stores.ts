@@ -83,7 +83,23 @@ interface UiState {
   /** post id shown in the post drawer */
   openPost: number | null;
   setOpenPost: (id: number | null) => void;
+  /** item open in the floating viewer window (Phase 4) */
+  viewer: ViewerTarget | null;
+  openViewer: (t: ViewerTarget) => void;
+  closeViewer: () => void;
 }
+
+export interface ViewerTarget {
+  id: number;
+  /** video frame (0-based) to open at */
+  frame?: number | null;
+  /** recipe to load (e.g. from a saved version) */
+  recipe?: ({ op: string } & Record<string, unknown>)[];
+  /** changes on every open so re-opening the same item resets the window */
+  nonce?: number;
+}
+
+let viewerNonce = 1;
 
 export const useUi = create<UiState>((set) => ({
   tzMode: loadTz(),
@@ -101,4 +117,8 @@ export const useUi = create<UiState>((set) => ({
   setOpenEvidence: (openEvidence) => set({ openEvidence }),
   openPost: null,
   setOpenPost: (openPost) => set({ openPost }),
+  viewer: null,
+  // the evidence / post drawers are modal, so they close when the viewer opens
+  openViewer: (t) => set({ viewer: { ...t, nonce: viewerNonce++ }, openEvidence: null, openPost: null }),
+  closeViewer: () => set({ viewer: null }),
 }));

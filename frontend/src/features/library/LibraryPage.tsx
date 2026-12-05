@@ -4,7 +4,7 @@ import { SOURCE_LABEL, accountLabel, useAccounts } from "@/lib/accounts";
 import { PostsView } from "./PostsView";
 import { CapturesView } from "./CapturesView";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Clock, Images, LayoutGrid, List, MapPin, Search } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Clock, Images, LayoutGrid, List, MapPin, ScanEye, Search } from "lucide-react";
 import { get, type CaptureRecord, type LibraryItem } from "@/lib/api";
 import { useCurrentCase, useDisplayZone } from "@/lib/queries";
 import { useUi } from "@/lib/stores";
@@ -88,6 +88,7 @@ export function AccountFilter({ value, onChange }: { value: string; onChange: (v
 function MediaView({ account, setAccount }: { account: string; setAccount: (a: string) => void }) {
   const zone = useDisplayZone();
   const open = useUi((s) => s.setOpenEvidence);
+  const openViewer = useUi((s) => s.openViewer);
   const [view, setViewState] = useState<View>(loadView);
   const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
@@ -206,7 +207,17 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
         ) : view === "grid" ? (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3" data-testid="library-grid">
             {items.map((it) => (
-              <button key={it.id} onClick={() => open(it.id)} className="group overflow-hidden rounded-lg border border-line bg-panel text-left transition-colors hover:border-accent/60">
+              <div key={it.id} className="group relative overflow-hidden rounded-lg border border-line bg-panel transition-colors hover:border-accent/60">
+              {(it.kind === "image" || it.kind === "video") && (
+                <button
+                  className="absolute top-1.5 left-1/2 z-10 -translate-x-1/2 rounded bg-black/75 px-2 py-0.5 text-[11px] text-fg opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                  onClick={() => openViewer({ id: it.id })}
+                  title="Open in the viewer (zoom, filters, forensic views)"
+                >
+                  <ScanEye className="mr-1 inline h-3 w-3" />View
+                </button>
+              )}
+              <button onClick={() => open(it.id)} onDoubleClick={() => (it.kind === "image" || it.kind === "video") && openViewer({ id: it.id })} className="block w-full text-left">
                 <div className="relative">
                   <Thumb id={it.id} kind={it.kind} hasThumb={it.has_thumb} className="aspect-[4/3] w-full" />
                   {it.duration != null && it.kind !== "image" && (
@@ -231,6 +242,7 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
                   </div>
                 </div>
               </button>
+              </div>
             ))}
           </div>
         ) : (

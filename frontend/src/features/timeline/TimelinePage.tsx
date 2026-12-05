@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle, CalendarPlus, Clock, Download, EyeOff, FileUp, Images, Key, Loader2, Maximize2, MessageSquarePlus, Pencil, RotateCcw, Trash2, X,
+  AlertTriangle, CalendarPlus, Clock, Download, EyeOff, FileUp, Images, Key, Loader2, Maximize2, MessageSquarePlus, Pencil, RotateCcw, ScanEye, Trash2, X,
 } from "lucide-react";
 import { api, get, post, type CaseInfo } from "@/lib/api";
 import { useCurrentCase, useDisplayZone } from "@/lib/queries";
@@ -332,6 +332,7 @@ function Legend() {
 function ItemPanel({ p, placed, fallback, mode, onEdit, onFocus }: { p: TimelineItem; placed: number; fallback: boolean; mode: Mode; onEdit: () => void; onFocus: () => void }) {
   const zone = useDisplayZone();
   const openEv = useUi((s) => s.setOpenEvidence);
+  const openViewer = useUi((s) => s.openViewer);
   const openPost = useUi((s) => s.setOpenPost);
   const gap = p.gap_seconds;
   return (
@@ -367,6 +368,7 @@ function ItemPanel({ p, placed, fallback, mode, onEdit, onFocus }: { p: Timeline
       {p.flag_note && <div className="flex gap-2 rounded-md border border-danger/40 bg-danger/10 p-2.5 text-xs text-danger"><AlertTriangle className="h-4 w-4 shrink-0" />{p.flag_note}</div>}
       <div className="flex flex-wrap gap-1.5">
         <button className="btn btn-sm" onClick={onFocus}>Centre</button>
+        {p.evidence_id && (p.kind === "image" || p.kind === "video") && <button className="btn btn-sm" onClick={() => openViewer({ id: p.evidence_id! })}><ScanEye className="h-3.5 w-3.5" /> Open in viewer</button>}
         {p.evidence_id && <button className="btn btn-sm" onClick={() => openEv(p.evidence_id!)}>Open evidence</button>}
         {p.lane === "post" && p.post_id && <button className="btn btn-sm" onClick={() => openPost(p.post_id!)}>Open post</button>}
         {p.lane === "capture" && p.post_key && <button className="btn btn-sm" onClick={() => openPost(Number(p.post_key!.split(":")[1]))}>Open post</button>}

@@ -650,6 +650,87 @@ def make_phase3(out: Path) -> dict:
     return manifest
 
 
+def _jpeg_roundtrip(arr: np.ndarray, quality: int) -> np.ndarray:
+    return np.asarray(Image.open(io.BytesIO(_jpeg(Image.fromarray(arr), quality))).convert("RGB"))
+
+
+def _noisy(img: Image.Image, rng: np.random.Generator, sigma: float) -> np.ndarray:
+    return np.clip(np.asarray(img).astype(np.float64) + rng.normal(0, sigma, (img.height, img.width, 3)),
+                   0, 255).round().astype(np.uint8)
+
+
+FRAME_BITS = 7
+
+
+def frame_code_image(i: int, size: tuple[int, int] = (320, 240)) -> np.ndarray:
+    """Frame ``i`` of frames.mp4: a gradient with the frame number written as 7 black/white bars (bit 6 left)."""
+    w, h = size
+    y, x = np.mgrid[0:h, 0:w]
+    arr = np.dstack([(x * 255 // w), (y * 255 // h), np.full((h, w), (i * 3) % 256)]).astype(np.uint8)
+    bw = w // FRAME_BITS
+    for b in range(FRAME_BITS):
+        bit = (i >> (FRAME_BITS - 1 - b)) & 1
+        arr[h // 2 - 30:h // 2 + 30, b * bw + 4:(b + 1) * bw - 4] = 235 if bit else 16
+    return arr
+
+
+def read_frame_code(arr: np.ndarray) -> int:
+    h, w = arr.shape[:2]
+    bw = w // FRAME_BITS
+    n = 0
+    for b in range(FRAME_BITS):
+        cell = arr[h // 2 - 20:h // 2 + 20, b * bw + 10:(b + 1) * bw - 10].astype(float).mean()
+        n = (n << 1) | int(cell > 125)
+    return n
+
+
+def make_phase4(out: Path) -> dict:
+    """Viewer fixtures: a textured base image for the filter golden hashes, a spliced JPEG for ELA (background
+    saved at q75 first, an uncompressed patch pasted in, then the whole picture saved at q92), a copy-move image
+    for clone detection, and a short video whose frames carry their own frame number for exact frame tests."""
+    import shutil
+    import subprocess
+
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    rng = np.random.default_rng(404)
+    # filter base: smooth scene + texture + text + sharp shapes, saved lossless
+    base = Image.fromarray(_noisy(_scene(401, (480, 360)), rng, 5))
+    d = ImageDraw.Draw(base)
+    d.text((12, 12), "TRACE PHASE 4", fill=(255, 255, 255))
+    d.line([(0, 250), (480, 230)], fill=(20, 20, 20), width=2)
+    base.save(out / "filters_base.png", optimize=False)
+    # spliced: background compressed at q75, uncompressed patch pasted, whole saved at q92
+    bg = _jpeg_roundtrip(_noisy(_scene(402, (640, 480)), rng, 6), 75)
+    patch = _noisy(_pattern_image(5, (160, 120)), rng, 6)
+    spliced = bg.copy()
+    sx, sy, sw, sh = 380, 220, 160, 120
+    spliced[sy:sy + sh, sx:sx + sw] = patch
+    (out / "spliced.jpg").write_bytes(_jpeg(Image.fromarray(spliced), 92))
+    # copy-move: a textured patch copied to another place, saved lossless
+    cm = _noisy(_scene(403, (640, 480)), rng, 4)
+    tex = _noisy(_pattern_image(9, (120, 90)), rng, 10)
+    cm[60:150, 70:190] = tex
+    cm[300:390, 420:540] = tex
+    Image.fromarray(cm).save(out / "clone.png")
+    manifest: dict = {"spliced": {"file": "spliced.jpg", "box": [sx, sy, sw, sh], "background_quality": 75,
+                                  "final_quality": 92},
+                      "clone": {"file": "clone.png", "source_box": [70, 60, 120, 90], "copy_box": [420, 300, 120, 90]},
+                      "filters_base": {"file": "filters_base.png", "size": [480, 360]}}
+    ffmpeg = _find_ffmpeg()
+    if ffmpeg:
+        n, rate = 90, 30
+        raw = b"".join(frame_code_image(i).tobytes() for i in range(n))
+        subprocess.run([ffmpeg, "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "320x240",
+                        "-r", str(rate), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
+                        "-pix_fmt", "yuv420p", "-g", "30", "-bf", "2", "-fflags", "+bitexact", "-map_metadata", "-1",
+                        "-movflags", "+faststart", str(out / "frames.mp4")], input=raw, check=True)
+        manifest["frames"] = {"file": "frames.mp4", "count": n, "fps": rate, "size": [320, 240]}
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return manifest
+
+
 def _to_utc(dt: str, offset: str) -> str:
     from datetime import datetime
 
@@ -668,6 +749,8 @@ def main() -> None:
           f"Instagram posts), TikTok JSON and a capture site to {out / 'phase2'}")
     make_phase3(out / "phase3")
     print(f"Wrote timeline event CSVs and capture-after-post photos to {out / 'phase3'}")
+    make_phase4(out / "phase4")
+    print(f"Wrote viewer fixtures (filter base, spliced JPEG, copy-move image, frame-coded video) to {out / 'phase4'}")
 
 
 if __name__ == "__main__":
