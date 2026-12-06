@@ -95,3 +95,7 @@ tiktok-*/
 *.zip
 personal/
 private/
+
+# Offline models fetched by scripts/get-models.ps1
+/tools/tessdata/
+/models/

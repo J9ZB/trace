@@ -93,6 +93,8 @@ export interface ViewerTarget {
   id: number;
   /** video frame (0-based) to open at */
   frame?: number | null;
+  /** boxes to show on open: object detections or OCR words (Phase 5) */
+  overlay?: "objects" | "ocr";
   /** recipe to load (e.g. from a saved version) */
   recipe?: ({ op: string } & Record<string, unknown>)[];
   /** changes on every open so re-opening the same item resets the window */

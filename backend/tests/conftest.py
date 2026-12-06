@@ -17,6 +17,7 @@ import make_fixtures  # noqa: E402
 def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setenv("TRACE_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("TRACE_CASES_ROOT", str(tmp_path / "cases"))
+    monkeypatch.setenv("TRACE_NO_AUTOSCAN", "1")  # tests start OCR / object scans explicitly
     yield
     from app.core import case
 

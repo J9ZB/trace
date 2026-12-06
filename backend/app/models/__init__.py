@@ -199,6 +199,58 @@ class Derived(SQLModel, table=True):
     notes: str = ""
 
 
+class OcrResult(SQLModel, table=True):
+    """Text Tesseract read from an image, or from one sampled video frame (SPEC §8). ``boxes_json`` holds word
+    boxes in source-pixel coordinates: [{"x","y","w","h","text","conf","line"}]. Frames whose text repeats the
+    previous stored frame are not stored again."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    evidence_id: int = Field(foreign_key="evidence.id", index=True)
+    frame_index: int | None = None
+    frame_ms: int | None = None
+    text: str = ""
+    lang: str = ""  # tesseract language string used, e.g. "eng+ara"
+    boxes_json: str = "[]"
+    confidence: float = 0.0  # mean word confidence 0-100
+    width: int = 0
+    height: int = 0
+    created_at: str = Field(default_factory=utcnow_iso)
+
+
+class Detection(SQLModel, table=True):
+    """One object found by the YOLO detector in an image or a sampled video frame. Box in source pixels."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    evidence_id: int = Field(foreign_key="evidence.id", index=True)
+    frame_index: int | None = None
+    frame_ms: int | None = None
+    label: str = Field(index=True)
+    class_id: int = 0
+    confidence: float = 0.0  # 0-1
+    x: float = 0
+    y: float = 0
+    w: float = 0
+    h: float = 0
+    width: int = 0  # size of the image / frame the box refers to
+    height: int = 0
+    model: str = ""
+    created_at: str = Field(default_factory=utcnow_iso)
+
+
+class ScanState(SQLModel, table=True):
+    """Which evidence items have been through OCR / object detection, and with which settings, so a scan
+    with nothing found is not repeated and a change of settings is visible."""
+
+    evidence_id: int = Field(primary_key=True, foreign_key="evidence.id")
+    kind: str = Field(primary_key=True)  # ocr | objects
+    settings_json: str = "{}"
+    version: int = 0
+    frames: int = 0
+    found: int = 0
+    error: str = ""
+    scanned_at: str = Field(default_factory=utcnow_iso)
+
+
 class Metadata(SQLModel, table=True):
     """Extracted metadata, one row per evidence item. Raw tool output is kept verbatim."""
 

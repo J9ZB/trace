@@ -25,6 +25,9 @@ dependencies = [
     "yt-dlp>=2024.10",
     # pinned: filter outputs are checked against golden hashes (tests/golden/phase4_filters.json)
     "opencv-python-headless==4.10.0.84",
+    # Phase 5: OCR (Tesseract wrapper) and object detection (YOLO11n ONNX on CPU)
+    "pytesseract==0.3.13",
+    "onnxruntime==1.32.0",
 ]
 
 [project.optional-dependencies]

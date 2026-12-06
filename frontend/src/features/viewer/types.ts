@@ -116,3 +116,41 @@ export interface VerifyResult {
   tool_versions_recorded: Record<string, string>;
   verified_at: string;
 }
+
+/** Phase 5: object detections and OCR results drawn over the viewer image. */
+export interface DetectionBox {
+  id: number;
+  label: string;
+  confidence: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  frame_index: number | null;
+  frame_ms: number | null;
+  width: number;
+  height: number;
+}
+
+export interface OcrWord {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  text: string;
+  conf: number;
+  line: number;
+  hit?: boolean;
+}
+
+export interface OcrResultRecord {
+  id: number;
+  frame_index: number | null;
+  frame_ms: number | null;
+  text: string;
+  lang: string;
+  confidence: number;
+  width: number;
+  height: number;
+  boxes: OcrWord[];
+}

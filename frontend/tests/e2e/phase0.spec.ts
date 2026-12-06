@@ -115,8 +115,8 @@ test("phase 0 click-through: case → import → duplicates → log verify → e
   await expect(page.getByTestId("verify-result")).toContainText("Chain intact");
 
   // --- dev build: future screen placeholder is clearly marked
-  await nav(page, "Texts");
-  await expect(page.getByText("Coming in phase 5")).toBeVisible();
+  await nav(page, "Board");
+  await expect(page.getByText("Coming in phase 6")).toBeVisible();
 
   expect(consoleErrors, consoleErrors.join("\n")).toEqual([]);
 });

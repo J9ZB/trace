@@ -7,6 +7,8 @@ const JOB_LABEL: Record<string, string> = {
   "case.export": "Case export",
   "case.import": "Case import",
   "analysis.run": "Metadata analysis",
+  "scan.ocr": "OCR (Texts)",
+  "scan.objects": "Object detection",
 };
 
 export function jobLabel(type: string): string {

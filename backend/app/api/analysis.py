@@ -11,9 +11,9 @@ from sqlmodel import col, select
 from app.api.deps import require_case
 from app.core import config
 from app.core.case import CaseContext
-from app.core.jobs import job_to_dict, manager
+from app.core.jobs import JobContext, job_to_dict, manager
 from app.models import Evidence, Metadata
-from app.services import analysis, dupes, report
+from app.services import analysis, dupes, report, scans
 
 router = APIRouter(prefix="/api/analysis", tags=["analysis"])
 
@@ -25,7 +25,13 @@ class RunRequest(BaseModel):
 
 def start_analysis(ctx: CaseContext, force: bool = False, evidence_ids: list[int] | None = None) -> dict[str, Any]:
     label = "Re-analysing all evidence" if force else "Analysing new evidence"
-    job = manager.submit("analysis.run", lambda j: analysis.run(ctx, j, force, evidence_ids), ctx.root, label)
+
+    def work(j: JobContext) -> Any:
+        result = analysis.run(ctx, j, force, evidence_ids)
+        scans.autostart(ctx, evidence_ids)  # OCR + objects follow analysis (SPEC §8)
+        return result
+
+    job = manager.submit("analysis.run", work, ctx.root, label)
     return job_to_dict(job)
 
 

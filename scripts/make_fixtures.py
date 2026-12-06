@@ -731,6 +731,144 @@ def make_phase4(out: Path) -> dict:
     return manifest
 
 
+# Arabic presentation forms (isolated, final, initial, medial). Pillow without libraqm cannot shape Arabic, so the
+# fixtures shape it here: pick each letter's contextual form, then reverse the line for left-to-right drawing.
+_AR_FORMS: dict[str, tuple[int, ...]] = {
+    "ا": (0xFE8D, 0xFE8E), "ب": (0xFE8F, 0xFE90, 0xFE91, 0xFE92), "ت": (0xFE95, 0xFE96, 0xFE97, 0xFE98),
+    "ث": (0xFE99, 0xFE9A, 0xFE9B, 0xFE9C), "ج": (0xFE9D, 0xFE9E, 0xFE9F, 0xFEA0), "ح": (0xFEA1, 0xFEA2, 0xFEA3, 0xFEA4),
+    "خ": (0xFEA5, 0xFEA6, 0xFEA7, 0xFEA8), "د": (0xFEA9, 0xFEAA), "ذ": (0xFEAB, 0xFEAC), "ر": (0xFEAD, 0xFEAE),
+    "ز": (0xFEAF, 0xFEB0), "س": (0xFEB1, 0xFEB2, 0xFEB3, 0xFEB4), "ش": (0xFEB5, 0xFEB6, 0xFEB7, 0xFEB8),
+    "ص": (0xFEB9, 0xFEBA, 0xFEBB, 0xFEBC), "ض": (0xFEBD, 0xFEBE, 0xFEBF, 0xFEC0), "ط": (0xFEC1, 0xFEC2, 0xFEC3, 0xFEC4),
+    "ظ": (0xFEC5, 0xFEC6, 0xFEC7, 0xFEC8), "ع": (0xFEC9, 0xFECA, 0xFECB, 0xFECC), "غ": (0xFECD, 0xFECE, 0xFECF, 0xFED0),
+    "ف": (0xFED1, 0xFED2, 0xFED3, 0xFED4), "ق": (0xFED5, 0xFED6, 0xFED7, 0xFED8), "ك": (0xFED9, 0xFEDA, 0xFEDB, 0xFEDC),
+    "ل": (0xFEDD, 0xFEDE, 0xFEDF, 0xFEE0), "م": (0xFEE1, 0xFEE2, 0xFEE3, 0xFEE4), "ن": (0xFEE5, 0xFEE6, 0xFEE7, 0xFEE8),
+    "ه": (0xFEE9, 0xFEEA, 0xFEEB, 0xFEEC), "و": (0xFEED, 0xFEEE), "ي": (0xFEF1, 0xFEF2, 0xFEF3, 0xFEF4),
+    "ة": (0xFE93, 0xFE94),
+}
+
+
+def shape_arabic(text: str) -> str:
+    """Logical Arabic text (no lam-alef pairs) → visual left-to-right string of presentation forms."""
+    out = []
+    for i, ch in enumerate(text):
+        forms = _AR_FORMS.get(ch)
+        if not forms:
+            out.append(ch)
+            continue
+        prev = text[i - 1] if i else ""
+        nxt = text[i + 1] if i + 1 < len(text) else ""
+        joins_prev = len(_AR_FORMS.get(prev, ())) == 4
+        joins_next = len(forms) == 4 and nxt in _AR_FORMS
+        idx = 3 if joins_prev and joins_next else 1 if joins_prev else 2 if joins_next else 0
+        out.append(chr(forms[idx]))
+    return "".join(reversed(out))
+
+
+def _font(size: int) -> object:
+    from PIL import ImageFont
+
+    for name in ("arial.ttf", "tahoma.ttf", "segoeui.ttf"):
+        p = Path("C:/Windows/Fonts") / name
+        if p.exists():
+            return ImageFont.truetype(str(p), size)
+    raise RuntimeError("No Windows font with Arabic glyphs found (arial.ttf / tahoma.ttf)")
+
+
+def _text_card(size: tuple[int, int], lines: list[tuple[str, int, bool]], bg: tuple[int, int, int] = (250, 248, 240),
+               fg: tuple[int, int, int] = (20, 20, 30)) -> Image.Image:
+    """White card with lines of text (text, font size, is_arabic); Arabic lines are right-aligned."""
+    img = Image.new("RGB", size, bg)
+    d = ImageDraw.Draw(img)
+    y = 30
+    for text, fs, arabic in lines:
+        f = _font(fs)
+        s = shape_arabic(text) if arabic else text
+        w = d.textlength(s, font=f)  # type: ignore[arg-type]
+        x = size[0] - 40 - w if arabic else 40
+        d.text((x, y), s, font=f, fill=fg)  # type: ignore[arg-type]
+        y += int(fs * 1.6)
+    return img
+
+
+# Public test photos (no people) for the object detector. Downloaded once into fixtures/_downloads, hash-checked.
+PHOTO_DOWNLOADS = {
+    "cat.jpg": ("https://upload.wikimedia.org/wikipedia/commons/3/3a/Cat03.jpg",
+                "ec8ff0a6954a5f54e4ad246f0a788d076f675e457bca16a04248718cca3fe631",
+                "Cat03.jpg, Wikimedia Commons, GFDL 1.2"),
+    "car.jpg": ("https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/"
+                "2019_Toyota_Corolla_Icon_Tech_VVT-i_Hybrid_1.8.jpg/"
+                "1280px-2019_Toyota_Corolla_Icon_Tech_VVT-i_Hybrid_1.8.jpg",
+                "33d399334c615d8b9fa38524341e366ea21a99f354929cbd0c4ebb47d7e52ecf",
+                "2019 Toyota Corolla Icon Tech VVT-i Hybrid 1.8.jpg (1280 px), Wikimedia Commons, CC BY-SA 4.0"),
+}
+
+
+def download_photo(name: str) -> Path:
+    import hashlib
+    import urllib.request
+
+    url, sha, _credit = PHOTO_DOWNLOADS[name]
+    cache = Path(__file__).resolve().parents[1] / "fixtures" / "_downloads"
+    cache.mkdir(parents=True, exist_ok=True)
+    dest = cache / name
+    if dest.exists() and hashlib.sha256(dest.read_bytes()).hexdigest() == sha:
+        return dest
+    req = urllib.request.Request(url, headers={"User-Agent": "trace-fixtures/0.1 (offline test fixture download)"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        data = r.read()
+    if hashlib.sha256(data).hexdigest() != sha:
+        raise RuntimeError(f"Downloaded {name} does not match its pinned SHA-256")
+    dest.write_bytes(data)
+    return dest
+
+
+def make_phase5(out: Path, photos: bool = True) -> dict:
+    """Texts & Objects fixtures: rendered English and Arabic signs, a mixed-language poster (JPEG), an image with
+    no text, a video where a sign appears only after 3 s, and (downloaded) a car photo and a cat photo."""
+    import shutil
+    import subprocess
+
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    _text_card((1000, 420), [("HARBOUR GATE CAFE", 54, False), ("Open daily 7am to 11pm", 36, False),
+                             ("Call +44 20 7946 0958", 36, False), ("www.harbourgate.example", 36, False),
+                             ("Plate KSA 4821", 36, False)]).save(out / "sign_en.png")
+    _text_card((1000, 300), [("مدرسة النور", 64, True), ("شارع الملك فهد", 56, True)]).save(out / "sign_ar.png")
+    mixed = _text_card((1000, 320), [("MARKET STREET 24", 52, False), ("سوق الذهب", 60, True),
+                                     ("#goldsouq @trace_demo", 36, False)], bg=(236, 242, 250))
+    (out / "poster_mixed.jpg").write_bytes(_jpeg(mixed, 90))
+    _scene(501, (640, 480)).save(out / "notext.png")
+    manifest: dict = {
+        "sign_en": {"file": "sign_en.png", "words": ["HARBOUR", "GATE", "CAFE"], "phone": "+44 20 7946 0958",
+                    "url": "www.harbourgate.example", "plate": "KSA 4821"},
+        "sign_ar": {"file": "sign_ar.png", "words": ["مدرسة", "النور", "شارع", "الملك", "فهد"]},
+        "poster_mixed": {"file": "poster_mixed.jpg", "words": ["MARKET", "STREET", "سوق", "الذهب"],
+                         "hashtag": "#goldsouq", "handle": "@trace_demo"},
+        "notext": {"file": "notext.png"},
+    }
+    ffmpeg = _find_ffmpeg()
+    if ffmpeg:
+        n, rate, size = 60, 10, (640, 360)
+        blank = np.asarray(_scene(502, size))
+        sign = _text_card(size, [("EXIT 12 NORTH", 64, False)], bg=(30, 110, 60), fg=(255, 255, 255))
+        sign_arr = np.asarray(sign)
+        raw = b"".join((blank if i < 30 else sign_arr).tobytes() for i in range(n))
+        subprocess.run([ffmpeg, "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                        "-s", f"{size[0]}x{size[1]}", "-r", str(rate), "-i", "-",
+                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+                        "-pix_fmt", "yuv420p", "-fflags", "+bitexact", "-map_metadata", "-1",
+                        str(out / "sign_clip.mp4")], input=raw, check=True)
+        manifest["sign_clip"] = {"file": "sign_clip.mp4", "count": n, "fps": rate, "text_from_frame": 30,
+                                 "words": ["EXIT", "NORTH"]}
+    if photos:
+        for name, (_url, _sha, credit) in PHOTO_DOWNLOADS.items():
+            shutil.copyfile(download_photo(name), out / name)
+            manifest[name.split(".")[0]] = {"file": name, "credit": credit, "expect": name.split(".")[0]}
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    return manifest
+
+
 def _to_utc(dt: str, offset: str) -> str:
     from datetime import datetime
 
@@ -751,6 +889,8 @@ def main() -> None:
     print(f"Wrote timeline event CSVs and capture-after-post photos to {out / 'phase3'}")
     make_phase4(out / "phase4")
     print(f"Wrote viewer fixtures (filter base, spliced JPEG, copy-move image, frame-coded video) to {out / 'phase4'}")
+    make_phase5(out / "phase5")
+    print(f"Wrote Texts & Objects fixtures (English/Arabic signs, sign video, car + cat photos) to {out / 'phase5'}")
 
 
 if __name__ == "__main__":

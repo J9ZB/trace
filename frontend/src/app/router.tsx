@@ -9,6 +9,8 @@ import { SettingsPage } from "@/features/settings/SettingsPage";
 import { LibraryPage } from "@/features/library/LibraryPage";
 import { AnalysisPage } from "@/features/analysis/AnalysisPage";
 import { TimelinePage } from "@/features/timeline/TimelinePage";
+import { TextsPage } from "@/features/texts/TextsPage";
+import { ObjectsPage } from "@/features/objects/ObjectsPage";
 import { ComingInPhase } from "@/components/ComingInPhase";
 import { RequireCase } from "@/components/RequireCase";
 
@@ -18,6 +20,8 @@ const built: Record<string, JSX.Element> = {
   "/library": <RequireCase><LibraryPage /></RequireCase>,
   "/analysis": <RequireCase><AnalysisPage /></RequireCase>,
   "/timeline": <RequireCase><TimelinePage /></RequireCase>,
+  "/texts": <RequireCase><TextsPage /></RequireCase>,
+  "/objects": <RequireCase><ObjectsPage /></RequireCase>,
   "/log": <RequireCase><LogPage /></RequireCase>,
   "/session": <RequireCase><SessionPage /></RequireCase>,
   "/settings": <SettingsPage />,

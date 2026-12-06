@@ -8,6 +8,17 @@ export type Tool =
   | { kind: "band"; top: number; bottom: number }
   | { kind: "points"; points: [number, number][] };
 
+/** A box drawn over the image (object detections, OCR words), in source-image pixels. */
+export interface OverlayBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  label?: string;
+  /** highlighted (e.g. a word that matched the search) */
+  hit?: boolean;
+}
+
 export interface HoverInfo {
   x: number;
   y: number;
@@ -41,6 +52,8 @@ interface Props {
   playing: boolean;
   onState: (s: CanvasState) => void;
   onHover: (h: HoverInfo | null) => void;
+  /** boxes to draw over the image (source pixels); empty for none */
+  boxes?: OverlayBox[];
 }
 
 const BG = "#0b0d10";
@@ -116,7 +129,7 @@ type Drag =
   | { kind: "point"; index: number };
 
 export const ViewerCanvas = forwardRef<ViewerCanvasHandle, Props>(function ViewerCanvas(props, ref) {
-  const { evidenceId, frame, recipe, compare, interp, tool, onToolChange, video, playing, onState, onHover } = props;
+  const { evidenceId, frame, recipe, compare, interp, tool, onToolChange, video, playing, onState, onHover, boxes } = props;
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef<View>({ scale: 1, x0: 0, y0: 0 });
@@ -140,8 +153,8 @@ export const ViewerCanvas = forwardRef<ViewerCanvasHandle, Props>(function Viewe
   const dims = playing && video ? { w: video.videoWidth, h: video.videoHeight } : main ? { w: main.bmp.width, h: main.bmp.height } : null;
 
   // keep the latest values reachable from the animation loop without re-subscribing
-  const live = useRef({ main, A: A.loaded, B: B.loaded, showCompare, interp, tool, video, playing, dims, urlA, urlB, frame, recipe });
-  live.current = { main, A: A.loaded, B: B.loaded, showCompare, interp, tool, video, playing, dims, urlA, urlB, frame, recipe };
+  const live = useRef({ main, A: A.loaded, B: B.loaded, showCompare, interp, tool, video, playing, dims, urlA, urlB, frame, recipe, boxes });
+  live.current = { main, A: A.loaded, B: B.loaded, showCompare, interp, tool, video, playing, dims, urlA, urlB, frame, recipe, boxes };
 
   const publish = useCallback(() => {
     const d = live.current.dims;
@@ -193,7 +206,7 @@ export const ViewerCanvas = forwardRef<ViewerCanvasHandle, Props>(function Viewe
 
   useEffect(() => {
     dirty.current = true;
-  }, [main, A.loaded, B.loaded, showCompare, interp, tool, playing]);
+  }, [main, A.loaded, B.loaded, showCompare, interp, tool, playing, boxes]);
 
   // canvas size follows the window
   useEffect(() => {
@@ -322,6 +335,11 @@ export const ViewerCanvas = forwardRef<ViewerCanvasHandle, Props>(function Viewe
       drawLayer(L.main.bmp, L.main.bmp.width, L.main.bmp.height, L.urlB ?? L.urlA);
     }
 
+    // detection / OCR boxes
+    if (L.boxes?.length && !L.playing && !L.showCompare) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawBoxes(ctx, L.boxes, v);
+    }
     // tool overlay
     if (L.tool && L.dims && !L.playing) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -331,6 +349,7 @@ export const ViewerCanvas = forwardRef<ViewerCanvasHandle, Props>(function Viewe
       view: { ...v }, width: L.dims?.w ?? 0, height: L.dims?.h ?? 0, compare: L.showCompare, divider: dividerRef.current,
       mainUrl: L.main?.url ?? null, expectedUrl: L.urlB ?? L.urlA, tiles: [...tilesRef.current.values()].map((t) => t.key),
       tileExpected: (L.urlB ?? L.urlA) ? tileKey(L.urlB ?? L.urlA) : null, interp: L.interp, playing: L.playing,
+      boxes: L.boxes?.length ?? 0,
     };
   }, [tileKey]);
 
@@ -582,12 +601,23 @@ function drawTool(ctx: CanvasRenderingContext2D, t: Tool, v: View, iw: number, i
   }
 }
 
-function tag(ctx: CanvasRenderingContext2D, text: string, x: number, y: number) {
+function drawBoxes(ctx: CanvasRenderingContext2D, boxes: OverlayBox[], v: View) {
+  ctx.lineWidth = 2;
+  for (const b of boxes) {
+    const [x0, y0] = toScreen(v, b.x, b.y);
+    const [x1, y1] = toScreen(v, b.x + b.w, b.y + b.h);
+    ctx.strokeStyle = b.hit ? "#facc15" : "rgba(45,212,191,0.9)";
+    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    if (b.label) tag(ctx, b.label, x0, y0 >= 20 ? y0 - 19 : y0 + 2, b.hit ? "#facc15" : ACCENT);
+  }
+}
+
+function tag(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string = ACCENT) {
   ctx.font = "600 11px Inter Variable, sans-serif";
   ctx.textBaseline = "top";
   const w = ctx.measureText(text).width + 10;
   ctx.fillStyle = "rgba(11,13,16,0.8)";
   ctx.fillRect(x, y, w, 18);
-  ctx.fillStyle = ACCENT;
+  ctx.fillStyle = color;
   ctx.fillText(text, x + 5, y + 3);
 }

@@ -51,6 +51,13 @@ class AppSettings(BaseModel):
     tool_paths: ToolPaths = Field(default_factory=ToolPaths)
     phash_threshold: int = 8
     recent_cases: list[str] = Field(default_factory=list)
+    # Texts & Objects (Phase 5)
+    ocr_languages: list[str] = Field(default_factory=lambda: ["eng", "ara"])
+    yolo_model: str = "yolo11n"
+    yolo_confidence: float = 0.25  # detections below this are not stored
+    scan_every_seconds: float = 2.0  # video frames sampled for OCR / objects
+    scan_max_frames: int = 30
+    auto_scan: bool = True  # run OCR + objects after each analysis
 
 
 _lock = threading.Lock()

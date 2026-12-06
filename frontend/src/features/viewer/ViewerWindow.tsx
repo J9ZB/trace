@@ -34,11 +34,14 @@ import { useDisplayZone } from "@/lib/queries";
 import { formatTime } from "@/lib/time";
 import { errorMessage, formatBytes, plural, shortHash } from "@/lib/format";
 import { ErrorState, Loading } from "@/components/ui";
-import { ViewerCanvas, type CanvasState, type HoverInfo, type Tool, type ViewerCanvasHandle } from "./ViewerCanvas";
-import type { DerivedRecord, EditorStep, Interp, OpSchema, OpsResponse, StepReport, StepValues, VerifyResult, ViewerInfo } from "./types";
+import { ViewerCanvas, type CanvasState, type HoverInfo, type OverlayBox, type Tool, type ViewerCanvasHandle } from "./ViewerCanvas";
+import type { DetectionBox, OcrResultRecord, DerivedRecord, EditorStep, Interp, OpSchema, OpsResponse, StepReport, StepValues, VerifyResult, ViewerInfo } from "./types";
 import { frameAt, frameTimeLabel, seekTime, stripFrames } from "./viewport";
 
 const TOOL_OPS = new Set(["crop", "horizon_band", "perspective"]);
+/** steps that move pixels: detection / OCR boxes no longer line up after them */
+const GEOMETRY_OPS = new Set(["crop", "perspective", "rotate", "flip"]);
+type OverlayMode = "none" | "objects" | "ocr";
 let uidSeq = 1;
 
 export function ViewerWindow() {
@@ -157,6 +160,12 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null);
   const [frame, setFrame] = useState<number>(target.frame ?? 0);
   const [shownFrame, setShownFrame] = useState<number>(target.frame ?? 0);
+
+  // ---- detection / OCR boxes (Phase 5)
+  const [overlay, setOverlay] = useState<OverlayMode>(target.overlay ?? "none");
+  const dets = useQuery({ queryKey: ["objects-ev", id], queryFn: () => get<{ detections: DetectionBox[]; method: string }>(`/api/objects/evidence/${id}`) });
+  const ocrRes = useQuery({ queryKey: ["ocr-ev", id], queryFn: () => get<{ results: OcrResultRecord[] }>(`/api/texts/evidence/${id}`) });
+  const geometryChanged = recipe.some((s) => GEOMETRY_OPS.has(s.op));
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [canPlay, setCanPlay] = useState(true);
@@ -289,6 +298,21 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
   const hasForensic = enabled.some((s) => ops.data?.ops.find((o) => o.op === s.values.op)?.indicator);
   const zoomPct = state ? Math.round(state.view.scale * 100) : 100;
 
+  const frameKey = isVideo ? shownFrame : null;
+  const detections = dets.data?.detections ?? [];
+  const ocrResults = ocrRes.data?.results ?? [];
+  const boxFrames = useMemo(() => {
+    const src = overlay === "objects" ? detections.map((d) => d.frame_index) : overlay === "ocr" ? ocrResults.map((r) => r.frame_index) : [];
+    return [...new Set(src.filter((n): n is number => n !== null))].sort((a, b) => a - b);
+  }, [overlay, detections, ocrResults]);
+  const overlayBoxes = useMemo<OverlayBox[]>(() => {
+    if (geometryChanged || overlay === "none") return [];
+    if (overlay === "objects")
+      return detections.filter((d) => d.frame_index === frameKey).map((d) => ({ x: d.x, y: d.y, w: d.w, h: d.h, label: `${d.label} ${Math.round(d.confidence * 100)}%` }));
+    const r = ocrResults.find((o) => o.frame_index === frameKey);
+    return r ? r.boxes.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h })) : [];
+  }, [overlay, detections, ocrResults, frameKey, geometryChanged]);
+
   const style = maxed ? { left: 0, top: 0, width: "100vw", height: "100vh" } : { left: geo.x, top: geo.y, width: geo.w, height: geo.h };
   return (
     <div
@@ -371,6 +395,7 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
                 playing={playing}
                 onState={setState}
                 onHover={setHover}
+                boxes={overlayBoxes}
               />
               {state?.loading && (
                 <div className="pointer-events-none absolute top-3 right-3 flex items-center gap-2 rounded-md bg-bg/85 px-2.5 py-1.5 text-xs text-muted" data-testid="viewer-loading">
@@ -473,6 +498,22 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
                 <Columns2 className="h-3.5 w-3.5" /> Swipe compare
               </button>
               {compare && state && fullRecipe.length > 0 && state.width !== info.data.width && <span className="text-warn">Geometry steps change the size — compare shows the processed image only</span>}
+              {(detections.length > 0 || ocrResults.length > 0) && (
+                <label className="flex shrink-0 items-center gap-1.5" title={dets.data?.method}>
+                  Boxes
+                  <select className="input h-6 w-36 py-0 text-xs" value={overlay} onChange={(e) => setOverlay(e.target.value as OverlayMode)} data-testid="overlay-select">
+                    <option value="none">None</option>
+                    {detections.length > 0 && <option value="objects">Objects ({detections.length})</option>}
+                    {ocrResults.length > 0 && <option value="ocr">Text (OCR)</option>}
+                  </select>
+                </label>
+              )}
+              {overlay !== "none" && geometryChanged && <span className="shrink-0 text-warn">Boxes hidden: a step moves the pixels</span>}
+              {overlay !== "none" && !geometryChanged && isVideo && overlayBoxes.length === 0 && boxFrames.length > 0 && (
+                <button className="btn btn-sm btn-ghost h-6 shrink-0 text-accent" onClick={() => goFrame(boxFrames.find((n) => n > shownFrame) ?? boxFrames[0])}>
+                  Next frame with boxes
+                </button>
+              )}
               <span className="mono ml-auto shrink-0 text-faint" data-testid="pixel-readout">
                 {hover ? `x ${hover.x} · y ${hover.y}${hover.rgb ? ` · RGB ${hover.rgb.join(" ")}` : ""}` : state ? `${state.width} × ${state.height} px` : ""}
               </span>
