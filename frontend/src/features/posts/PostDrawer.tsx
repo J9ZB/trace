@@ -3,6 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ExternalLink, Loader2, MapPin, X } from "lucide-react";
+import { SendToBoard } from "@/features/board/send";
 import { get, patch, type PostDetail } from "@/lib/api";
 import { toast, useUi } from "@/lib/stores";
 import { useDisplayZone } from "@/lib/queries";
@@ -43,6 +44,7 @@ function Body({ id }: { id: number }) {
           {KIND_LABEL[p.kind] ?? p.kind} {p.account ? `by @${p.account.handle}` : ""}
         </Dialog.Title>
         <span className="text-xs text-faint">post #{p.id}</span>
+        <SendToBoard type="post" refId={p.id} />
         <Dialog.Close className="text-faint hover:text-fg" aria-label="Close"><X className="h-4 w-4" /></Dialog.Close>
       </div>
       <Tabs.Root defaultValue="post" className="flex min-h-0 flex-1 flex-col">

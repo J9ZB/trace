@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import * as Dialog from "@radix-ui/react-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle, CalendarPlus, Clock, Download, EyeOff, FileUp, Images, Key, Loader2, Maximize2, MessageSquarePlus, Pencil, RotateCcw, ScanEye, Trash2, X,
 } from "lucide-react";
+import { SendToBoard } from "@/features/board/send";
+import { Modal } from "@/components/Modal";
 import { api, get, post, type CaseInfo } from "@/lib/api";
 import { useCurrentCase, useDisplayZone } from "@/lib/queries";
 import { toast, useUi } from "@/lib/stores";
@@ -372,6 +373,7 @@ function ItemPanel({ p, placed, fallback, mode, onEdit, onFocus }: { p: Timeline
         {p.evidence_id && <button className="btn btn-sm" onClick={() => openEv(p.evidence_id!)}>Open evidence</button>}
         {p.lane === "post" && p.post_id && <button className="btn btn-sm" onClick={() => openPost(p.post_id!)}>Open post</button>}
         {p.lane === "capture" && p.post_key && <button className="btn btn-sm" onClick={() => openPost(Number(p.post_key!.split(":")[1]))}>Open post</button>}
+        {p.evidence_id ? <SendToBoard type="media" refId={p.evidence_id} /> : p.lane === "post" && p.post_id && <SendToBoard type="post" refId={p.post_id} />}
         {p.lane === "external" && <button className="btn btn-sm" onClick={onEdit}><Pencil className="h-3.5 w-3.5" /> Edit</button>}
       </div>
     </div>
@@ -385,23 +387,6 @@ function toLocalInput(isoUtc: string | null | undefined, zone: string): string {
   const w = wall(Date.parse(isoUtc), zone);
   const p = (n: number) => String(n).padStart(2, "0");
   return `${w.y}-${p(w.mo + 1)}-${p(w.d)}T${p(w.h)}:${p(w.mi)}`;
-}
-
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  return (
-    <Dialog.Root open onOpenChange={(o) => !o && onClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(560px,92vw)] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-line-strong bg-panel p-5 shadow-2xl" aria-describedby={undefined}>
-          <div className="mb-4 flex items-center">
-            <Dialog.Title className="flex-1 text-[15px] font-semibold">{title}</Dialog.Title>
-            <Dialog.Close className="text-faint hover:text-fg" aria-label="Close"><X className="h-4 w-4" /></Dialog.Close>
-          </div>
-          {children}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
 }
 
 function EventDialog({ edit, caseTz, onClose, onSaved }: { edit?: TimelineItem; caseTz: string; onClose: () => void; onSaved: () => void }) {

@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CornerDownLeft, Search } from "lucide-react";
 import { visibleNav, BUILT_PHASE } from "@/app/nav";
 import { useUi, toast } from "@/lib/stores";
+import { settleBoard } from "@/features/board/store";
 import { useCurrentCase } from "@/lib/queries";
 import { post, type Job } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
@@ -59,6 +60,7 @@ export function CommandPalette() {
           label: "Close case",
           hint: current.name,
           run: async () => {
+            if (!(await settleBoard())) return;
             await post("/api/cases/close");
             await qc.invalidateQueries();
             navigate("/cases");

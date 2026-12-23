@@ -8,7 +8,9 @@ Everything is imported as evidence (hashed, read-only) and audit-logged; a Captu
 
 from __future__ import annotations
 
+import base64
 import contextlib
+import hashlib
 import json
 import re
 import uuid
@@ -58,6 +60,24 @@ AUTOSCROLL_JS = """async () => {
 }"""
 
 
+def _fetch_favicon(page: Any) -> dict[str, Any] | None:
+    """The site's own icon (small, best effort), kept inside the capture record for the board's link cards."""
+    try:
+        href = page.evaluate("""() => document.querySelector('link[rel~="icon"]')?.href
+                                      || new URL('/favicon.ico', location.href).href""")
+        if not str(href).startswith(("http://", "https://")):
+            return None
+        r = page.context.request.get(href, timeout=5000)
+        mime = r.headers.get("content-type", "").split(";")[0].strip().lower()
+        body = r.body()
+        if not r.ok or not mime.startswith("image/") or not 0 < len(body) <= 65_536:
+            return None
+        return {"url": href, "mime": mime, "sha256": hashlib.sha256(body).hexdigest(),
+                "base64": base64.b64encode(body).decode("ascii")}
+    except Exception:  # noqa: BLE001 - an icon must never make a capture fail
+        return None
+
+
 def _load_page(url: str, work: Path, job: JobContext | None) -> dict[str, Any]:
     from playwright.sync_api import Error as PlaywrightError
     from playwright.sync_api import TimeoutError as PlaywrightTimeout
@@ -103,6 +123,7 @@ def _load_page(url: str, work: Path, job: JobContext | None) -> dict[str, Any]:
                                           "location": (rr.headers.get("location") if rr else None)})
                         r = r.redirected_from
                     redirects.reverse()
+                info["favicon"] = _fetch_favicon(page)
                 info.update({
                     "final_url": page.url, "title": page.title(), "http_status": resp.status if resp else None,
                     "status_text": resp.status_text if resp else "", "headers": resp.all_headers() if resp else {},
@@ -278,7 +299,8 @@ def capture(ctx: CaseContext, url: str, job: JobContext | None = None, download_
             s.refresh(row)
         ctx.audit.log("capture.create", "capture", cid, {
             "url": url, "final_url": row.final_url, "http_status": row.http_status, "title": row.title,
-            "captured_at": row.captured_at, "browser": row.browser, "evidence_ids": ids, "sha256": sha,
+            "captured_at": row.captured_at, "browser": row.browser, "favicon": info.get("favicon"),
+            "evidence_ids": ids, "sha256": sha,
             "redirects": info.get("redirects", []), "media_status": media_status,
             "account_id": account_id, "post_id": post_id})
         if job:

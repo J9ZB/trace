@@ -320,6 +320,46 @@ class DuplicateMember(SQLModel, table=True):
     distance: float = 0
 
 
+class BoardCard(SQLModel, table=True):
+    """One card on the investigation board. Ids are made by the client so undo can bring back the same card."""
+
+    id: str = Field(primary_key=True)
+    type: str = Field(index=True)  # media | person | post | link | note | text | map | model
+    ref_id: int | None = None  # evidence / account / post / capture id, depending on the type
+    x: float = 0
+    y: float = 0
+    w: float = 220
+    h: float = 180
+    data_json: str = "{}"
+    created_at: str = Field(default_factory=lambda: utcnow_iso())
+
+
+class BoardGroup(SQLModel, table=True):
+    id: str = Field(primary_key=True)
+    name: str = ""
+    color: str = "#2dd4bf"
+    card_ids_json: str = "[]"
+
+
+class BoardEdge(SQLModel, table=True):
+    """A thread between two cards."""
+
+    id: str = Field(primary_key=True)
+    source_card: str = Field(foreign_key="boardcard.id", index=True)
+    target_card: str = Field(foreign_key="boardcard.id", index=True)
+    label: str = ""
+    relation: str = "related"
+    color: str = "#94a3b8"
+    style: str = "solid"  # solid | dashed
+
+
+class BoardState(SQLModel, table=True):
+    """Single row (id 1): the revision stops two windows from silently overwriting each other."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    revision: int = 0
+
+
 class AuditLog(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     ts_utc: str = Field(index=True)

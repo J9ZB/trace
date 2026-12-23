@@ -9,9 +9,12 @@ from __future__ import annotations
 
 import json
 import threading
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
-from sqlmodel import col, select
+from sqlmodel import Session, col, select
 
 from app.core.hashing import canonical_json, sha256_text
 from app.models import AuditLog, utcnow_iso
@@ -51,28 +54,46 @@ class AuditLogger:
         details: dict[str, Any] | None = None,
         actor: str | None = None,
     ) -> AuditLog:
+        with self.together() as (s, append):
+            return append(action, target_type, target_id, details, actor)
+
+    @contextmanager
+    def together(self) -> Iterator[tuple[Session, Callable[..., AuditLog]]]:
+        """A session plus an `append` that commits the session's changes and their log entry in ONE transaction,
+        so a change can never be saved without its entry. The lock is taken before the first write."""
         with self._lock, self.ctx.session() as s:
-            last = s.exec(select(AuditLog).order_by(col(AuditLog.id).desc()).limit(1)).first()
-            prev_hash = last.entry_hash if last else GENESIS
-            next_id = (last.id or 0) + 1 if last else 1
-            row = AuditLog(
-                id=next_id,
-                ts_utc=utcnow_iso(),
-                actor=actor or self.ctx.examiner(),
-                action=action,
-                target_type=target_type,
-                target_id=str(target_id),
-                details_json=canonical_json(details or {}),
-                prev_hash=prev_hash,
-                entry_hash="",
-            )
-            row.entry_hash = compute_hash(prev_hash, row)
-            s.add(row)
-            s.commit()
-            s.refresh(row)
-            with open(self.ctx.audit_jsonl, "a", encoding="utf-8") as f:
-                f.write(json.dumps(row.model_dump(), ensure_ascii=False) + "\n")
-            return row
+            yield s, partial(self._append, s)
+
+    def _append(
+        self,
+        s: Session,
+        action: str,
+        target_type: str = "",
+        target_id: str | int = "",
+        details: dict[str, Any] | None = None,
+        actor: str | None = None,
+    ) -> AuditLog:
+        last = s.exec(select(AuditLog).order_by(col(AuditLog.id).desc()).limit(1)).first()
+        prev_hash = last.entry_hash if last else GENESIS
+        next_id = (last.id or 0) + 1 if last else 1
+        row = AuditLog(
+            id=next_id,
+            ts_utc=utcnow_iso(),
+            actor=actor or self.ctx.examiner(),
+            action=action,
+            target_type=target_type,
+            target_id=str(target_id),
+            details_json=canonical_json(details or {}),
+            prev_hash=prev_hash,
+            entry_hash="",
+        )
+        row.entry_hash = compute_hash(prev_hash, row)
+        s.add(row)
+        s.commit()
+        s.refresh(row)
+        with open(self.ctx.audit_jsonl, "a", encoding="utf-8") as f:
+            f.write(json.dumps(row.model_dump(), ensure_ascii=False) + "\n")
+        return row
 
     def verify(self) -> dict[str, Any]:
         """Re-walk the chain. Reports every break with the row id and what is wrong."""

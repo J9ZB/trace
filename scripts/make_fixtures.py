@@ -869,6 +869,73 @@ def make_phase5(out: Path, photos: bool = True) -> dict:
     return manifest
 
 
+def _mat(name: str, r: float, g: float, b: float) -> dict:
+    return {"name": name, "pbrMetallicRoughness": {"baseColorFactor": [r, g, b, 1], "metallicFactor": 0}}
+
+
+def make_phase6(out: Path) -> dict:
+    """Investigation Board fixtures: the same small synthetic house as OBJ (no colours), PLY (vertex colours) and
+    GLB (two materials), plus two flat scene pictures. No people, nothing scanned."""
+    import shutil
+    import struct
+
+    from PIL import Image, ImageDraw
+
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    v = [(-1, 0, -1), (1, 0, -1), (1, 0, 1), (-1, 0, 1), (-1, 1, -1), (1, 1, -1), (1, 1, 1), (-1, 1, 1), (0, 1.8, 0)]
+    walls = [(0, 1, 2), (0, 2, 3), (0, 4, 5), (0, 5, 1), (1, 5, 6), (1, 6, 2), (2, 6, 7), (2, 7, 3), (3, 7, 4),
+             (3, 4, 0)]
+    roof = [(4, 8, 5), (5, 8, 6), (6, 8, 7), (7, 8, 4)]
+    (out / "house.obj").write_text(
+        "# synthetic house\no house\n" + "".join(f"v {x} {y} {z}\n" for x, y, z in v)
+        + "".join(f"f {a + 1} {b + 1} {c + 1}\n" for a, b, c in walls + roof), encoding="ascii")
+    colours = [(200, 180, 150)] * 4 + [(230, 210, 180)] * 4 + [(190, 60, 50)]
+    (out / "house.ply").write_text(
+        f"ply\nformat ascii 1.0\nelement vertex {len(v)}\nproperty float x\nproperty float y\nproperty float z\n"
+        "property uchar red\nproperty uchar green\nproperty uchar blue\n"
+        f"element face {len(walls + roof)}\nproperty list uchar int vertex_indices\nend_header\n"
+        + "".join(f"{x} {y} {z} {r} {g} {b}\n" for (x, y, z), (r, g, b) in zip(v, colours, strict=True))
+        + "".join(f"3 {a} {b} {c}\n" for a, b, c in walls + roof), encoding="ascii")
+    pos = b"".join(struct.pack("<3f", *p) for p in v)
+    i1, i2 = (b"".join(struct.pack("<3H", *f) for f in part) for part in (walls, roof))
+    i1_pad = i1 + b"\0" * (-len(i1) % 4)
+    blob = pos + i1_pad + i2
+    blob += b"\0" * (-len(blob) % 4)
+    gltf = {
+        "asset": {"version": "2.0", "generator": "Trace fixtures"}, "scene": 0, "scenes": [{"nodes": [0]}],
+        "nodes": [{"mesh": 0, "name": "house"}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1, "material": 0},
+                                   {"attributes": {"POSITION": 0}, "indices": 2, "material": 1}]}],
+        "materials": [_mat("wall", 0.8, 0.7, 0.55),
+                      _mat("roof", 0.7, 0.15, 0.1)],
+        "accessors": [{"bufferView": 0, "componentType": 5126, "count": len(v), "type": "VEC3",
+                       "min": [-1, 0, -1], "max": [1, 1.8, 1]},
+                      {"bufferView": 1, "componentType": 5123, "count": len(walls) * 3, "type": "SCALAR"},
+                      {"bufferView": 2, "componentType": 5123, "count": len(roof) * 3, "type": "SCALAR"}],
+        "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": len(pos)},
+                        {"buffer": 0, "byteOffset": len(pos), "byteLength": len(i1)},
+                        {"buffer": 0, "byteOffset": len(pos) + len(i1_pad), "byteLength": len(i2)}],
+        "buffers": [{"byteLength": len(blob)}],
+    }
+    js = json.dumps(gltf, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    (out / "house.glb").write_bytes(
+        struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(js) + 8 + len(blob))
+        + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
+    for name, sky, ground in (("scene_day.png", (120, 180, 230), (90, 150, 80)),
+                              ("scene_dusk.png", (230, 130, 80), (60, 70, 90))):
+        im = Image.new("RGB", (640, 420), sky)
+        d = ImageDraw.Draw(im)
+        d.rectangle([0, 280, 640, 420], fill=ground)
+        d.rectangle([240, 180, 400, 320], fill=(210, 190, 160))
+        d.polygon([(220, 180), (420, 180), (320, 100)], fill=(180, 60, 50))
+        im.save(out / name)
+    return {"models": ["house.obj", "house.ply", "house.glb"], "images": ["scene_day.png", "scene_dusk.png"],
+            "vertices": len(v), "faces": len(walls + roof)}
+
+
 def _to_utc(dt: str, offset: str) -> str:
     from datetime import datetime
 
@@ -891,6 +958,8 @@ def main() -> None:
     print(f"Wrote viewer fixtures (filter base, spliced JPEG, copy-move image, frame-coded video) to {out / 'phase4'}")
     make_phase5(out / "phase5")
     print(f"Wrote Texts & Objects fixtures (English/Arabic signs, sign video, car + cat photos) to {out / 'phase5'}")
+    make_phase6(out / "phase6")
+    print(f"Wrote board fixtures (OBJ / PLY / GLB house, two scene pictures) to {out / 'phase6'}")
 
 
 if __name__ == "__main__":

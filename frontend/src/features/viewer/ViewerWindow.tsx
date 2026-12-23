@@ -28,6 +28,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { SendToBoard } from "@/features/board/send";
 import { get, post } from "@/lib/api";
 import { toast, useUi, type ViewerTarget } from "@/lib/stores";
 import { useDisplayZone } from "@/lib/queries";
@@ -352,6 +353,7 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
         <button className="btn btn-sm" disabled={exportView.isPending || playing || !ev} onClick={() => exportView.mutate()} title="Export what you see (processed, full resolution) as PNG to the case's exports folder">
           <Download className="h-3.5 w-3.5" /> Export PNG
         </button>
+        <SendToBoard type="media" refId={id} disabled={!ev || playing} data={isVideo ? { frame, frame_ms: Math.round((vid?.times ? vid.times[frame] ?? 0 : frame / Math.max(vid?.fps ?? 1, 1e-9)) * 1000) } : {}} />
         <button className="btn btn-sm" disabled={!ev} onClick={() => reveal({ evidence_id: id })} title="Show the stored original in Windows Explorer">
           <FolderOpen className="h-3.5 w-3.5" /> File location
         </button>
@@ -918,6 +920,7 @@ function VersionsPanel({ info, onLoad, onReveal }: { info: ViewerInfo; onLoad: (
               <button className="btn btn-sm h-6" onClick={() => verify(d)} disabled={res === "running"} title="Check the stored file's hash and re-run the recipe on the original">
                 {res === "running" ? <Loader2 className="h-3 w-3 animate-spin" /> : <ShieldCheck className="h-3 w-3" />} Verify
               </button>
+              <SendToBoard className="btn btn-sm h-6" type="media" refId={d.evidence_id} data={{ derived_id: d.id, title: d.label || undefined, recipe: d.recipe, ...(d.frame_index !== null ? { frame: d.frame_index } : {}) }} />
               <a className="btn btn-sm h-6" href={`/api/viewer/derived/${d.id}/file?download=true`} download>
                 <Download className="h-3 w-3" /> Save copy
               </a>

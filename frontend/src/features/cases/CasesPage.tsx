@@ -13,6 +13,7 @@ import {
   type ExportResult,
   type Job,
 } from "@/lib/api";
+import { settleBoard } from "@/features/board/store";
 import { useCurrentCase, useDisplayZone } from "@/lib/queries";
 import { waitForJob } from "@/lib/ws";
 import { toast } from "@/lib/stores";
@@ -130,6 +131,7 @@ function CurrentCase({ c }: { c: CaseInfo }) {
   const { data: exports } = useQuery({ queryKey: ["exports", c.path], queryFn: () => get<{ name: string; size: number }[]>("/api/cases/current/exports") });
 
   const close = async () => {
+    if (!(await settleBoard())) return;
     await post("/api/cases/close");
     await qc.invalidateQueries();
     toast.info("Case closed", c.name);
@@ -225,7 +227,10 @@ function OpenCase() {
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ["cases"], queryFn: () => get<CaseList>("/api/cases") });
   const [path, setPath] = useState("");
   const open = useMutation({
-    mutationFn: (p: string) => post<CaseInfo>("/api/cases/open", { path: p }),
+    mutationFn: async (p: string) => {
+      if (!(await settleBoard())) throw new Error("The board of the current case has unsaved edits");
+      return post<CaseInfo>("/api/cases/open", { path: p });
+    },
     onSuccess: async (c) => {
       await qc.invalidateQueries();
       toast.success("Case opened", c.name);
@@ -329,7 +334,10 @@ function ImportArchive() {
   };
 
   const openImported = useMutation({
-    mutationFn: (p: string) => post<CaseInfo>("/api/cases/open", { path: p }),
+    mutationFn: async (p: string) => {
+      if (!(await settleBoard())) throw new Error("The board of the current case has unsaved edits");
+      return post<CaseInfo>("/api/cases/open", { path: p });
+    },
     onSuccess: async (c) => {
       await qc.invalidateQueries();
       toast.success("Case opened", c.name);

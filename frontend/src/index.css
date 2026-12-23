@@ -78,3 +78,20 @@ body {
     @apply inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium;
   }
 }
+
+/* Investigation board */
+.board-note :is(p, ul, ol, h1, h2, h3, blockquote) {
+  margin: 0 0 0.4em;
+}
+.board-note :is(h1, h2, h3) {
+  font-size: 1.1em;
+  font-weight: 650;
+}
+.board-note ul {
+  list-style: disc;
+  padding-inline-start: 1.2em;
+}
+.board-note ol {
+  list-style: decimal;
+  padding-inline-start: 1.4em;
+}

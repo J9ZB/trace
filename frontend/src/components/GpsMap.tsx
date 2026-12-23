@@ -9,12 +9,14 @@ setWorkerUrl(new URL(workerUrl, window.location.href).href);
 import type { GpsPoint } from "@/lib/api";
 
 // OpenStreetMap raster tiles (needs internet; markers still show offline on the blank background).
-const STYLE: StyleSpecification = {
+export const TILES = ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"];
+
+export const STYLE: StyleSpecification = {
   version: 8,
   sources: {
     osm: {
       type: "raster",
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+      tiles: TILES,
       tileSize: 256,
       maxzoom: 19,
       attribution: "© OpenStreetMap contributors",

@@ -3,6 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Copy, Download, ExternalLink, Loader2, MapPin, ScanEye, X } from "lucide-react";
+import { SendToBoard } from "@/features/board/send";
 import { get, patch, type EvidenceDetail } from "@/lib/api";
 import { useUi, toast } from "@/lib/stores";
 import { useDisplayZone } from "@/lib/queries";
@@ -51,6 +52,7 @@ function DrawerBody({ id }: { id: number }) {
             <ScanEye className="h-3.5 w-3.5" /> Open in viewer
           </button>
         )}
+        <SendToBoard type={ev.kind === "model3d" ? "model" : "media"} refId={ev.id} />
         <a className="btn btn-sm" href={`/api/evidence/${ev.id}/file`} target="_blank" rel="noreferrer" title="Open the stored original in a new tab">
           <ExternalLink className="h-3.5 w-3.5" /> Open
         </a>
