@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const e2e = path.resolve(__dirname, "..", "..", ".e2e");
+const e2e = path.resolve(__dirname, "..", "..", ".e2e", process.env.TRACE_E2E_SLOT ?? "");
 const fixtures = path.join(e2e, "fixtures", "phase2");
 async function shot(page: Page, name: string) {
   await page.waitForFunction(() =>

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const e2e = path.resolve(__dirname, "..", "..", ".e2e");
+const e2e = path.resolve(__dirname, "..", "..", ".e2e", process.env.TRACE_E2E_SLOT ?? "");
 const fixtures = path.join(e2e, "fixtures", "basic");
 const shot = (page: Page, name: string) => page.screenshot({ path: path.join(e2e, "screens", `${name}.png`), fullPage: true });
 const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: new RegExp(`^${name}`) }).click();
@@ -115,8 +115,8 @@ test("phase 0 click-through: case → import → duplicates → log verify → e
   await expect(page.getByTestId("verify-result")).toContainText("Chain intact");
 
   // --- dev build: future screen placeholder is clearly marked
-  await nav(page, "Audio Lab");
-  await expect(page.getByText("Coming in phase 7")).toBeVisible();
+  await nav(page, "Landmark");
+  await expect(page.getByText("Coming in phase 9")).toBeVisible();
 
   expect(consoleErrors, consoleErrors.join("\n")).toEqual([]);
 });

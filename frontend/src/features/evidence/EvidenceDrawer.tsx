@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Copy, Download, ExternalLink, Loader2, MapPin, ScanEye, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { AlertTriangle, AudioWaveform, Copy, Download, ExternalLink, Loader2, MapPin, ScanEye, X } from "lucide-react";
 import { SendToBoard } from "@/features/board/send";
 import { get, patch, type EvidenceDetail } from "@/lib/api";
 import { useUi, toast } from "@/lib/stores";
@@ -34,6 +35,7 @@ function DrawerBody({ id }: { id: number }) {
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ["evidence-detail", id], queryFn: () => get<EvidenceDetail>(`/api/evidence/${id}/detail`) });
   const [filter, setFilter] = useState("");
   const openViewer = useUi((s) => s.openViewer);
+  const navigate = useNavigate();
 
   if (isLoading) return <Loading />;
   if (error || !data) return <ErrorState error={error ?? "Not found"} onRetry={() => refetch()} />;
@@ -51,6 +53,13 @@ function DrawerBody({ id }: { id: number }) {
           <button className="btn btn-sm btn-primary" onClick={() => openViewer({ id: ev.id })} title="Zoom, filters, forensic views, frame stepping">
             <ScanEye className="h-3.5 w-3.5" /> Open in viewer
           </button>
+        )}
+        {(ev.kind === "audio" || (ev.kind === "video" && !!md?.audio_channels)) && (
+          <Dialog.Close asChild>
+            <button className={`btn btn-sm ${ev.kind === "audio" ? "btn-primary" : ""}`} onClick={() => navigate(`/audio?id=${ev.id}`)} title="Spectrogram, mains hum, edit points, filters">
+              <AudioWaveform className="h-3.5 w-3.5" /> Open in Audio Lab
+            </button>
+          </Dialog.Close>
         )}
         <SendToBoard type={ev.kind === "model3d" ? "model" : "media"} refId={ev.id} />
         <a className="btn btn-sm" href={`/api/evidence/${ev.id}/file`} target="_blank" rel="noreferrer" title="Open the stored original in a new tab">
@@ -358,8 +367,16 @@ function Provenance({ data }: { data: EvidenceDetail }) {
 function DerivedFiles({ id }: { id: number }) {
   const zone = useDisplayZone();
   const openViewer = useUi((s) => s.openViewer);
-  const { data } = useQuery({ queryKey: ["derived", id], queryFn: () => get<DerivedRecord[]>(`/api/viewer/${id}/derived`) });
-  if (!data || !data.length) return null;
+  const { data, isPending, isError, refetch } = useQuery({ queryKey: ["derived", id], queryFn: () => get<DerivedRecord[]>(`/api/viewer/${id}/derived`) });
+  if (isPending) return <div className="text-xs text-muted">Loading saved versions…</div>;
+  if (isError && !data)
+    return (
+      <div className="flex items-center gap-2 text-xs text-muted" role="alert">
+        Could not load the versions saved in the viewer.
+        <button className="btn btn-sm" onClick={() => void refetch()}>Try again</button>
+      </div>
+    );
+  if (!data.length) return null;
   return (
     <div data-testid="derived-files">
       <div className="label">Made in the viewer ({data.length})</div>

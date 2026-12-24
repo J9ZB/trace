@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const e2e = path.resolve(__dirname, "..", "..", ".e2e");
+const e2e = path.resolve(__dirname, "..", "..", ".e2e", process.env.TRACE_E2E_SLOT ?? "");
 const fixtures = path.join(e2e, "fixtures", "phase1");
 async function shot(page: Page, name: string) {
   // lazy thumbnails: wait until every image inside the viewport has finished loading

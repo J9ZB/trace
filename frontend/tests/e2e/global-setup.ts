@@ -8,7 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 /** Fresh isolated data folder + synthetic fixtures for every E2E run. */
 export default function globalSetup() {
   const root = path.resolve(__dirname, "..", "..", "..");
-  const e2e = path.resolve(__dirname, "..", "..", ".e2e");
+  const e2e = path.resolve(__dirname, "..", "..", ".e2e", process.env.TRACE_E2E_SLOT ?? "");
   for (const d of ["cases", "home"]) {
     const p = path.join(e2e, d);
     if (fs.existsSync(p)) {

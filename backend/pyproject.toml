@@ -28,6 +28,8 @@ dependencies = [
     # Phase 5: OCR (Tesseract wrapper) and object detection (YOLO11n ONNX on CPU)
     "pytesseract==0.3.13",
     "onnxruntime==1.32.0",
+    # Phase 7: Audio Lab signal processing
+    "scipy>=1.14",
 ]
 
 [project.optional-dependencies]

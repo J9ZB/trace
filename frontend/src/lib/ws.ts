@@ -9,12 +9,15 @@ const JOB_LABEL: Record<string, string> = {
   "analysis.run": "Metadata analysis",
   "scan.ocr": "OCR (Texts)",
   "scan.objects": "Object detection",
+  "audio.prepare": "Preparing sound",
+  "audio.analyse": "Audio analysis",
 };
 
 export function jobLabel(type: string): string {
   return JOB_LABEL[type] ?? type;
 }
 
+const FIXED = new Set(["audio-schema", "audio-spec", "audio-wave", "audio-spectrum"]);
 const FINISHED = new Set(["done", "failed", "cancelled"]);
 
 /** Keeps a WebSocket open to /api/ws, reconnecting with backoff. Returns a stop function. */
@@ -25,6 +28,18 @@ export function connectJobsSocket(qc: QueryClient): () => void {
   let ping: ReturnType<typeof setInterval> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
+  let greeting = false;
+  // Watch the store, not the socket: the backup poll in waitForJob can be the first to see a job finish.
+  const unwatch = useJobs.subscribe(({ jobs }, { jobs: before }) => {
+    if (jobs === before) return;
+    const ended = Object.values(jobs).some((j) => {
+      const was = before[j.id];
+      // the greeting lists old jobs too; only those we saw running are news
+      return FINISHED.has(j.status) && (was ? !FINISHED.has(was.status) : !greeting);
+    });
+    // anything a job touches may have changed, except sound data: its keys name the exact file and edits
+    if (ended) void qc.invalidateQueries({ predicate: (q) => !FIXED.has(String(q.queryKey[0])) });
+  });
   const open = () => {
     const proto = location.protocol === "https:" ? "wss" : "ws";
     ws = new WebSocket(`${proto}://${location.host}/api/ws`);
@@ -35,14 +50,13 @@ export function connectJobsSocket(qc: QueryClient): () => void {
     };
     ws.onmessage = (ev) => {
       const msg = JSON.parse(ev.data as string) as { type: string; job?: Job; jobs?: Job[] };
-      if (msg.type === "hello" && msg.jobs) useJobs.getState().replaceAll(msg.jobs);
+      if (msg.type === "hello" && msg.jobs) {
+        greeting = true;
+        useJobs.getState().replaceAll(msg.jobs);
+        greeting = false;
+      }
       if (msg.type === "job" && msg.job) {
-        const prev = useJobs.getState().jobs[msg.job.id];
         useJobs.getState().upsert(msg.job);
-        if (FINISHED.has(msg.job.status) && (!prev || !FINISHED.has(prev.status))) {
-          // anything a job touches may have changed
-          void qc.invalidateQueries();
-        }
       }
     };
     ws.onclose = () => {
@@ -54,6 +68,7 @@ export function connectJobsSocket(qc: QueryClient): () => void {
   open();
   return () => {
     stopped = true;
+    unwatch();
     clearTimeout(timer);
     clearInterval(ping);
     ws?.close();

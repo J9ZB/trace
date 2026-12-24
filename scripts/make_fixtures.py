@@ -936,6 +936,114 @@ def make_phase6(out: Path) -> dict:
             "vertices": len(v), "faces": len(walls + roof)}
 
 
+def _write_wav(path: Path, x: np.ndarray, rate: int) -> None:
+    """16-bit WAV from floats in -1..1, shape [samples] or [samples, channels]."""
+    x = x if x.ndim == 2 else x[:, None]
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(x.shape[1])
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(np.rint(np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
+
+
+def _mains_curve(mains: float, seconds: int, seed: int) -> np.ndarray:
+    """A believable grid frequency, one value per second: a slow wander that is pulled back to the nominal value."""
+    rng = np.random.default_rng(seed)
+    f = np.zeros(seconds)
+    for i in range(1, seconds):
+        f[i] = 0.985 * f[i - 1] + rng.normal(0, 0.0045)
+    return mains + np.convolve(np.pad(f, 7, mode="edge"), np.ones(15) / 15, mode="valid")
+
+
+def _hum(freq: np.ndarray, rate: int, level: float = 0.02) -> np.ndarray:
+    """Hum (with harmonics 2 and 3) that follows a per-second frequency curve."""
+    t = np.arange((freq.size - 1) * rate) / rate
+    ph = 2 * np.pi * np.cumsum(np.interp(t, np.arange(freq.size), freq)) / rate
+    return level * (np.sin(ph) + 0.6 * np.sin(2 * ph + 0.7) + 0.3 * np.sin(3 * ph + 1.9))
+
+
+def make_phase7(out: Path) -> dict:
+    """Audio Lab: every sound has a known answer, returned in the manifest."""
+    from scipy import signal
+
+    out.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(7)
+    man: dict = {}
+
+    rate = 48000
+    t = np.arange(10 * rate) / rate
+    tones = [(441.3, -20.0), (1000.0, -12.0), (5210.7, -30.0)]
+    _write_wav(out / "tones.wav", sum(10 ** (d / 20) * np.sin(2 * np.pi * f * t) for f, d in tones)
+               + rng.normal(0, 1e-4, t.size), rate)
+    man["tones"] = tones
+    f0 = 217.4
+    _write_wav(out / "harmonic.wav", sum(0.2 / h * np.sin(2 * np.pi * f0 * h * t + h) for h in range(1, 9))
+               + rng.normal(0, 1e-3, t.size), rate)
+    man["f0"] = f0
+
+    man["enf"] = {}
+    rate = 8000
+    for mains, seed in ((50, 1), (60, 2)):
+        ref = _mains_curve(mains, 3600, seed)
+        offset = 1200
+        x = _hum(ref[offset:offset + 241], rate) + rng.normal(0, 0.004, 240 * rate)
+        _write_wav(out / f"enf{mains}.wav", x, rate)
+        with (out / f"enf{mains}_reference.csv").open("w", newline="", encoding="utf-8") as fh:
+            fh.write("time,frequency_hz\n")
+            for i, f in enumerate(ref):
+                h, rest = divmod(i, 3600)
+                fh.write(f"2026-01-15T{12 + h:02d}:{rest // 60:02d}:{rest % 60:02d}Z,{f:.5f}\n")
+        man["enf"][str(mains)] = {"offset": offset, "freq": [round(float(v), 6) for v in ref[offset:offset + 241]]}
+
+    # speech-like noise bursts, made at 8 kHz and converted to 44.1 kHz; the control has the full range
+    def bursts(rate: int, seconds: int) -> np.ndarray:
+        n = rate * seconds
+        tilt = signal.lfilter([1.0], [1.0, -0.6], rng.normal(0, 0.05, n))
+        return tilt * (0.25 + 0.75 * (np.sin(2 * np.pi * 1.7 * np.arange(n) / rate) > 0))
+
+    _write_wav(out / "upsampled_8k_to_44k1.wav", signal.resample_poly(bursts(8000, 12), 441, 80), 44100)
+    _write_wav(out / "fullband_44k1.wav", bursts(44100, 12), 44100)
+
+    # edits: the background rises at 14 s; 6.37 s are missing at 27 s (only the hum's phase shows it)
+    rate = 16000
+    hum = _hum(_mains_curve(50, 60, 3), rate, 0.012)
+    noise = rng.normal(0, 0.002, hum.size)
+    clean = (hum + noise)[:40 * rate]
+    _write_wav(out / "unspliced.wav", clean, rate)
+    skip = int(6.37 * rate)
+    cut = np.concatenate([hum[:27 * rate], hum[27 * rate + skip:]])[:40 * rate]
+    nz = noise[:40 * rate].copy()
+    nz[14 * rate:] *= 4
+    _write_wav(out / "spliced.wav", cut + nz, rate)
+    man["splices"] = {"noise": 14.0, "phase": 27.0}
+
+    # 12 noise bursts in a room whose echo falls by 60 dB in 0.6 s
+    rt60 = 0.6
+    dry = np.zeros(24 * rate)
+    for i in range(12):
+        dry[int((0.3 + 2 * i) * rate):int((0.7 + 2 * i) * rate)] = rng.normal(0, 0.12, int(0.4 * rate))
+    n = int(1.2 * rate)
+    ir = rng.normal(0, 1, n) * 10 ** (-3 * np.arange(n) / rate / rt60)
+    ir /= np.sqrt(np.sum(ir ** 2))
+    _write_wav(out / "room.wav", signal.fftconvolve(dry, ir)[:dry.size] + rng.normal(0, 1e-4, dry.size), rate)
+    man["rt60"] = rt60
+
+    rate = 44100
+    t = np.arange(6 * rate) / rate
+    pair = [0.25 * np.sin(2 * np.pi * 500 * t), 0.125 * np.sin(2 * np.pi * 1500 * t)]
+    _write_wav(out / "stereo.wav", np.stack(pair, 1), rate)
+    ffmpeg = _find_ffmpeg()
+    if ffmpeg:
+        import subprocess
+
+        subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=25:duration=8",
+                        "-f", "lavfi", "-i", "sine=frequency=880:sample_rate=48000:duration=8", "-c:v", "libx264",
+                        "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest",
+                        str(out / "clip_with_sound.mp4")], check=True)
+    (out / "manifest.json").write_text(json.dumps(man), encoding="utf-8")
+    return man
+
+
 def _to_utc(dt: str, offset: str) -> str:
     from datetime import datetime
 
@@ -960,6 +1068,8 @@ def main() -> None:
     print(f"Wrote Texts & Objects fixtures (English/Arabic signs, sign video, car + cat photos) to {out / 'phase5'}")
     make_phase6(out / "phase6")
     print(f"Wrote board fixtures (OBJ / PLY / GLB house, two scene pictures) to {out / 'phase6'}")
+    make_phase7(out / "phase7")
+    print(f"Wrote Audio Lab fixtures (tones, mains hum, upsampled, spliced, room, stereo) to {out / 'phase7'}")
 
 
 if __name__ == "__main__":

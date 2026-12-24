@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api import (
     accounts,
     analysis,
+    audio,
     board,
     cases,
     collect,
@@ -48,7 +49,7 @@ app = FastAPI(title=APP_NAME, version=APP_VERSION, lifespan=lifespan)
 
 for r in (system.router, cases.router, evidence.router, analysis.router, log.router, jobs.router, accounts.router,
           posts.router, collect.router, session.router, timeline.router, viewer.router, texts.router, objects.router,
-          board.router):
+          board.router, audio.router):
     app.include_router(r)
 
 

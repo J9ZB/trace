@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
 import { ChevronDown, ChevronUp, Loader2, X } from "lucide-react";
 import { useJobs } from "@/lib/stores";
 import { post, type Job } from "@/lib/api";
@@ -18,13 +19,18 @@ export function JobTray() {
   const remove = useJobs((s) => s.remove);
   // null = automatic: expanded while something runs, collapsed when everything has finished
   const [userOpen, setUserOpen] = useState<boolean | null>(null);
+  // the Audio Lab shows its own progress and needs the corner for its player: stay small and above it
+  const { pathname } = useLocation();
+  const audio = pathname === "/audio";
+  // the timeline has its overview strip there
+  const place = audio ? "bottom-14 w-[298px]" : pathname === "/timeline" ? "bottom-14 w-80" : "bottom-4 w-80";
   const jobs = Object.values(jobMap);
   if (jobs.length === 0) return null;
 
   const sorted = [...jobs].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const active = sorted.filter((j) => j.status === "queued" || j.status === "running");
   const finished = sorted.filter((j) => !active.includes(j));
-  const open = userOpen ?? active.length > 0;
+  const open = userOpen ?? (active.length > 0 && !audio);
   const setOpen = (o: boolean) => setUserOpen(o);
 
   const clear = async () => {
@@ -33,7 +39,7 @@ export function JobTray() {
   };
 
   return (
-    <div className="fixed right-4 bottom-4 z-40 w-80 rounded-lg border border-line-strong bg-panel-2 shadow-2xl shadow-black/50" data-testid="job-tray">
+    <div className={`fixed right-4 z-40 ${place} rounded-lg border border-line-strong bg-panel-2 shadow-2xl shadow-black/50`} data-testid="job-tray">
       <div className="flex h-9 items-center gap-2 border-b border-line px-3">
         {active.length > 0 && <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />}
         <div className="flex-1 text-xs font-medium">

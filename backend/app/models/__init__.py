@@ -360,6 +360,37 @@ class BoardState(SQLModel, table=True):
     revision: int = 0
 
 
+class AudioAnnotation(SQLModel, table=True):
+    """A drawing or note on a spectrogram, stored in seconds and hertz so it fits every zoom level."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    evidence_id: int = Field(foreign_key="evidence.id", index=True)
+    shape: str  # line | free | rect | note | measure
+    t_start: float
+    t_end: float
+    f_low: float
+    f_high: float
+    points_json: str = "[]"  # [[seconds, hertz], ...] in drawing order
+    label: str = ""
+    color: str = "#f59e0b"
+    created_at: str = Field(default_factory=lambda: utcnow_iso())
+
+
+class AudioResult(SQLModel, table=True):
+    """One analysis run in the Audio Lab: what was measured, with which settings, on which sound."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    evidence_id: int = Field(foreign_key="evidence.id", index=True)
+    kind: str = Field(index=True)
+    channel: str = "mono"
+    recipe_json: str = "[]"  # edits applied before measuring (empty: the original sound)
+    settings_json: str = "{}"
+    result_json: str = "{}"
+    evidence_sha256: str = ""
+    tool_versions_json: str = "{}"
+    created_at: str = Field(default_factory=lambda: utcnow_iso())
+
+
 class AuditLog(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     ts_utc: str = Field(index=True)

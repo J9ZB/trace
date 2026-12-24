@@ -12,6 +12,7 @@ frontend/dist/
 frontend/test-results/
 frontend/playwright-report/
 frontend/.e2e/
+*.tsbuildinfo
 
 # Generated fixtures (regenerate with scripts/make_fixtures.py) — never commit media
 fixtures/

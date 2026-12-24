@@ -7,13 +7,16 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // E2E runs against its own backend + Vite on separate ports with an isolated data folder,
 // so it never touches the user's real cases.
 const root = path.resolve(__dirname, "..");
-const e2eDir = path.join(__dirname, ".e2e");
+// TRACE_E2E_SLOT=1..9 gives a run its own data folder and ports, so several can run at the same time.
+const slot = process.env.TRACE_E2E_SLOT ?? "";
+const e2eDir = path.join(__dirname, ".e2e", slot);
 const python = path.join(root, ".venv", "Scripts", "python.exe");
-const BACKEND = 8766;
-const VITE = 5174;
+const BACKEND = 8766 + 10 * Number(slot);
+const VITE = 5174 + 10 * Number(slot);
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  outputDir: path.join(e2eDir, "results"),
   timeout: 60_000,
   fullyParallel: false,
   workers: 1,
