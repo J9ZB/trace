@@ -13,6 +13,8 @@ const JOB_LABEL: Record<string, string> = {
   "scan.objects": "Object detection",
   "audio.prepare": "Preparing sound",
   "audio.analyse": "Audio analysis",
+  "terrain.horizon": "Horizon",
+  "terrain.compare": "Skyline comparison",
 };
 
 export function jobLabel(type: string): string {

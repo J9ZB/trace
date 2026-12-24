@@ -13,6 +13,7 @@ const e2eDir = path.join(__dirname, ".e2e", slot);
 const python = path.join(root, ".venv", "Scripts", "python.exe");
 const BACKEND = 8766 + 10 * Number(slot);
 const VITE = 5174 + 10 * Number(slot);
+const TERRAIN = 8767 + 10 * Number(slot); // made-up elevation tiles, so tests need no internet
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -38,7 +39,14 @@ export default defineConfig({
         TRACE_HOME: path.join(e2eDir, "home"),
         TRACE_CASES_ROOT: path.join(e2eDir, "cases"),
         TRACE_FRONTEND_DIST: path.join(e2eDir, "no-dist"),
+        TRACE_TERRAIN_URL: `http://127.0.0.1:${TERRAIN}/{z}/{x}/{y}.png`,
       },
+    },
+    {
+      command: `"${python}" ../scripts/terrain_server.py ${TERRAIN}`,
+      cwd: path.join(root, "backend"),
+      url: `http://127.0.0.1:${TERRAIN}/10/540/483.png`,
+      reuseExistingServer: false,
     },
     {
       command: "npx vite",

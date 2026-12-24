@@ -13,7 +13,9 @@ import { BoardPage } from "@/features/board/BoardPage";
 import { TextsPage } from "@/features/texts/TextsPage";
 import { ObjectsPage } from "@/features/objects/ObjectsPage";
 import { AudioLabPage } from "@/features/audio/AudioLabPage";
+import { TerrainPage } from "@/features/terrain/TerrainPage";
 import { ComingInPhase } from "@/components/ComingInPhase";
+import { ScreenError } from "@/components/ScreenError";
 import { RequireCase } from "@/components/RequireCase";
 
 const built: Record<string, JSX.Element> = {
@@ -26,6 +28,7 @@ const built: Record<string, JSX.Element> = {
   "/texts": <RequireCase><TextsPage /></RequireCase>,
   "/objects": <RequireCase><ObjectsPage /></RequireCase>,
   "/audio": <RequireCase><AudioLabPage /></RequireCase>,
+  "/terrain": <RequireCase><TerrainPage /></RequireCase>,
   "/log": <RequireCase><LogPage /></RequireCase>,
   "/session": <RequireCase><SessionPage /></RequireCase>,
   "/settings": <SettingsPage />,
@@ -42,6 +45,10 @@ export const router = createBrowserRouter([
   {
     path: "/",
     element: <Layout />,
-    children: [{ index: true, element: <Navigate to="/cases" replace /> }, ...children, { path: "*", element: <Navigate to="/cases" replace /> }],
+    errorElement: <ScreenError />,
+    children: [
+      // the menu stays usable when one screen fails
+      { errorElement: <ScreenError />, children: [{ index: true, element: <Navigate to="/cases" replace /> }, ...children, { path: "*", element: <Navigate to="/cases" replace /> }] },
+    ],
   },
 ]);

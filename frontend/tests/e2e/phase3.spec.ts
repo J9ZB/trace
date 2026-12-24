@@ -12,17 +12,26 @@ async function shot(page: Page, name: string) {
 }
 const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: new RegExp(`^${name}`) }).click();
 
-/** Click the centre of a drawn timeline item, once the layout has stopped moving (the side panel resizes it). */
-async function clickItem(page: Page, match: (key: string) => boolean) {
-  const read = () => page.evaluate(() => JSON.stringify(window.__timeline?.hits() ?? []));
+/** Wait until the canvas has redrawn after the last change and has stopped moving (the side panel resizes it). */
+async function settled(page: Page) {
+  const read = () => page.evaluate(async () => {
+    for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+    return JSON.stringify([window.__timeline?.hits() ?? [], window.__timeline?.ticks() ?? []]);
+  });
   let prev = "";
   await expect.poll(async () => {
     const cur = await read();
-    const stable = cur === prev && cur !== "[]";
+    const stable = cur === prev && !cur.endsWith(",[]]");
     prev = cur;
     return stable;
   }, { intervals: [150] }).toBe(true);
-  const hits: { key: string; x: number; y: number; w: number; h: number }[] = JSON.parse(prev);
+}
+
+/** The centre of a drawn timeline item on the page, with nothing lying over it. */
+async function itemPoint(page: Page, match: (key: string) => boolean): Promise<[number, number]> {
+  await expect.poll(() => page.evaluate(() => window.__timeline?.hits().length ?? 0)).toBeGreaterThan(0);
+  await settled(page);
+  const hits = await page.evaluate(() => window.__timeline!.hits());
   const h = hits.find((x) => match(x.key));
   expect(h, `item not drawn; drawn: ${hits.map((x) => x.key).join(",")}`).toBeTruthy();
   const box = (await page.getByTestId("timeline-canvas").boundingBox())!;
@@ -34,7 +43,11 @@ async function clickItem(page: Page, match: (key: string) => boolean) {
     // toasts also close on their own, so one can vanish between count() and click()
     for (let i = 0; i < 10 && (await close.count()); i++) await close.first().click({ timeout: 1000 }).catch(() => undefined);
   }
-  await page.mouse.click(px, py);
+  return [px, py];
+}
+
+async function clickItem(page: Page, match: (key: string) => boolean) {
+  await page.mouse.click(...(await itemPoint(page, match)));
 }
 
 async function importCsv(page: Page, file: string, tz = "Asia/Qatar") {
@@ -92,11 +105,9 @@ test("phase 3 click-through: timeline lanes, flags, timezone, events, exports, 2
   await expect(panel).toContainText("captured 1 h after posting");
   await expect(panel).toContainText("impossible as recorded");
   await expect(panel).toContainText("EXIF DateTimeOriginal");
-  await expect.poll(() => page.evaluate(() => window.__timeline!.hits().length)).toBeGreaterThan(0);
-  const h = (await page.evaluate(() => window.__timeline!.hits())).find((x) => x.key === lateKey)!;
-  const box = (await page.getByTestId("timeline-canvas").boundingBox())!;
-  await page.mouse.move(box.x + h.x + 10, box.y + h.y + 10);
-  await page.mouse.move(box.x + h.x + 12, box.y + h.y + 12);
+  const [hx, hy] = await itemPoint(page, (k) => k === lateKey);
+  await page.mouse.move(hx - 2, hy);
+  await page.mouse.move(hx, hy);
   await expect(page.getByTestId("timeline-tooltip")).toContainText("Captured 1 h after it was posted");
   await shot(page, "p3-02-flag-selected");
   await clickItem(page, (k) => k === earlyKey);
@@ -105,8 +116,11 @@ test("phase 3 click-through: timeline lanes, flags, timezone, events, exports, 2
   // --- by post time: both photos move to the post time
   await page.getByRole("radio", { name: "By post time" }).click();
   await expect(page.getByTestId("timeline-range")).toContainText("from 2024-05-09 10:00:00 UTC+3"); // range still covers the capture times
-  const placed = await page.evaluate(() => window.__timeline!.hits().filter((h) => h.key.startsWith("ev:")).map((h) => h.x));
-  expect(new Set(placed.map((x) => Math.round(x))).size).toBe(1); // stacked at the same time
+  // the canvas redraws on its next frame, so wait for the new positions: both items, stacked at the same time
+  await expect.poll(() => page.evaluate(() => {
+    const xs = window.__timeline!.hits().filter((h) => h.key.startsWith("ev:")).map((h) => Math.round(h.x));
+    return { items: xs.length, places: new Set(xs).size };
+  })).toEqual({ items: 2, places: 1 });
   await shot(page, "p3-03-by-post-time");
   await page.getByRole("radio", { name: "By capture time" }).click();
 
@@ -119,6 +133,7 @@ test("phase 3 click-through: timeline lanes, flags, timezone, events, exports, 2
 
   // --- timezone switch shifts every label by the offset
   const tickCheck = async (offsetH: number) => {
+    await settled(page);
     const list = await page.evaluate(() => window.__timeline!.ticks());
     expect(list.length).toBeGreaterThan(2);
     for (const t of list.filter((x) => /^\d\d:\d\d$/.test(x.label))) {

@@ -391,6 +391,41 @@ class AudioResult(SQLModel, table=True):
     created_at: str = Field(default_factory=lambda: utcnow_iso())
 
 
+class Viewpoint(SQLModel, table=True):
+    """A place the photo could have been taken from, with the horizon computed for it."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    label: str  # A, B, C ... AA; never reused inside a case
+    name: str = ""
+    lat: float
+    lon: float
+    observer_m: float = 1.6
+    range_km: float = 25.0
+    sea_flat: bool = True  # heights below 0 m are open water
+    source_evidence_id: int | None = Field(default=None, foreign_key="evidence.id", index=True)
+    horizon_json: str | None = None  # None: not computed yet for these values
+    computed_at: str | None = None
+    created_at: str = Field(default_factory=lambda: utcnow_iso())
+
+
+class Skyline(SQLModel, table=True):
+    """The skyline drawn on a picture, the camera values, and the last comparison with the viewpoints."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    evidence_id: int = Field(foreign_key="evidence.id", index=True)
+    frame: int | None = None  # video frame number
+    trace_json: str = "[]"  # one height (0 top .. 1 bottom) or null per column
+    trace_source: str = ""  # hand | auto | auto+hand
+    fov_deg: float = 60.0
+    fov_source: str = ""  # exif | manual | "" (a guess nobody confirmed)
+    heading_deg: float | None = None  # None: search all directions
+    tolerance_deg: float = 180.0
+    result_json: str | None = None
+    evidence_sha256: str = ""
+    created_at: str = Field(default_factory=lambda: utcnow_iso())
+    updated_at: str = Field(default_factory=lambda: utcnow_iso())
+
+
 class AuditLog(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     ts_utc: str = Field(index=True)

@@ -210,3 +210,32 @@ table {
 .react-flow .react-flow__attribution a {
   color: var(--color-muted);
 }
+
+/* Terrain: a letter on the map for every viewpoint */
+.terrain-pin {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  border-radius: 13px;
+  border: 2px solid #141414;
+  background: var(--pin);
+  color: #141414;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+.terrain-pin[data-on="true"] {
+  box-shadow: 0 0 0 3px #fff;
+  z-index: 2;
+}
+
+/* who made the map must stay readable on any background */
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background: var(--color-bg);
+  color: var(--color-muted);
+}
+.maplibregl-ctrl-attrib a {
+  color: inherit;
+}

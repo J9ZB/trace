@@ -28,6 +28,7 @@ from app.api import (
     posts,
     session,
     system,
+    terrain,
     texts,
     timeline,
     viewer,
@@ -51,7 +52,7 @@ app = FastAPI(title=APP_NAME, version=APP_VERSION, lifespan=lifespan)
 
 for r in (system.router, cases.router, evidence.router, analysis.router, log.router, jobs.router, accounts.router,
           posts.router, collect.router, session.router, timeline.router, viewer.router, texts.router, objects.router,
-          board.router, audio.router):
+          board.router, audio.router, terrain.router):
     app.include_router(r)
 
 

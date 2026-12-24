@@ -30,6 +30,8 @@ dependencies = [
     "onnxruntime==1.32.0",
     # Phase 7: Audio Lab signal processing
     "scipy>=1.14",
+    # Phase 8: exact distances and bearings on the earth
+    "pyproj>=3.7",
 ]
 
 [project.optional-dependencies]

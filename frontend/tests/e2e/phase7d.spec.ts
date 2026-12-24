@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const e2e = path.resolve(__dirname, "..", "..", ".e2e", process.env.TRACE_E2E_SLOT ?? "");
 const fx = (p: string) => path.join(e2e, "fixtures", p);
-const SCREENS = ["cases", "collect", "library", "analysis", "texts", "objects", "board", "timeline", "audio", "session", "settings", "log"];
+const SCREENS = ["cases", "collect", "library", "analysis", "texts", "objects", "board", "timeline", "audio", "terrain", "session", "settings", "log"];
 const SIZES = [{ width: 1440, height: 900 }, { width: 1024, height: 768 }];
 
 test.use({ actionTimeout: 10_000 });

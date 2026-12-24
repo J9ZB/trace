@@ -58,6 +58,8 @@ class AppSettings(BaseModel):
     scan_every_seconds: float = 2.0  # video frames sampled for OCR / objects
     scan_max_frames: int = 30
     auto_scan: bool = True  # run OCR + objects after each analysis
+    # Terrain (Phase 8)
+    tile_cache_mb: int = Field(default=1000, ge=50, le=50_000)
 
 
 _lock = threading.Lock()

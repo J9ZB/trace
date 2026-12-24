@@ -8,6 +8,7 @@ import {
   Images,
   type LucideIcon,
   MapPin,
+  Mountain,
   Network,
   ScanSearch,
   ScrollText,
@@ -17,7 +18,7 @@ import {
 } from "lucide-react";
 
 /** Phase that is currently built. Bump at the end of every phase. */
-export const BUILT_PHASE = 7;
+export const BUILT_PHASE = 8;
 
 export interface NavItem {
   path: string;
@@ -39,6 +40,7 @@ export const NAV: NavItem[] = [
   { path: "/board", label: "Board", icon: Network, phase: 6, needsCase: true, description: "Investigation board" },
   { path: "/timeline", label: "Timeline", icon: Clock, phase: 3, needsCase: true, description: "Capture, post and external-event timeline" },
   { path: "/audio", label: "Audio Lab", icon: AudioWaveform, phase: 7, needsCase: true, description: "Spectrogram and ENF analysis" },
+  { path: "/terrain", label: "Terrain", icon: Mountain, phase: 8, needsCase: true, description: "Horizon, 3D ground and skyline comparison" },
   { path: "/landmark", label: "Landmark", icon: MapPin, phase: 9, needsCase: true, description: "Satellite pin map" },
   { path: "/session", label: "Session", icon: UserRound, phase: 0, needsCase: true, description: "Examiner, subject accounts and examination sessions" },
   { path: "/settings", label: "Settings", icon: Settings, phase: 0, needsCase: false, description: "External tools and preferences" },

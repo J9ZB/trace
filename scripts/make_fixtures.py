@@ -14,6 +14,7 @@ import json
 import math
 import sys
 import wave
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -1051,6 +1052,126 @@ def _to_utc(dt: str, offset: str) -> str:
     return d.astimezone(tz=None).astimezone(__import__("datetime").UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+# ---------------------------------------------------------------- phase 8: a made-up world for Terrain & horizon
+
+#: a flat plain, a single cone mountain, and hilly land with three places the photo could be from
+TERRAIN = {
+    "flat": (10.0, 10.0, 100.0),
+    "cone": {"lat": 20.0, "lon": 20.0, "azimuth": 60.0, "distance": 8000.0, "height": 1500.0, "radius": 3000.0},
+    "hills": {"A": (45.02, 7.02), "B": (45.00, 7.10), "C": (44.95, 7.03)},
+    "photo": {"from": "B", "heading": 150.0, "pitch": 6.0, "roll": 1.5, "f35": 28.0},
+}
+
+
+def terrain_height(lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
+    """Metres above sea level anywhere in the made-up world."""
+    from pyproj import Geod
+
+    h = np.full(lat.shape, TERRAIN["flat"][2])
+    c = TERRAIN["cone"]
+    near = (np.abs(lat - c["lat"]) < 3) & (np.abs(lon - c["lon"]) < 3)
+    if near.any():
+        g = Geod(ellps="WGS84")
+        x, y, _ = g.fwd(c["lon"], c["lat"], c["azimuth"], c["distance"])
+        n = int(near.sum())
+        d = g.inv(np.full(n, x), np.full(n, y), lon[near], lat[near])[2]
+        h[near] = c["height"] * np.clip(1 - np.asarray(d) / c["radius"], 0, None)
+    hills = (np.abs(lat - 45) < 3) & (np.abs(lon - 7) < 3)
+    if hills.any():
+        rng = np.random.default_rng(8)
+        ky, kx = (lat[hills] - 45) * 111.2, (lon[hills] - 7) * 78.8  # km
+        out = np.full(ky.shape, 500.0)
+        for _ in range(90):
+            cx, cy, r, top = rng.uniform(-28, 28), rng.uniform(-28, 28), rng.uniform(0.7, 2.6), rng.uniform(150, 1300)
+            # keep the three places in open valleys
+            if any(np.hypot((o - 7) * 78.8 - cx, (a - 45) * 111.2 - cy) < 1.9 * r
+                   for a, o in TERRAIN["hills"].values()):
+                continue
+            out += top * np.exp(-((kx - cx) ** 2 + (ky - cy) ** 2) / (2 * r * r))
+        h[hills] = out
+    return h
+
+
+@lru_cache(2000)
+def terrain_tile(z: int, x: int, y: int) -> bytes:
+    """One elevation tile of the made-up world, in the format of the public tiles."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
+    from app.services.terrain import encode_terrarium
+
+    n = 256 * 2**z
+    mx, my = (x * 256 + np.arange(256) + 0.5) / n, (y * 256 + np.arange(256) + 0.5) / n
+    lon, lat = np.meshgrid(mx * 360 - 180, np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * my)))))
+    return encode_terrarium(terrain_height(lat, lon))
+
+
+def terrain_server(port: int = 0):
+    """A local tile server for tests, so they never need the internet. ``.asked`` lists the tiles it was asked for."""
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # name fixed by the base class
+            self.server.asked.append(self.path)
+            try:
+                z, x, y = (int(v) for v in self.path.removesuffix(".png").strip("/").split("/"))
+                body = terrain_tile(z, x, y)
+            except ValueError:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_a) -> None:
+            pass
+
+    class Server(ThreadingHTTPServer):
+        request_queue_size = 128  # with the default of 5, Windows refuses some of Trace's requests on a busy PC
+
+    server = Server(("127.0.0.1", port), Handler)
+    server.asked = []
+    return server
+
+
+def terrain_photo(angle_deg: list[float], out: Path, noise: float = 6) -> dict:
+    """A drawn "photo" of a horizon with camera data in EXIF. Returns the skyline as heights per column."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
+    from app.services import horizon as hz
+
+    cam, w, h = TERRAIN["photo"], 1500, 1000
+    fov = hz.fov_from_35mm(cam["f35"], w / h)
+    az = np.arange(-70, 70, 0.05)
+    x, y = hz.project(az, hz.lookup(np.asarray(angle_deg), cam["heading"] + az), w / h, fov, cam["pitch"], cam["roll"])
+    line = np.interp((np.arange(w) + 0.5) / w, x, y) * h
+    rows, rng = np.arange(h)[:, None], np.random.default_rng(88)
+    sky = np.stack([150 + 50 * rows / h, 180 + 35 * rows / h, np.full(rows.shape, 225.0)], -1)
+    land = np.stack([85 - 30 * rows / h, 95 - 25 * rows / h, 80 - 35 * rows / h], -1)
+    cover = np.clip(rows + 1 - line[None, :], 0, 1)[..., None]
+    img = sky * (1 - cover) + land * cover + rng.normal(0, noise, (h, w, 1)) * (0.4 + cover)
+    exif = Image.Exif()
+    exif[0x010F], exif[0x0110] = "TraceCam", "Skyline 1"
+    exif.get_ifd(0x8769)[0xA405] = round(cam["f35"])
+    out.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(out, quality=93, exif=exif)
+    return {"fov": fov, "line": np.interp((np.arange(hz.COLS) + 0.5) / hz.COLS, x, y).tolist()}
+
+
+def make_phase8(out: Path) -> dict:
+    """The skyline photo, made from the exact horizon of place B (every ray through the made-up world, no tiles)."""
+    from pyproj import Geod
+
+    lat, lon = TERRAIN["hills"][TERRAIN["photo"]["from"]]
+    d = np.r_[np.arange(30.0, 4000, 12), np.arange(4000.0, 25_000, 40)]
+    eye = float(terrain_height(np.array([lat]), np.array([lon]))[0]) + 1.6
+    angles = []
+    for az in np.arange(0, 360, 0.25):
+        x, y, _ = Geod(ellps="WGS84").fwd(np.full(d.size, lon), np.full(d.size, lat), np.full(d.size, az), d)
+        h = terrain_height(np.asarray(y), np.asarray(x))
+        angles.append(float(np.degrees(np.arctan(((h - eye - d**2 * 0.87 / (2 * 6371000)) / d).max()))))
+    return {**terrain_photo(angles, out / "skyline.jpg"), "angles": angles}
+
+
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "fixtures"
     paths = make_basic(out / "basic")
@@ -1070,6 +1191,8 @@ def main() -> None:
     print(f"Wrote board fixtures (OBJ / PLY / GLB house, two scene pictures) to {out / 'phase6'}")
     make_phase7(out / "phase7")
     print(f"Wrote Audio Lab fixtures (tones, mains hum, upsampled, spliced, room, stereo) to {out / 'phase7'}")
+    make_phase8(out / "phase8")
+    print(f"Wrote the skyline photo to {out / 'phase8'}")
 
 
 if __name__ == "__main__":
