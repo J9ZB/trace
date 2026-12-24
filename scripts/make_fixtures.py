@@ -1286,6 +1286,56 @@ def make_phase9v(out: Path) -> dict:
             "screenshot": "phase9v/chat.png"}
 
 
+# A post and its shadow in Cairo at a moment NASA JPL Horizons gives the sun for: azimuth 110.627049°, elevation
+# 31.271540° without air. Refraction lifts it by 0.0265°. So the scene does not depend on Trace's own sun code.
+SHADOW = {"lat": 30.0444, "lon": 31.2357, "utc": "2025-03-20T06:30:00Z", "date": "2025-03-20", "clock": "08:30",
+          "tz": "Africa/Cairo", "azimuth": 110.627049, "elevation": 31.271540 + 0.0265, "f35": 28, "heading": 250.0,
+          "pitch": -7.0, "eye": 1.6, "foot": (-1.2, 6.0), "height": 1.8, "size": (1500, 1000)}
+
+
+def make_phase9p(out: Path) -> dict:
+    """A drawn photo of a post on flat ground. Returns where its foot, top and shadow end are (0..1)."""
+    from PIL import ImageDraw
+
+    s, (w, h), up = SHADOW, SHADOW["size"], 3
+    f = w / 36 * s["f35"]  # the 35 mm focal length belongs to the diagonal of a 3:2 picture, so to its width too
+    sin, cos = np.sin(np.radians(s["pitch"])), np.cos(np.radians(s["pitch"]))
+
+    def put(x: float, y: float, z: float) -> tuple[float, float]:
+        z -= s["eye"]
+        forward, rise = y * cos + z * sin, -y * sin + z * cos
+        return 0.5 + f * x / forward / w, 0.5 - f * rise / forward / h
+
+    (fx, fy), length = s["foot"], s["height"] / np.tan(np.radians(s["elevation"]))
+    way = np.radians(s["azimuth"] + 180 - s["heading"])
+    dx, dy = np.sin(way), np.cos(way)
+    tip, half = (fx + length * dx, fy + length * dy), 0.03
+    img = Image.new("RGB", (w * up, h * up), (172, 200, 226))
+    d = ImageDraw.Draw(img)
+
+    def shape(points: list[tuple[float, float]], colour: tuple[int, int, int]) -> None:
+        d.polygon([(x * w * up, y * h * up) for x, y in points], fill=colour)
+
+    level = 0.5 + f * np.tan(np.radians(s["pitch"])) / h
+    shape([(0, level), (1, level), (1, 1), (0, 1)], (196, 178, 142))
+    side = (dy * half, -dx * half)
+    shape([put(fx + side[0], fy + side[1], 0), put(tip[0] + side[0], tip[1] + side[1], 0),
+           put(tip[0] - side[0], tip[1] - side[1], 0), put(fx - side[0], fy - side[1], 0)], (112, 98, 78))
+    shape([put(fx - half, fy, 0), put(fx + half, fy, 0), put(fx + half, fy, s["height"]),
+           put(fx - half, fy, s["height"])], (64, 46, 40))
+    img = img.resize((w, h), Image.Resampling.LANCZOS)
+    noisy = np.asarray(img, dtype=float) + np.random.default_rng(9).normal(0, 4, (h, w, 1))
+    exif = Image.Exif()
+    exif[0x010F], exif[0x0110] = "TraceCam", "Shadow 1"
+    exif.get_ifd(0x8769)[0xA405] = s["f35"]
+    path = out / "phase9p" / "shadow.jpg"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(np.clip(noisy, 0, 255).astype(np.uint8)).save(path, quality=93, exif=exif)
+    return {"base": put(fx, fy, 0), "top": put(fx, fy, s["height"]), "tip": put(*tip, 0),
+            "horizon": ((0.05, level), (0.95, level)), "shadow_direction": (s["azimuth"] + 180) % 360,
+            "shadow_m": float(length)}
+
+
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "fixtures"
     paths = make_basic(out / "basic")
@@ -1309,6 +1359,8 @@ def main() -> None:
     print(f"Wrote the skyline photo to {out / 'phase8'}")
     make_phase9v(out)
     print(f"Wrote the mug picture for the 3D maker to {out / 'phase9v'}")
+    make_phase9p(out)
+    print(f"Wrote the picture of a post and its shadow to {out / 'phase9p'}")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Box, Images, Loader2, Satellite, ScanSearch } from "lucide-react";
+import { Box, Images, Loader2, Satellite, ScanSearch, Sun } from "lucide-react";
 import { get, type EvidenceDetail } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
 import { OWN_WINDOW } from "@/lib/ownWindow";
@@ -40,6 +40,22 @@ export function LandmarkButton({ id, frame, disabled }: Props) {
   return (
     <button className="btn btn-sm" onClick={() => void run()} disabled={busy || disabled} title="Put this on the Landmark map">
       {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Satellite className="h-3.5 w-3.5" />} Landmark
+    </button>
+  );
+}
+
+/** To the Sun page with this picture, where its shadows are marked. */
+export function SunButton({ id, frame, disabled }: Props) {
+  const navigate = useNavigate();
+  const go = () => {
+    const ui = useUi.getState();
+    ui.closeViewer();
+    ui.setOpenEvidence(null);
+    navigate(`/sun?evidence=${id}${frame !== null ? `&frame=${frame}` : ""}`);
+  };
+  return (
+    <button className="btn btn-sm" onClick={go} disabled={disabled} title="Read the time, the date or the place from its shadows">
+      <Sun className="h-3.5 w-3.5" /> Sun
     </button>
   );
 }

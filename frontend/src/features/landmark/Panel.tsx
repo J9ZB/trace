@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { ArrowLeft, Copy, Crosshair, ImagePlus, Loader2, Mountain, Network, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, Copy, Crosshair, ImagePlus, Loader2, Mountain, Network, Sun, Trash2 } from "lucide-react";
 import { Field } from "@/components/ui";
 import { post } from "@/lib/api";
 import { caseUrl } from "@/lib/caseSwitch";
 import { compass, formatArea, formatDecimal, formatDms, formatLength } from "@/lib/geo";
+import { OWN_WINDOW } from "@/lib/ownWindow";
 import { toast } from "@/lib/stores";
 import { errorMessage } from "@/lib/format";
 import { COLOURS, ICONS, KIND_NAME, photoUrl, pinTitle, shapeTitle, type Pin, type Project, type Sel, type Shape } from "./types";
@@ -61,7 +63,6 @@ const PLACES: [string, (lat: string, lon: string) => string][] = [
   ["Mapillary", (a, o) => `https://www.mapillary.com/app/?lat=${a}&lng=${o}&z=17`],
   ["OpenStreetMap", (a, o) => `https://www.openstreetmap.org/?mlat=${a}&mlon=${o}#map=17/${a}/${o}`],
   ["Wikimapia", (a, o) => `https://wikimapia.org/#lat=${a}&lon=${o}&z=17`],
-  ["Sun position", (a, o) => `https://www.suncalc.org/#/${a},${o},17`],
 ];
 
 function OpenElsewhere({ lat, lon }: { lat: number; lon: number }) {
@@ -76,6 +77,7 @@ function OpenElsewhere({ lat, lon }: { lat: number; lon: number }) {
   };
   return (
     <div>
+      <Link className="btn btn-sm mb-3" to={`/sun?lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}`} {...(OWN_WINDOW ? { target: "_blank" } : {})}><Sun className="h-3.5 w-3.5" /> Sun and shadows here</Link>
       <span className="label">Look at this place on</span>
       <div className="flex flex-wrap gap-1.5">
         {PLACES.map(([name, url]) => {
@@ -160,8 +162,33 @@ export function PinDetail({ pin, busy, onPatch, onPlace, onPhoto, onDelete, onBo
   );
 }
 
+/** How long the way took. Three boxes, so 1:30 cannot be read in two ways. */
+function TimeTaken({ value, onSave }: { value: number | null; onSave: (seconds: number | null) => void }) {
+  const split = (s: number | null) => (s === null ? ["", "", ""] : [String(Math.floor(s / 3600)), String(Math.floor((s % 3600) / 60)), String(Math.round((s % 60) * 100) / 100)]);
+  const [v, setV] = useState(() => split(value));
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    setV(split(value));
+  }
+  const save = () => {
+    const n = v.map((t) => Number(t.replace(",", ".")) || 0);
+    const total = n[0] * 3600 + n[1] * 60 + n[2];
+    const next = total > 0 ? total : null;
+    if (next !== value) onSave(next);
+  };
+  return (
+    <div role="group" aria-label="Time it took" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && save()} onKeyDown={(e) => e.key === "Enter" && save()}>
+      <span className="label">Time it took</span>
+      <div className="flex items-center gap-1.5 text-[13px] text-muted">
+        {["h", "min", "s"].map((u, i) => <label key={u} className="flex items-center gap-1.5"><input className="input w-16 text-right tabular-nums" inputMode="decimal" value={v[i]} placeholder="0" aria-label={{ h: "Hours", min: "Minutes", s: "Seconds" }[u]} onChange={(e) => setV((o) => o.map((x, k) => (k === i ? e.target.value : x)))} /> {u}</label>)}
+      </div>
+    </div>
+  );
+}
+
 export function ShapeDetail({ shape, pins, onPatch, onDelete, onCentre }: { shape: Shape; pins: Pin[]; onPatch: (v: Record<string, unknown>) => void; onDelete: () => void; onCentre: () => void }) {
-  const { segments, total_m, area_m2, warning, method } = shape.measure;
+  const { segments, total_m, area_m2, warning, method, speed } = shape.measure;
   const big = area_m2 !== undefined ? formatArea(area_m2) : formatLength(total_m);
   return (
     <div className="space-y-4 p-4" data-testid="shape-detail">
@@ -172,6 +199,17 @@ export function ShapeDetail({ shape, pins, onPatch, onDelete, onCentre }: { shap
       </div>
       {warning && <p className="text-xs text-warn">{warning}</p>}
       <Field label="Name"><Text aria-label="Name" value={shape.label} placeholder={shapeTitle(shape, pins)} onSave={(label) => onPatch({ label })} /></Field>
+      {shape.kind !== "area" && (
+        <div>
+          <TimeTaken value={shape.duration_s} onSave={(duration_s) => onPatch({ duration_s })} />
+          {speed && (
+            <div className="mt-3" data-testid="speed">
+              <div className="title text-[30px] tabular-nums">{speed.km_h.toLocaleString("en-US", { maximumFractionDigits: 1 })} km/h</div>
+              <p className="mt-1 text-[13px] text-muted tabular-nums">{speed.mph.toFixed(1)} mph, {speed.knots.toFixed(1)} knots, {speed.m_s.toFixed(1)} m/s. Average along the line drawn, so the true speed was at least this if the way had bends you did not draw.</p>
+            </div>
+          )}
+        </div>
+      )}
       <div><span className="label">Colour</span><Swatches value={shape.colour} onPick={(colour) => onPatch({ colour })} /></div>
       <div className="max-h-72 overflow-y-auto">
         <table className="w-full text-[13px] tabular-nums">

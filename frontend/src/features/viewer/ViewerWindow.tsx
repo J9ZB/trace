@@ -28,7 +28,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { LandmarkButton, CompareButton, Make3dButton, ReverseButton } from "@/features/evidence/placeButtons";
+import { LandmarkButton, CompareButton, Make3dButton, ReverseButton, SunButton } from "@/features/evidence/placeButtons";
 import { SendToBoard } from "@/features/board/send";
 import { get, post } from "@/lib/api";
 import { toast, useUi, type ViewerTarget } from "@/lib/stores";
@@ -330,6 +330,7 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
         <SendToBoard type="media" refId={id} disabled={!ev || playing} data={isVideo ? { frame, frame_ms: Math.round((vid?.times ? vid.times[frame] ?? 0 : frame / Math.max(vid?.fps ?? 1, 1e-9)) * 1000) } : {}} />
         <LandmarkButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <ReverseButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
+        <SunButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <CompareButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <Make3dButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <button className="btn btn-sm" disabled={!ev} onClick={() => reveal({ evidence_id: id })} title="Show the stored original in Windows Explorer">

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, AudioWaveform, Box, Clock, Download, FileSearch, Images, Loader2, type LucideIcon, MapPin, Mountain, Network, Plus, ScanSearch, ShieldCheck, Upload, Wand2, X } from "lucide-react";
+import { Archive, AudioWaveform, Box, Clock, Download, FileSearch, Images, Lightbulb, Loader2, type LucideIcon, MapPin, Mountain, Network, Plus, ScanSearch, ShieldCheck, Sun, Upload, Wand2, X } from "lucide-react";
 import {
   get,
   post,
@@ -153,8 +153,10 @@ function Questions() {
   const places: [string, string, LucideIcon, string][] = [
     ["Where is this place?", "Pins, photos, distances and areas on satellite maps", MapPin, "/landmark"],
     ["Which hills are those?", "The skyline from any point on Earth, next to your photo", Mountain, "/terrain"],
+    ["What time was it?", "The clock, the date or the place, from a shadow", Sun, "/sun"],
     ["How does it fit together?", "People, posts, photos and maps on one wall", Network, "/board"],
     ["When did it happen?", "Everything with a time, in order", Clock, "/timeline"],
+    ["Can I solve this one?", "OSINT exercises: your clues, your answer, then the solution", Lightbulb, "/practice"],
   ];
   const row = (title: string, sub: string, Icon: LucideIcon, onClick: () => void) => (
     <li key={title}>

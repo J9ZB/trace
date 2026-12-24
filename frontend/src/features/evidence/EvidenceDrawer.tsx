@@ -4,7 +4,7 @@ import * as Tabs from "@radix-ui/react-tabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, AudioWaveform, Box, Copy, Download, ExternalLink, Loader2, MapPin, ScanEye, X } from "lucide-react";
-import { LandmarkButton, CompareButton, Make3dButton, ReverseButton } from "./placeButtons";
+import { LandmarkButton, CompareButton, Make3dButton, ReverseButton, SunButton } from "./placeButtons";
 import { SendToBoard } from "@/features/board/send";
 import { get, patch, type EvidenceDetail, type ScreenMatch } from "@/lib/api";
 import { useUi, toast } from "@/lib/stores";
@@ -71,7 +71,7 @@ function DrawerBody({ id }: { id: number }) {
           </Dialog.Close>
         )}
         <SendToBoard type={ev.kind === "model3d" ? "model" : "media"} refId={ev.id} />
-        {(ev.kind === "image" || ev.kind === "video") && <><LandmarkButton id={ev.id} frame={null} /><ReverseButton id={ev.id} frame={ev.kind === "video" ? 0 : null} /></>}
+        {(ev.kind === "image" || ev.kind === "video") && <><LandmarkButton id={ev.id} frame={null} /><ReverseButton id={ev.id} frame={ev.kind === "video" ? 0 : null} /><SunButton id={ev.id} frame={ev.kind === "video" ? 0 : null} /></>}
         {ev.kind === "image" && <><CompareButton id={ev.id} frame={null} /><Make3dButton id={ev.id} frame={null} /></>}
         <a className="btn btn-sm" href={`/api/evidence/${ev.id}/file`} target="_blank" rel="noreferrer" title="Open the stored original in a new tab">
           <ExternalLink className="h-3.5 w-3.5" /> Open

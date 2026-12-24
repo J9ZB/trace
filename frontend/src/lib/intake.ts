@@ -24,6 +24,9 @@ interface IntakeState {
 
 export const useIntake = create<IntakeState>(() => ({ waiting: 0, progress: null, storing: false, cancel: null }));
 
+/** A screen that keeps dropped files for itself instead of having them opened. */
+export const useTaker = create<{ fn: ((items: Taken[]) => void) | null; where: string }>(() => ({ fn: null, where: "" }));
+
 let last: Promise<unknown> = Promise.resolve();
 let stopped = 0;
 

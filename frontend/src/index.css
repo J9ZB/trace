@@ -46,6 +46,10 @@ body,
   height: 100%;
 }
 
+html {
+  color-scheme: dark;
+}
+
 body {
   background: var(--color-bg);
   color: var(--color-fg);
@@ -237,6 +241,9 @@ table {
 .maplibregl-ctrl.maplibregl-ctrl-attrib {
   background: var(--color-bg);
   color: var(--color-muted);
+}
+.maplibregl-ctrl-attrib-button {
+  filter: invert(1);
 }
 /* the buttons of Landmark are in the other corner */
 .map-with-tools .maplibregl-ctrl-bottom-right {

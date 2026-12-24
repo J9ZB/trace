@@ -185,6 +185,7 @@ class ShapeIn(BaseModel):
 class ShapeEdit(BaseModel):
     label: str | None = Field(None, max_length=200)
     colour: str | None = None
+    duration_s: float | None = Field(None, allow_inf_nan=False)  # null takes it away
 
 
 @router.post("/maps/{pid}/shapes")
@@ -198,7 +199,8 @@ def add_shape(pid: int, body: ShapeIn, ctx: CaseContext = Depends(require_case))
 @router.patch("/shapes/{shape_id}")
 def edit_shape(shape_id: int, body: ShapeEdit, ctx: CaseContext = Depends(require_case)) -> dict[str, Any]:
     try:
-        return lm.edit_shape(ctx, shape_id, body.model_dump(exclude_none=True))
+        sent = body.model_dump(exclude_unset=True)
+        return lm.edit_shape(ctx, shape_id, {k: v for k, v in sent.items() if v is not None or k == "duration_s"})
     except KNOWN as exc:
         raise _bad(exc) from exc
 

@@ -121,6 +121,7 @@ def geojson(p: dict[str, Any]) -> dict[str, Any]:
         features.append({"type": "Feature", "id": f"shape-{x['id']}", "geometry": geometry, "properties": {
             "kind": x["kind"], "name": x["label"], "stroke": x["colour"], "total_m": m["total_m"],
             "segments_m": [q["m"] for q in m["segments"]], "area_m2": m.get("area_m2"), "method": m["method"],
+            "duration_s": x["duration_s"], "speed_km_h": m["speed"]["km_h"] if "speed" in m else None,
             "pins": [x["pin_a"], x["pin_b"]] if x["kind"] == "link" else None, "created_at": x["created_at"]}})
     return {"type": "FeatureCollection", "features": features}
 
@@ -197,6 +198,7 @@ def kml(p: dict[str, Any]) -> bytes:
             size = format_m2(m["area_m2"]) if x["kind"] == "area" else format_m(m["total_m"])
             mark = placemark(folder, x["label"] or f"{x['kind'].capitalize()}: {size}", [
                 f"Area {size}, outline {format_m(m['total_m'])}" if x["kind"] == "area" else f"Length {size}",
+                f"Average speed {m['speed']['km_h']:g} km/h" if "speed" in m else "",
                 m.get("warning", "")], f"#line-{x['colour'][1:]}", {
                     "kind": x["kind"], "total_m": m["total_m"], "area_m2": m.get("area_m2"), "method": m["method"],
                     "created_at": x["created_at"]})

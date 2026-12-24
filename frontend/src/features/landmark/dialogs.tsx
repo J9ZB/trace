@@ -18,7 +18,7 @@ export interface PhotoChoice {
 }
 
 /** Choose a picture from the case and, if wanted, only a part of it. */
-export function PhotoDialog({ start, onClose, onUse }: { start: PhotoChoice | null; onClose: () => void; onUse: (c: PhotoChoice) => void }) {
+export function PhotoDialog({ start, title = "Photo on the pin", whole = false, onClose, onUse }: { start: PhotoChoice | null; title?: string; /** the file itself is wanted, not a part of it */ whole?: boolean; onClose: () => void; onUse: (c: PhotoChoice) => void }) {
   const [sel, setSel] = useState<(PhotoChoice & { kind?: string }) | null>(start);
   const [q, setQ] = useState("");
   const [kind, setKind] = useState("image");
@@ -32,7 +32,7 @@ export function PhotoDialog({ start, onClose, onUse }: { start: PhotoChoice | nu
   });
   if (sel)
     return (
-      <Modal title="Photo on the pin" onClose={onClose} width={760}>
+      <Modal title={title} onClose={onClose} width={760}>
         <p className="mb-3 text-[13px] text-muted">Drag over the picture to show only that part. The file itself is not changed.</p>
         <CropBox key={`${sel.evidence_id}-${sel.frame}`} src={caseUrl(`/api/browser/reverse/picture/${sel.evidence_id}${sel.frame !== null ? `?frame=${sel.frame}` : ""}`)} crop={sel.crop} onChange={(crop) => setSel({ ...sel, crop })} />
         <div className="mt-4 flex flex-wrap gap-2">
@@ -50,12 +50,12 @@ export function PhotoDialog({ start, onClose, onUse }: { start: PhotoChoice | nu
       </div>
       <div className="h-[46vh] overflow-y-auto">
         {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => void refetch()} /> : !data?.items.length ? (
-          <EmptyState title={dq ? "Nothing matches" : "Nothing to choose from"} body="Import files on the Collect page first." />
+          <EmptyState title={dq ? "Nothing matches" : "Nothing to choose from"} body="Drop a file on any screen to add it." />
         ) : (
           <>
             <div className="grid grid-cols-4 gap-2">
               {data.items.map((i) => (
-                <button key={i.id} className="overflow-hidden rounded-md border border-line text-left hover:border-line-strong" title={i.original_name} onClick={() => setSel({ evidence_id: i.id, frame: i.kind === "video" ? 0 : null, crop: null })} data-testid="pick-photo">
+                <button key={i.id} className="overflow-hidden rounded-md border border-line text-left hover:border-line-strong" title={i.original_name} onClick={() => { const c = { evidence_id: i.id, frame: i.kind === "video" ? 0 : null, crop: null }; if (whole) onUse(c); else setSel(c); }} data-testid="pick-photo">
                   <Thumb id={i.id} kind={i.kind} hasThumb={i.has_thumb} className="h-24 w-full" fit="contain" />
                   <div className="truncate px-2 py-1.5 text-xs">{i.original_name}</div>
                 </button>
@@ -65,7 +65,7 @@ export function PhotoDialog({ start, onClose, onUse }: { start: PhotoChoice | nu
           </>
         )}
       </div>
-      {kind === "video" && <p className="mt-3 text-xs text-muted">A video is shown with its first frame. For another frame, open the video in the viewer, stop at the frame and press Landmark there.</p>}
+      {kind === "video" && !whole && <p className="mt-3 text-xs text-muted">A video is shown with its first frame. For another frame, open the video in the viewer, stop at the frame and press Landmark there.</p>}
     </Modal>
   );
 }

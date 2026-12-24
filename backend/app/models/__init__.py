@@ -462,6 +462,7 @@ class MapShape(SQLModel, table=True):
     points_json: str = "[]"  # [[lon, lat], ...]; empty for links, which follow their pins
     pin_a: int | None = Field(default=None, foreign_key="mappin.id", index=True)
     pin_b: int | None = Field(default=None, foreign_key="mappin.id", index=True)
+    duration_s: float | None = None  # how long the way took, for the speed
     created_at: str = Field(default_factory=lambda: utcnow_iso())
 
 
@@ -478,6 +479,85 @@ class Highlight(SQLModel, table=True):
     sha256: str = ""  # of the text, UTF-8
     created_at: str = Field(default_factory=lambda: utcnow_iso(), index=True)
     capture_id: int | None = Field(default=None, foreign_key="capture.id", index=True)
+
+
+class Exercise(SQLModel, table=True):
+    """A published OSINT exercise the user works on."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    title: str
+    url: str = ""
+    author: str = ""
+    difficulty: int = 0  # 1 to 5 as the user sees it, 0 = not rated
+    note: str = ""
+    spent_s: int = 0
+    created_at: str = Field(default_factory=lambda: utcnow_iso())
+
+
+class ExerciseMedia(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    exercise_id: int = Field(foreign_key="exercise.id", index=True)
+    evidence_id: int = Field(foreign_key="evidence.id", index=True)
+
+
+class ExerciseTask(SQLModel, table=True):
+    """One question. The answer is locked with a time stamp before the solution can be written down."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    exercise_id: int = Field(foreign_key="exercise.id", index=True)
+    question: str
+    kind: str  # coordinates | datetime | distance | speed | height | name
+    answer_json: str = ""
+    sure: str = ""  # low | medium | high, chosen by the user
+    locked_at: str = ""
+    locked_spent_s: int = 0
+    hints_json: str = "[]"  # [{"text", "at"}]
+    solution_json: str = ""
+    solution_at: str = ""
+    result_json: str = ""  # the computed error
+    lesson: str = ""
+    created_at: str = Field(default_factory=lambda: utcnow_iso())
+
+
+class Clue(SQLModel, table=True):
+    """What was seen, what it suggests, how that was checked."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    task_id: int = Field(foreign_key="exercisetask.id", index=True)
+    saw: str
+    means: str = ""
+    checked: str = ""
+    source: str = ""
+    confidence: str = "medium"
+    evidence_id: int | None = Field(default=None, foreign_key="evidence.id", index=True)
+    frame: int | None = None
+    crop_json: str = ""  # [x, y, w, h] in 0..1 of the upright picture
+    created_at: str = Field(default_factory=lambda: utcnow_iso())
+    updated_at: str = Field(default_factory=lambda: utcnow_iso())
+
+
+class Idea(SQLModel, table=True):
+    """A possible answer with reasons for and against. Rejected ones stay, with the reason."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    task_id: int = Field(foreign_key="exercisetask.id", index=True)
+    text: str
+    status: str = "open"  # open | likely | rejected
+    reason: str = ""
+    points_json: str = "[]"  # [{"side": "for" | "against", "text"}]
+    created_at: str = Field(default_factory=lambda: utcnow_iso())
+    updated_at: str = Field(default_factory=lambda: utcnow_iso())
+
+
+class SunCheck(SQLModel, table=True):
+    """A saved calculation from the Sun page: what went in and what came out."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    name: str
+    kind: str  # day | times | places
+    inputs_json: str = "{}"
+    result_json: str = "{}"
+    created_at: str = Field(default_factory=lambda: utcnow_iso())
 
 
 class AuditLog(SQLModel, table=True):

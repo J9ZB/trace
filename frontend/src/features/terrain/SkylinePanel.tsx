@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eraser, Eye, EyeOff, Loader2, Pencil, Trash2, Undo2, Wand2 } from "lucide-react";
+import { FramePick } from "@/components/FramePick";
 import { JobProgress } from "@/components/JobProgress";
 import { EmptyState, ErrorState, Field, Loading, Section } from "@/components/ui";
 import { get, post, put, type Job } from "@/lib/api";
@@ -36,23 +37,6 @@ export function SkylinePanel({ viewpoints, photo, frame, onPhoto, onFrame, azimu
         <EmptyState title="Compare a skyline" body="Choose a picture with hills or mountains against the sky. You draw its skyline, and Trace ranks your viewpoints by how well their computed horizon fits." />
       )}
     </div>
-  );
-}
-
-function FramePick({ id, frame, onFrame }: { id: number; frame: number; onFrame: (n: number) => void }) {
-  const info = useQuery({ queryKey: ["terrain-video", id], queryFn: () => get<{ video: { count: number } }>(`/api/viewer/${id}/info`) });
-  const last = (info.data?.video.count ?? 1) - 1;
-  const [text, setText] = useState(String(frame));
-  useEffect(() => setText(String(frame)), [frame]);
-  const go = () => {
-    const n = Math.min(last, Math.max(0, Math.round(Number(text) || 0)));
-    setText(String(n));
-    onFrame(n);
-  };
-  return (
-    <label className="w-44"><span className="label">Frame (0 to {last.toLocaleString("en-US")})</span>
-      <input className="input" type="number" min={0} max={last} value={text} disabled={!info.data} onChange={(e) => setText(e.target.value)} onBlur={go} onKeyDown={(e) => e.key === "Enter" && go()} />
-    </label>
   );
 }
 

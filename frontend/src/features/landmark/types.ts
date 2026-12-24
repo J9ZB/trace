@@ -35,6 +35,8 @@ export interface Measure {
   area_m2?: number;
   warning?: string;
   method: string;
+  /** when the time it took is known */
+  speed?: { seconds: number; m_s: number; km_h: number; mph: number; knots: number };
 }
 
 export interface Shape {
@@ -45,6 +47,7 @@ export interface Shape {
   pin_a: number | null;
   pin_b: number | null;
   points: LonLat[];
+  duration_s: number | null;
   measure: Measure;
 }
 

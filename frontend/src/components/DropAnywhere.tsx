@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Loader2, X } from "lucide-react";
 import { filesFromDrop, type PickedFile } from "@/features/collect/collectFiles";
 import { formatBytes, plural } from "@/lib/format";
-import { openTaken, takeIn, useIntake } from "@/lib/intake";
+import { openTaken, takeIn, useIntake, useTaker } from "@/lib/intake";
 import { useCurrentCase } from "@/lib/queries";
 
 const hasFiles = (dt: DataTransfer | null) => !!dt && Array.from(dt.types).includes("Files");
@@ -25,6 +25,7 @@ export function DropAnywhere() {
   const navigate = useNavigate();
   const [over, setOver] = useState(false);
   const ready = !!current;
+  const where = useTaker((s) => s.where);
 
   useEffect(() => {
     let timer = 0;
@@ -32,7 +33,10 @@ export function DropAnywhere() {
       window.clearTimeout(timer);
       setOver(false);
     };
-    const take = (files: PickedFile[]) => void takeIn(files, (items) => void (items.length === 1 && openTaken(items[0], navigate)));
+    const take = (files: PickedFile[]) => {
+      const { fn } = useTaker.getState(); // the screen on which they were dropped, even if you move on meanwhile
+      void takeIn(files, fn ?? ((items) => void (items.length === 1 && openTaken(items[0], navigate))));
+    };
     const onOver = (e: DragEvent) => {
       if (!hasFiles(e.dataTransfer)) return;
       if (e.defaultPrevented) return hide();
@@ -75,7 +79,7 @@ export function DropAnywhere() {
         <div className="pointer-events-none fixed inset-0 z-[90] flex items-end bg-blood/95 p-10" data-testid="drop-overlay">
           <div>
             <p className="title text-[clamp(64px,11vw,168px)] !leading-[0.86]">Let go</p>
-            <p className="mt-9 max-w-xl text-[17px] text-white">Trace keeps a copy and opens it. Your own file stays where it is, unchanged.</p>
+            <p className="mt-9 max-w-xl text-[17px] text-white">Trace keeps a copy and {where || "opens it"}. Your own file stays where it is, unchanged.</p>
           </div>
         </div>
       )}

@@ -82,6 +82,15 @@ def measure(points: list[Point], kind: str = "distance") -> dict[str, Any]:
     return out
 
 
+def speed(metres: float, seconds: float) -> dict[str, float]:
+    """The average over the whole line. The real way is never shorter than the drawn one, so this is a lower limit."""
+    if not (math.isfinite(seconds) and 0 < seconds <= 366 * 86400):
+        raise LandmarkError("The time must be longer than zero and at most one year")
+    v = metres / seconds
+    return {"seconds": round(seconds, 3), "m_s": round(v, 4), "km_h": round(v * 3.6, 3),
+            "mph": round(v * 3600 / 1609.344, 3), "knots": round(v * 3600 / 1852, 3)}
+
+
 def check_points(points: Any, kind: str) -> list[Point]:
     if kind not in SHAPES:
         raise LandmarkError("Unknown kind of measurement")
@@ -128,7 +137,10 @@ def shape_points(s: Session, x: MapShape) -> list[Point]:
 
 def shape_dict(s: Session, x: MapShape) -> dict[str, Any]:
     points = shape_points(s, x)
-    return {**x.model_dump(exclude={"points_json"}), "points": points, "measure": measure(points, x.kind)}
+    m = measure(points, x.kind)
+    if x.duration_s and x.kind != "area":
+        m["speed"] = speed(m["total_m"], x.duration_s)
+    return {**x.model_dump(exclude={"points_json"}), "points": points, "measure": m}
 
 
 def list_projects(ctx: CaseContext) -> list[dict[str, Any]]:
@@ -381,11 +393,18 @@ def edit_shape(ctx: CaseContext, shape_id: int, values: dict[str, Any]) -> dict[
             raise LandmarkError("This measurement no longer exists")
         if "colour" in values and not COLOR.match(values["colour"]):
             raise LandmarkError("Colours must look like #2dd4bf")
-        changed = {}
+        changed: dict[str, list[Any]] = {}
         for k in ("label", "colour"):
             if k in values and getattr(x, k) != values[k].strip():
                 changed[k] = [getattr(x, k), values[k].strip()]
                 setattr(x, k, values[k].strip())
+        if "duration_s" in values and values["duration_s"] != x.duration_s:
+            if values["duration_s"] is not None:
+                if x.kind == "area":
+                    raise LandmarkError("An area has no speed")
+                speed(1, values["duration_s"])
+            changed["duration_s"] = [x.duration_s, values["duration_s"]]
+            x.duration_s = values["duration_s"]
         if changed:
             s.add(x)
             append("landmark.shape_edit", "map_shape", str(shape_id), {"map": x.project_id, "changed": changed})
