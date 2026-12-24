@@ -89,6 +89,7 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
   const zone = useDisplayZone();
   const open = useUi((s) => s.setOpenEvidence);
   const openViewer = useUi((s) => s.openViewer);
+  const openModel = useUi((s) => s.openModel);
   const [view, setViewState] = useState<View>(loadView);
   const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
@@ -208,16 +209,16 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
           <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3" data-testid="library-grid">
             {items.map((it) => (
               <div key={it.id} className="group relative overflow-hidden rounded-lg border border-line bg-panel transition-colors hover:border-accent/60">
-              {(it.kind === "image" || it.kind === "video") && (
+              {(it.kind === "image" || it.kind === "video" || it.kind === "model3d") && (
                 <button
                   className="absolute top-1.5 left-1/2 z-10 -translate-x-1/2 rounded bg-black/75 px-2 py-0.5 text-xs text-fg opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
-                  onClick={() => openViewer({ id: it.id })}
-                  title="Open in the viewer (zoom, filters, editing checks)"
+                  onClick={() => (it.kind === "model3d" ? openModel(it.id) : openViewer({ id: it.id }))}
+                  title={it.kind === "model3d" ? "Open in the 3D window" : "Open in the viewer (zoom, filters, editing checks)"}
                 >
                   <ScanEye className="mr-1 inline h-3 w-3" />View
                 </button>
               )}
-              <button onClick={() => open(it.id)} onDoubleClick={() => (it.kind === "image" || it.kind === "video") && openViewer({ id: it.id })} className="block w-full text-left">
+              <button onClick={() => open(it.id)} onDoubleClick={() => (it.kind === "model3d" ? openModel(it.id) : (it.kind === "image" || it.kind === "video") && openViewer({ id: it.id }))} className="block w-full text-left">
                 <div className="relative">
                   <Thumb id={it.id} kind={it.kind} hasThumb={it.has_thumb} className="aspect-[4/3] w-full" />
                   {it.duration != null && it.kind !== "image" && (

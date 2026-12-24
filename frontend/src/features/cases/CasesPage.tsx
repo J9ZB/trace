@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, AudioWaveform, Clock, Download, FileSearch, Images, Loader2, type LucideIcon, MapPin, Mountain, Network, Plus, ScanSearch, ShieldCheck, Upload, Wand2, X } from "lucide-react";
+import { Archive, AudioWaveform, Box, Clock, Download, FileSearch, Images, Loader2, type LucideIcon, MapPin, Mountain, Network, Plus, ScanSearch, ShieldCheck, Upload, Wand2, X } from "lucide-react";
 import {
   get,
   post,
@@ -141,11 +141,13 @@ function Questions() {
   const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
   const then = useRef<(id: number) => void>(() => undefined);
-  const { openViewer, setReverse, setOpenEvidence } = useUi();
+  const { openViewer, setReverse, setOpenEvidence, setMaker, setCompare } = useUi();
   const list: [string, string, LucideIcon, string, (id: number) => void][] = [
     ["Where else is it online?", "Reverse search with Google, Yandex, Bing and TinEye", ScanSearch, PICTURES, (id) => setReverse({ id, frame: null })],
     ["Was it edited?", "Error levels, noise, copied areas, sharper detail", Wand2, PICTURES, (id) => openViewer({ id })],
     ["What is hiding in the file?", "Camera, time, position and every other tag", FileSearch, "", (id) => setOpenEvidence(id)],
+    ["What does it look like from behind?", "A 3D model of anything, made from one photo", Box, "image/*", (id) => setMaker({ id, frame: null })],
+    ["Are these two the same?", "Two pictures laid over each other, lined up and compared", Images, "image/*", (id) => setCompare({ a: { id, frame: null }, b: null })],
     ["What can I hear?", "Spectrogram, power hum, cuts and quiet sounds", AudioWaveform, "audio/*,video/*", (id) => navigate(`/audio?id=${id}`)],
   ];
   const places: [string, string, LucideIcon, string][] = [

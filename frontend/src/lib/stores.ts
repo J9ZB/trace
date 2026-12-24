@@ -92,6 +92,15 @@ interface UiState {
   /** picture (or video frame) in the reverse image search dialog (Phase 9) */
   reverse: { id: number; frame: number | null } | null;
   setReverse: (t: { id: number; frame: number | null } | null) => void;
+  /** 3D model in its own window (SPEC §20) */
+  model: number | null;
+  openModel: (id: number | null) => void;
+  /** two pictures (or video frames) next to each other; b is still to be chosen when null */
+  compare: { a: Shot; b: Shot | null } | null;
+  setCompare: (pair: { a: Shot; b: Shot | null } | null) => void;
+  /** picture (or video frame) in the 3D maker */
+  maker: { id: number; frame: number | null } | null;
+  setMaker: (t: { id: number; frame: number | null } | null) => void;
 }
 
 export interface ViewerTarget {
@@ -128,8 +137,20 @@ export const useUi = create<UiState>((set) => ({
   setOpenPost: (openPost) => set({ openPost }),
   viewer: null,
   // the evidence / post drawers are modal, so they close when the viewer opens
-  openViewer: (t) => set({ viewer: { ...t, nonce: viewerNonce++ }, openEvidence: null, openPost: null }),
+  openViewer: (t) => set({ viewer: { ...t, nonce: viewerNonce++ }, model: null, compare: null, openEvidence: null, openPost: null }),
   closeViewer: () => set({ viewer: null }),
   reverse: null,
-  setReverse: (reverse) => set(reverse ? { reverse, openEvidence: null, openPost: null } : { reverse })
+  setReverse: (reverse) => set(reverse ? { reverse, openEvidence: null, openPost: null } : { reverse }),
+  model: null,
+  openModel: (model) => set(model === null ? { model } : { model, viewer: null, compare: null, maker: null, openEvidence: null, openPost: null }),
+  compare: null,
+  setCompare: (compare) => set(compare ? { compare, viewer: null, model: null, maker: null, reverse: null, openEvidence: null, openPost: null } : { compare }),
+  maker: null,
+  setMaker: (maker) => set(maker ? { maker, openEvidence: null, openPost: null } : { maker }),
 }));
+
+/** A picture, or one frame of a video. */
+export interface Shot {
+  id: number;
+  frame: number | null;
+}

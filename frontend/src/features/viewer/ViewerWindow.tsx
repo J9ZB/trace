@@ -28,7 +28,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { LandmarkButton, ReverseButton } from "@/features/evidence/placeButtons";
+import { LandmarkButton, CompareButton, Make3dButton, ReverseButton } from "@/features/evidence/placeButtons";
 import { SendToBoard } from "@/features/board/send";
 import { get, post } from "@/lib/api";
 import { toast, useUi, type ViewerTarget } from "@/lib/stores";
@@ -40,10 +40,11 @@ import { ViewerCanvas, type CanvasState, type HoverInfo, type OverlayBox, type T
 import type { DetectionBox, OcrResultRecord, DerivedRecord, EditorStep, Interp, OpSchema, OpsResponse, StepReport, StepValues, VerifyResult, ViewerInfo } from "./types";
 import { frameAt, frameTimeLabel, seekTime, stripFrames } from "./viewport";
 import { caseUrl } from "@/lib/caseSwitch";
+import { useWindowGeometry } from "@/lib/useWindowGeometry";
 
-const TOOL_OPS = new Set(["crop", "horizon_band", "perspective"]);
+const TOOL_OPS = new Set(["crop", "horizon_band", "perspective", "reflection"]);
 /** steps that move pixels: detection / OCR boxes no longer line up after them */
-const GEOMETRY_OPS = new Set(["crop", "perspective", "rotate", "flip"]);
+const GEOMETRY_OPS = new Set(["crop", "perspective", "rotate", "flip", "reflection"]);
 type OverlayMode = "none" | "objects" | "ocr";
 let uidSeq = 1;
 
@@ -61,6 +62,7 @@ function defaults(op: OpSchema): StepValues {
 
 function toolFor(step: StepValues): Tool | null {
   if (step.op === "crop") return { kind: "crop", x: Number(step.x), y: Number(step.y), w: Number(step.w), h: Number(step.h) };
+  if (step.op === "reflection") return { kind: "crop", x: Number(step.x), y: Number(step.y), w: Number(step.w), h: Number(step.h), round: true };
   if (step.op === "horizon_band") return { kind: "band", top: Number(step.top), bottom: Number(step.bottom) };
   if (step.op === "perspective") return { kind: "points", points: step.points as [number, number][] };
   return null;
@@ -82,19 +84,6 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
-interface Geo {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-function initialGeo(): Geo {
-  const w = Math.min(1500, Math.round(window.innerWidth * 0.9));
-  const h = Math.min(980, Math.round(window.innerHeight * 0.88));
-  return { x: Math.round((window.innerWidth - w) / 2), y: Math.round((window.innerHeight - h) / 2), w, h };
-}
-
 function ViewerFrame({ target }: { target: ViewerTarget }) {
   const close = useUi((s) => s.closeViewer);
   const setOpenEvidence = useUi((s) => s.setOpenEvidence);
@@ -103,26 +92,7 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
   const info = useQuery({ queryKey: ["viewer-info", id], queryFn: () => get<ViewerInfo>(`/api/viewer/${id}/info`) });
   const ops = useQuery({ queryKey: ["viewer-ops"], queryFn: () => get<OpsResponse>("/api/viewer/ops"), staleTime: Infinity });
 
-  // ---- window geometry (drag the title bar, resize from the corner)
-  const [geo, setGeo] = useState<Geo>(initialGeo);
-  const [maxed, setMaxed] = useState(false);
-  const dragGeo = useRef<{ kind: "move" | "resize"; sx: number; sy: number; g: Geo } | null>(null);
-  const onGeoDown = (kind: "move" | "resize") => (e: React.PointerEvent) => {
-    if (maxed || e.button !== 0) return;
-    if (kind === "move" && (e.target as HTMLElement).closest("button,select,input,a")) return;
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
-    dragGeo.current = { kind, sx: e.clientX, sy: e.clientY, g: geo };
-  };
-  const onGeoMove = (e: React.PointerEvent) => {
-    const d = dragGeo.current;
-    if (!d) return;
-    const dx = e.clientX - d.sx;
-    const dy = e.clientY - d.sy;
-    if (d.kind === "move") {
-      setGeo({ ...d.g, x: Math.min(window.innerWidth - 120, Math.max(-d.g.w + 160, d.g.x + dx)), y: Math.min(window.innerHeight - 40, Math.max(0, d.g.y + dy)) });
-    } else setGeo({ ...d.g, w: Math.max(640, d.g.w + dx), h: Math.max(420, d.g.h + dy) });
-  };
-  const onGeoUp = () => (dragGeo.current = null);
+  const { maxed, toggleMax, frame: windowFrame, titleBar, corner } = useWindowGeometry();
 
   // ---- recipe editor
   const [steps, setSteps] = useState<EditorStep[]>(() => (target.recipe ?? []).map((v) => ({ uid: uidSeq++, enabled: true, values: { ...v } })));
@@ -151,6 +121,11 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
   const addStep = (op: OpSchema) => {
     if (steps.length >= (ops.data?.max_steps ?? 24)) return toast.error("Too many steps", `At most ${ops.data?.max_steps} steps in one recipe.`);
     const s: EditorStep = { uid: uidSeq++, enabled: true, values: defaults(op) };
+    if (op.op === "reflection" && state?.width && state.height) {
+      const side = Math.min(state.width, state.height) / 2; // a ball is round, so start with a circle in the middle
+      const [w, h] = [side / state.width, side / state.height];
+      s.values = applyTool(s.values, { kind: "crop", x: (1 - w) / 2, y: (1 - h) / 2, w, h });
+    }
     setSteps((ss) => [...ss, s]);
     setExpanded(s.uid);
     setEditing(TOOL_OPS.has(op.op) ? s.uid : null);
@@ -234,7 +209,7 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      if (el.closest("input,select,textarea")) return;
+      if (e.defaultPrevented || el.closest("input,select,textarea")) return; // a dialog on top closes first
       if (e.key === "Escape") {
         if (editing !== null) setEditing(null);
         else close();
@@ -316,19 +291,16 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
     return r ? r.boxes.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h })) : [];
   }, [overlay, detections, ocrResults, frameKey, geometryChanged]);
 
-  const style = maxed ? { left: 0, top: 0, width: "100vw", height: "100vh" } : { left: geo.x, top: geo.y, width: geo.w, height: geo.h };
   return (
     <div
       role="dialog"
       aria-label="Viewer"
       data-testid="viewer"
       className="fixed z-[60] flex flex-col overflow-hidden rounded-lg border border-line-strong bg-panel shadow-2xl shadow-black/60"
-      style={style}
-      onPointerMove={onGeoMove}
-      onPointerUp={onGeoUp}
+      {...windowFrame}
     >
       {/* title bar */}
-      <div className="flex h-11 shrink-0 cursor-move items-center gap-2 border-b border-line bg-panel-2 px-3" onPointerDown={onGeoDown("move")} onDoubleClick={() => setMaxed((m) => !m)}>
+      <div className="flex h-11 shrink-0 cursor-move items-center gap-2 border-b border-line bg-panel-2 px-3" {...titleBar}>
         <FileSearch className="h-4 w-4 text-accent" />
         <div className="min-w-0 flex-1 truncate text-[13px] font-semibold" title={ev?.original_name}>
           {ev ? ev.original_name : "Viewer"}
@@ -358,6 +330,8 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
         <SendToBoard type="media" refId={id} disabled={!ev || playing} data={isVideo ? { frame, frame_ms: Math.round((vid?.times ? vid.times[frame] ?? 0 : frame / Math.max(vid?.fps ?? 1, 1e-9)) * 1000) } : {}} />
         <LandmarkButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <ReverseButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
+        <CompareButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
+        <Make3dButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <button className="btn btn-sm" disabled={!ev} onClick={() => reveal({ evidence_id: id })} title="Show the stored original in Windows Explorer">
           <FolderOpen className="h-3.5 w-3.5" /> File location
         </button>
@@ -371,7 +345,7 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
         >
           <Info className="h-3.5 w-3.5" /> Details
         </button>
-        <button className="btn btn-sm btn-ghost" onClick={() => setMaxed((m) => !m)} aria-label={maxed ? "Restore window" : "Maximise window"}>
+        <button className="btn btn-sm btn-ghost" onClick={toggleMax} aria-label={maxed ? "Restore window" : "Maximise window"}>
           {maxed ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
         </button>
         <button className="btn btn-sm btn-ghost" onClick={close} aria-label="Close viewer">
@@ -568,13 +542,14 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
           </aside>
         </div>
       )}
-      {!maxed && <div className="absolute right-0 bottom-0 h-4 w-4 cursor-nwse-resize" onPointerDown={onGeoDown("resize")} aria-hidden />}
+      {!maxed && <div className="absolute right-0 bottom-0 h-4 w-4 cursor-nwse-resize" {...corner} aria-hidden />}
     </div>
   );
 }
 
 function editHint(op: unknown): string {
   if (op === "crop") return "drag a rectangle (or its corners).";
+  if (op === "reflection") return "put the circle exactly on the edge of the ball or the iris.";
   if (op === "horizon_band") return "drag the band's top and bottom lines.";
   return "drag the four corners onto the plane (top-left, top-right, bottom-right, bottom-left).";
 }
@@ -851,6 +826,8 @@ const REPORT_NAMES: Record<string, string> = {
   crop_px: "crop (x, y, w, h px)",
   band_rows: "band rows",
   output_size: "output size",
+  ball_px: "ball (x, y, w, h px)",
+  reflects_degrees: "degrees of the surroundings in it",
 };
 
 function ReportLine({ r }: { r: StepReport }) {

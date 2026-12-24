@@ -35,7 +35,7 @@ export function LogPage() {
     return p.toString();
   }, [action, targetType, q, since, until, page]);
 
-  const { data, isLoading, error, refetch, isFetching } = useQuery({
+  const { data, isLoading, error, refetch, isPlaceholderData } = useQuery({
     queryKey: ["log", query],
     queryFn: () => get<LogPageT>(`/api/log?${query}`),
     placeholderData: keepPreviousData,
@@ -141,7 +141,7 @@ export function LogPage() {
                   <th className="w-32 px-3 py-2 font-medium">Entry hash</th>
                 </tr>
               </thead>
-              <tbody className={isFetching ? "opacity-70" : ""}>
+              <tbody className={isPlaceholderData ? "opacity-70" : ""}>
                 {data.items.map((e) => (
                   <tr
                     key={e.id}

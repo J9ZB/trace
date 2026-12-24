@@ -30,7 +30,8 @@ from app.services.audio_dsp import (
 )
 
 STANDARD_RATES = (8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000)
-GULF_NOTE = "Mains frequency: Saudi Arabia 60 Hz; Bahrain, UAE, Qatar, Kuwait and Oman 50 Hz."
+WHERE_NOTE = ("60 Hz: most of the Americas, Saudi Arabia, South Korea, Taiwan, the Philippines and western Japan. "
+              "Nearly everywhere else 50 Hz.")
 
 
 def _part(check: CheckFn | None, a: float, b: float) -> CheckFn | None:
@@ -271,7 +272,7 @@ def enf(r: Reader, t0: float, t1: float, mains: int | None = None, check: CheckF
         "caveats": ["Indicator only. Hum in a recording shows the mains frequency near the recorder (or of an earlier "
                     "recording that was played back), not a place.",
                     "Battery devices far from wiring often record no hum. That says nothing about authenticity.",
-                    "A recorder's clock error shifts every value by the same small share.", GULF_NOTE],
+                    "A recorder's clock error shifts every value by the same small share.", WHERE_NOTE],
     }
     if ok.size:
         out.update(mean_hz=_round(ok.mean(), 5), min_hz=_round(ok.min(), 5), max_hz=_round(ok.max(), 5),

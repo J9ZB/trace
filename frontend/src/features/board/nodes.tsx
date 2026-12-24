@@ -11,7 +11,7 @@ import { useDisplayZone } from "@/lib/queries";
 import { toast, useUi } from "@/lib/stores";
 import { formatTime } from "@/lib/time";
 import { KindIcon } from "@/components/evidence";
-import type { ModelView } from "./ModelViewer";
+import type { ModelView } from "@/features/model/scene";
 import { cardTitle, GRID, num, safeUrl, sourceBadge, str, threadPath, type Card, type CardInfo, type Group, type Rect, type Thread } from "./model";
 import { patchCard, useBoard } from "./store";
 import { caseUrl } from "@/lib/caseSwitch";
@@ -223,7 +223,7 @@ function ModelCard({ card, info }: { card: Card; info?: CardInfo }) {
           </button>
         )}
       </div>
-      <Foot title={cardTitle(card, info)} sub="3D model, view only" icon={<Box className="h-4 w-4 shrink-0 text-accent" />} />
+      <Foot title={cardTitle(card, info)} sub={info?.source === "made_3d" ? "3D model, unseen sides guessed" : "3D model"} icon={<Box className="h-4 w-4 shrink-0 text-accent" />} />
     </div>
   );
 }

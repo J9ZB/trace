@@ -7,13 +7,14 @@ job's result (JSON-serialisable). Finished jobs are persisted to the owning case
 
 from __future__ import annotations
 
+import contextlib
 import json
 import threading
 import time
 import traceback
 import uuid
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -74,14 +75,20 @@ JobFn = Callable[[JobContext], Any]
 class JobManager:
     def __init__(self, max_workers: int = 4) -> None:
         self._pool = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="trace-job")
+        self._one = ThreadPoolExecutor(max_workers=1, thread_name_prefix="trace-one")
         self._jobs: dict[str, Job] = {}
         self._ctx: dict[str, JobContext] = {}
         self._case_root: dict[str, Path | None] = {}
+        self._waiting: dict[str, tuple[Future[None], Callable[[], None] | None]] = {}
         self._lock = threading.Lock()
 
     def submit(self, job_type: str, fn: JobFn, case_root: Path | None = None, message: str = "",
-               never_ran: Callable[[], None] | None = None) -> Job:
-        """``never_ran`` is called instead of ``fn`` when the job is cancelled while it still waits."""
+               never_ran: Callable[[], None] | None = None, one_at_a_time: bool = False) -> Job:
+        """``never_ran`` is called instead of ``fn`` when the job is cancelled while it still waits.
+
+        ``one_at_a_time``: for work that needs the whole graphics card. It waits in a line of its own, so everything
+        else goes on meanwhile.
+        """
         job = Job(id=uuid.uuid4().hex[:12], type=job_type, status="queued", message=message or "Queued")
         ctx = JobContext(self, job)
         with self._lock:
@@ -89,7 +96,10 @@ class JobManager:
             self._ctx[job.id] = ctx
             self._case_root[job.id] = case_root
         self.publish(job)
-        self._pool.submit(self._run, ctx, fn, never_ran)
+        future = (self._one if one_at_a_time else self._pool).submit(self._run, ctx, fn, never_ran)
+        with self._lock:
+            self._waiting[job.id] = (future, never_ran)
+        future.add_done_callback(lambda _f: self._waiting.pop(job.id, None))
         return job
 
     def _run(self, ctx: JobContext, fn: JobFn, never_ran: Callable[[], None] | None) -> None:
@@ -141,8 +151,26 @@ class JobManager:
         if not ctx or ctx.job.status not in ("queued", "running"):
             return False
         ctx.cancel_event.set()
+        future, never_ran = self._waiting.get(job_id, (None, None))
+        if future and future.cancel():  # it still waits, so nothing has to be stopped first
+            ctx.job.status = "cancelled"
+            ctx.job.message = "Cancelled"
+            if never_ran:
+                never_ran()
+            self._finish(ctx.job)
+            return True
         ctx.update(message="Cancelling…", force=True)
         return True
+
+    def stop_all(self, timeout: float = 10.0) -> None:
+        """Trace is closing: a job that goes on would keep the program, and the graphics card, busy unseen."""
+        live = [j for j in self.list() if j.status in ("queued", "running")]
+        for j in live:
+            self.cancel(j.id)
+        end = time.monotonic() + timeout
+        for j in live:
+            with contextlib.suppress(TimeoutError):
+                self.wait(j.id, max(0.0, end - time.monotonic()))
 
     def get(self, job_id: str) -> Job | None:
         return self._jobs.get(job_id)

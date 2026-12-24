@@ -3,10 +3,10 @@ import * as Dialog from "@radix-ui/react-dialog";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, AudioWaveform, Copy, Download, ExternalLink, Loader2, MapPin, ScanEye, X } from "lucide-react";
-import { LandmarkButton, ReverseButton } from "./placeButtons";
+import { AlertTriangle, AudioWaveform, Box, Copy, Download, ExternalLink, Loader2, MapPin, ScanEye, X } from "lucide-react";
+import { LandmarkButton, CompareButton, Make3dButton, ReverseButton } from "./placeButtons";
 import { SendToBoard } from "@/features/board/send";
-import { get, patch, type EvidenceDetail } from "@/lib/api";
+import { get, patch, type EvidenceDetail, type ScreenMatch } from "@/lib/api";
 import { useUi, toast } from "@/lib/stores";
 import { useDisplayZone } from "@/lib/queries";
 import { formatTime } from "@/lib/time";
@@ -37,6 +37,7 @@ function DrawerBody({ id }: { id: number }) {
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ["evidence-detail", id], queryFn: () => get<EvidenceDetail>(`/api/evidence/${id}/detail`) });
   const [filter, setFilter] = useState("");
   const openViewer = useUi((s) => s.openViewer);
+  const openModel = useUi((s) => s.openModel);
   const navigate = useNavigate();
 
   if (isLoading) return <Loading />;
@@ -61,6 +62,7 @@ function DrawerBody({ id }: { id: number }) {
             <ScanEye className="h-3.5 w-3.5" /> Open in viewer
           </button>
         )}
+        {ev.kind === "model3d" && <button className="btn btn-sm btn-primary" onClick={() => openModel(ev.id)}><Box className="h-3.5 w-3.5" /> Open in 3D</button>}
         {(ev.kind === "audio" || (ev.kind === "video" && !!md?.audio_channels)) && (
           <Dialog.Close asChild>
             <button className={`btn btn-sm ${ev.kind === "audio" ? "btn-primary" : ""}`} onClick={() => navigate(`/audio?id=${ev.id}`)} title="Spectrogram, mains hum, edit points, filters">
@@ -70,6 +72,7 @@ function DrawerBody({ id }: { id: number }) {
         )}
         <SendToBoard type={ev.kind === "model3d" ? "model" : "media"} refId={ev.id} />
         {(ev.kind === "image" || ev.kind === "video") && <><LandmarkButton id={ev.id} frame={null} /><ReverseButton id={ev.id} frame={ev.kind === "video" ? 0 : null} /></>}
+        {ev.kind === "image" && <><CompareButton id={ev.id} frame={null} /><Make3dButton id={ev.id} frame={null} /></>}
         <a className="btn btn-sm" href={`/api/evidence/${ev.id}/file`} target="_blank" rel="noreferrer" title="Open the stored original in a new tab">
           <ExternalLink className="h-3.5 w-3.5" /> Open
         </a>
@@ -118,6 +121,7 @@ function DrawerBody({ id }: { id: number }) {
                 ["Camera", [md?.make, md?.model].filter(Boolean).join(" ") || "—"],
                 ["Software", md?.software ?? "—"],
                 ["Dimensions", md?.width ? `${md.width} × ${md.height}${md.rotation ? ` · rotated ${md.rotation}°` : ""}` : "—"],
+                ...(data.screen ? ([["Screenshot from", <Screen key="screen" s={data.screen} />]] as [string, React.ReactNode][]) : []),
                 ...(ev.kind === "video" || ev.kind === "audio"
                   ? ([
                       ["Duration", md?.duration != null ? formatDuration(md.duration, true) : "—"],
@@ -402,6 +406,18 @@ function DerivedFiles({ id }: { id: number }) {
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Phones and tablets whose screen has exactly this many pixels. */
+function Screen({ s }: { s: ScreenMatch }) {
+  return (
+    <div className="space-y-1.5" data-testid="screen-match">
+      {s.groups.map((g) => (
+        <div key={g.maker + g.zoomed}><strong className="font-semibold">{g.maker}</strong> {g.names.join(", ")}{g.zoomed && <span className="text-muted"> (with the zoomed display)</span>}{g.unsure.length > 0 && <span className="text-muted">, maybe {g.unsure.join(", ")}</span>}</div>
+      ))}
+      <div className="text-xs leading-relaxed text-muted"><span className={s.confidence === "low" ? "text-warn" : ""}>Indicator, {s.confidence} confidence.</span> {s.why.join(" ")} {s.method}</div>
     </div>
   );
 }

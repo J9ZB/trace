@@ -209,7 +209,17 @@ export interface MetadataRecord {
   analysis_version: number;
 }
 
+export interface ScreenMatch {
+  confidence: "low" | "medium" | "high";
+  why: string[];
+  method: string;
+  says_so: boolean;
+  groups: { maker: string; zoomed: boolean; names: string[]; unsure: string[] }[];
+}
+
 export interface EvidenceDetail {
+  /** which phone or tablet has a screen of this size; only for pictures that may be screenshots */
+  screen: ScreenMatch | null;
   evidence: Evidence & { source_mtime: string | null };
   metadata:
     | (MetadataRecord & {

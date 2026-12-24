@@ -39,7 +39,7 @@ export async function fetchCurrentCase({ client }: { client: QueryClient }): Pro
 
 /** Call after opening, creating or closing a case: nothing from the previous one may stay on screen. */
 export async function caseChanged(qc: QueryClient): Promise<void> {
-  useUi.setState({ viewer: null, openEvidence: null, openPost: null, reverse: null });
+  useUi.setState({ viewer: null, openEvidence: null, openPost: null, reverse: null, model: null, maker: null, compare: null });
   const before = project.tag;
   await qc.cancelQueries();
   await qc.fetchQuery({ queryKey: ["case", "current"], queryFn: fetchCurrentCase, staleTime: 0 });

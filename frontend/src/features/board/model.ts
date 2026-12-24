@@ -334,7 +334,7 @@ export function sourceBadge(c: Card, info?: CardInfo): string {
     return `frame from video – ${ms === null ? `#${frame + 1}` : frameTime(ms)}`;
   }
   if (c.data.derived_id) return "saved version";
-  return ({ file: "from device", fb_export: "Facebook export", ig_export: "Instagram export", tiktok_export: "TikTok export", url_capture: "from web capture", ytdlp: "downloaded media" } as Record<string, string>)[info?.source ?? "file"] ?? (info?.source ?? "").replace(/_/g, " ");
+  return ({ file: "from device", fb_export: "Facebook export", ig_export: "Instagram export", tiktok_export: "TikTok export", url_capture: "from web capture", ytdlp: "downloaded media", made_3d: "3D model from a picture" } as Record<string, string>)[info?.source ?? "file"] ?? (info?.source ?? "").replace(/_/g, " ");
 }
 
 export function cardTitle(c: Card, info?: CardInfo): string {

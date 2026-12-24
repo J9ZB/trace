@@ -17,6 +17,7 @@ const JOB_LABEL: Record<string, string> = {
   "terrain.horizon": "Horizon",
   "terrain.compare": "Skyline comparison",
   "browser.record": "Recording a page",
+  "model3d.make": "3D model",
 };
 
 export function jobLabel(type: string): string {

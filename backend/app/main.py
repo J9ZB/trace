@@ -25,10 +25,12 @@ from app.api import (
     browser,
     cases,
     collect,
+    compare,
     evidence,
     jobs,
     landmark,
     log,
+    models3d,
     objects,
     posts,
     session,
@@ -40,6 +42,7 @@ from app.api import (
 )
 from app.core import case as case_mod
 from app.core.config import APP_NAME, APP_VERSION
+from app.core.jobs import manager
 from app.core.ws import hub
 
 log_start = logging.getLogger("trace")
@@ -56,6 +59,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         except Exception:  # the app must start; Home shows the reason and offers to try again
             log_start.exception("The workspace could not be opened")
     yield
+    await asyncio.to_thread(manager.stop_all)
     case_mod.close_case()
 
 
@@ -64,7 +68,7 @@ app = FastAPI(title=APP_NAME, version=APP_VERSION, lifespan=lifespan)
 for r in (system.router, cases.router, evidence.router, analysis.router, log.router, jobs.router, accounts.router,
           posts.router, collect.router, session.router, timeline.router, viewer.router, texts.router, objects.router,
           board.router, audio.router, terrain.router, landmark.router,
-          browser.router):
+          browser.router, models3d.router, compare.router):
     app.include_router(r)
 
 

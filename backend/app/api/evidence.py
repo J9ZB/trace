@@ -27,7 +27,7 @@ from app.models import (
     Post,
     PostMedia,
 )
-from app.services import analysis
+from app.services import analysis, screens
 from app.services.importer import ImportItem, collect_paths, import_items, remove_tree
 from app.services.metadata import ANALYSIS_VERSION
 
@@ -168,7 +168,15 @@ def evidence_detail(evidence_id: int, ctx: CaseContext = Depends(require_case)) 
         meta["ffprobe"] = json.loads(m.ffprobe_json) if m.ffprobe_json else None
         meta["jpeg_qtables"] = json.loads(m.jpeg_qtables_json) if m.jpeg_qtables_json else None
         meta["errors"] = json.loads(m.errors_json or "[]")
-    return {"evidence": ev.model_dump(), "metadata": meta, "hashes": hashes, "duplicate_groups": groups,
+    screen = None
+    if meta and ev.kind == "image":
+        said = [v for k, v in (meta["exiftool"] or {}).items()
+                if k.split(":")[-1] in ("UserComment", "Comment", "Description")]
+        screen = screens.match(meta["width"], meta["height"], {
+            "make": meta["make"], "model": meta["model"], "comment": " ".join(map(str, said)),
+            "name": ev.original_name})
+    return {"evidence": ev.model_dump(), "metadata": meta, "screen": screen, "hashes": hashes,
+            "duplicate_groups": groups,
             "audit": trail, "has_thumb": analysis.thumb_path(ctx, ev).exists(), **_links(ctx, ev)}
 
 

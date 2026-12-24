@@ -1,10 +1,11 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Download, Eye, EyeOff, FlaskConical, Trash2, Upload } from "lucide-react";
+import { Download, Eye, EyeOff, FlaskConical, Globe, Trash2, Upload } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, post } from "@/lib/api";
 import { toast } from "@/lib/stores";
 import { errorMessage } from "@/lib/format";
 import { LineChart } from "./LineChart";
+import { MainsMap } from "./MainsMap";
 import { signed, fmtHz, fmtTime } from "./scale";
 import type { Exported, Result } from "./types";
 
@@ -17,6 +18,16 @@ const CONF: Record<string, string> = {
   low: "bg-raised text-fg",
   none: "bg-raised text-muted",
 };
+
+function MapButton({ hz }: { hz: 50 | 60 }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button className="btn btn-sm my-2" onClick={() => setOpen(true)}><Globe className="h-3.5 w-3.5" /> Where is it {hz} Hz?</button>
+      {open && <MainsMap hz={hz} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
 
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
   return (
@@ -93,6 +104,7 @@ function Body({ r, onSeek }: { r: Result; onSeek: (t: number) => void }) {
             )}
           </p>
           {q.found && <LineChart label="Mains frequency over time" x={q.trace.t} series={[{ name: "Recording", color: A, y: q.trace.f }]} fmtX={(t) => fmtTime(t, 1)} fmtY={(v) => v.toFixed(3)} minSpan={0.01} onPick={onSeek} />}
+          {q.found && (q.mains === 50 || q.mains === 60) && <MapButton hz={q.mains} />}
           <Table head={["Harmonic", "Valid", "Median SNR"]} rows={q.harmonics.map((h: Record<string, number>) => [`${h.freq} Hz`, `${Math.round(h.share * 100)} %`, `${h.snr_db} dB`])} />
         </>
       );

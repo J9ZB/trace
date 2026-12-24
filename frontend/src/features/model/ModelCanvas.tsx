@@ -1,0 +1,61 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Canvas } from "@react-three/fiber";
+import { OrbitControls } from "@react-three/drei/core/OrbitControls";
+import * as THREE from "three";
+import type { OrbitControls as OrbitImpl } from "three-stdlib";
+import { errorMessage } from "@/lib/format";
+import { dispose, Grab, type GrabFn, Lights, loadModel, type ModelStats, type ModelView, Scene, Swing } from "./scene";
+
+export type Motion = "still" | "swing" | "spin";
+
+/** Straight at the front, a little from above: a model made from a photo opens as the photo saw it. */
+const FRONT = new THREE.Vector3(0.7, 0.65, 3.75);
+
+/** The drawing part of the 3D window. Loaded only when a model is opened: the 3D library is large. */
+export default function ModelCanvas({ url, name, view, motion, resets, onLoad, onPicture }: { url: string; name: string; view: ModelView; motion: Motion; /** goes up by one to put the camera back */ resets: number; onLoad: (s: ModelStats) => void; /** gets one picture of the model, for the library */ onPicture?: (png: string) => void }) {
+  const [root, setRoot] = useState<THREE.Object3D | null>(null);
+  const [error, setError] = useState("");
+  const controls = useRef<OrbitImpl>(null);
+  const cb = useRef({ onLoad, onPicture });
+  useEffect(() => void (cb.current = { onLoad, onPicture }));
+  const ready = useCallback((grab: GrabFn) => cb.current.onPicture?.(grab().png), []);
+
+  useEffect(() => {
+    let live = true;
+    let made: THREE.Object3D | null = null;
+    loadModel(url, name).then(
+      ({ root: o, stats }) => {
+        if (!live) return dispose(o);
+        made = o;
+        setRoot(o);
+        cb.current.onLoad(stats);
+      },
+      (e) => live && setError(errorMessage(e)),
+    );
+    return () => {
+      live = false;
+      if (made) dispose(made);
+    };
+  }, [url, name]);
+
+  useEffect(() => {
+    const c = controls.current;
+    if (!resets || !c) return;
+    c.target.set(0, 0, 0);
+    c.object.position.copy(FRONT);
+    c.update();
+  }, [resets]);
+
+  if (error) return <p className="p-6 text-sm text-danger" role="alert">This model could not be shown: {error}</p>;
+  if (!root) return <p className="p-6 text-sm text-muted">Loading the model</p>;
+  return (
+    <Canvas flat resize={{ offsetSize: true }} frameloop={motion === "still" ? "demand" : "always"} dpr={[1, 2]} camera={{ position: FRONT.toArray(), fov: 40, near: 0.01, far: 100 }} data-testid="model-canvas">
+      <color attach="background" args={["#0b0909"]} />
+      <Lights />
+      <Scene root={root} view={view} />
+      <Swing root={root} on={motion === "swing"} />
+      <OrbitControls ref={controls} makeDefault autoRotate={motion === "spin"} autoRotateSpeed={2.5} enableDamping={false} />
+      <Grab onReady={ready} />
+    </Canvas>
+  );
+}

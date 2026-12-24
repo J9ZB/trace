@@ -17,6 +17,7 @@ import wave
 from functools import lru_cache
 from pathlib import Path
 
+import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -57,8 +58,8 @@ def _pdf_bytes(text: str) -> bytes:
     objs = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
-        b"/Resources << /Font << /F1 5 0 R >> >> >>",
+        (b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
+         b"/Resources << /Font << /F1 5 0 R >> >> >>"),
         b"<< /Length " + str(len(content)).encode() + b" >>\nstream\n" + content + b"\nendstream",
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
     ]
@@ -796,9 +797,9 @@ PHOTO_DOWNLOADS = {
     "cat.jpg": ("https://upload.wikimedia.org/wikipedia/commons/3/3a/Cat03.jpg",
                 "ec8ff0a6954a5f54e4ad246f0a788d076f675e457bca16a04248718cca3fe631",
                 "Cat03.jpg, Wikimedia Commons, GFDL 1.2"),
-    "car.jpg": ("https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/"
-                "2019_Toyota_Corolla_Icon_Tech_VVT-i_Hybrid_1.8.jpg/"
-                "1280px-2019_Toyota_Corolla_Icon_Tech_VVT-i_Hybrid_1.8.jpg",
+    "car.jpg": (("https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/"
+                 "2019_Toyota_Corolla_Icon_Tech_VVT-i_Hybrid_1.8.jpg/"
+                 "1280px-2019_Toyota_Corolla_Icon_Tech_VVT-i_Hybrid_1.8.jpg"),
                 "33d399334c615d8b9fa38524341e366ea21a99f354929cbd0c4ebb47d7e52ecf",
                 "2019 Toyota Corolla Icon Tech VVT-i Hybrid 1.8.jpg (1280 px), Wikimedia Commons, CC BY-SA 4.0"),
 }
@@ -1188,6 +1189,103 @@ def make_phase8(out: Path) -> dict:
     return {**terrain_photo(angles, out / "skyline.jpg"), "angles": angles}
 
 
+def mug_picture(size: int = 640) -> Image.Image:
+    """A red mug with a pale stripe, drawn as a solid with light on it: something the 3D maker can work with."""
+    def solid(p: np.ndarray) -> np.ndarray:
+        x, y, z = p[..., 0], p[..., 1], p[..., 2]
+        ring = np.hypot(x, z)
+        d = np.stack([ring - 0.95, np.abs(y) - 1.15], -1)
+        body = np.minimum(d.max(-1), 0) + np.linalg.norm(np.maximum(d, 0), axis=-1) - 0.05
+        hole = np.maximum(ring - 0.82, -1.0 - y)
+        handle = np.hypot(np.hypot(x - 1.0, y) - 0.6, z) - 0.13
+        return np.minimum(np.maximum(body, -hole), np.maximum(handle, 0.9 - ring))
+
+    v, u = np.mgrid[0:size, 0:size] / size * 2 - 1
+    tilt = np.radians(28)
+    right, up = np.array([1.0, 0, 0]), np.array([0, np.cos(tilt), -np.sin(tilt)])
+    ahead = np.array([0, -np.sin(tilt), -np.cos(tilt)])
+    p = (u[..., None] * 2.1 + 0.25) * right - v[..., None] * 2.1 * up - ahead * 5
+    for _ in range(90):
+        p = p + solid(p)[..., None] * 0.9 * ahead
+    hit = np.abs(solid(p)) < 0.01
+    e = 1e-3
+    n = np.stack([solid(p + e * a) - solid(p - e * a) for a in np.eye(3)], -1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-9
+    light = np.array([-0.5, 0.65, 0.58])
+    shade = 0.32 + 0.68 * np.clip(n @ light, 0, 1)
+    shine = np.clip(n @ (light - ahead) / np.linalg.norm(light - ahead), 0, 1) ** 60
+    paint = np.where((np.abs(p[..., 1]) < 0.35)[..., None], [236, 224, 200], [190, 22, 30])
+    back = (178 - 34 * (v[..., None] + 1)) * np.array([1.0, 1.02, 1.06])
+    img = np.where(hit[..., None], paint * shade[..., None] + 90 * shine[..., None], back)
+    return Image.fromarray(np.clip(img, 0, 255).astype("uint8"))
+
+
+def room_seen_from_a_ball(d: np.ndarray) -> np.ndarray:
+    """A made-up room as seen from the ball. ``d``: directions, x to the photo's right, y down, z to the camera."""
+    out = np.full((*d.shape[:-1], 3), 40, np.float32)
+    ahead = np.maximum(d[..., 2:], 1e-6)
+    # the word FOX on a wall in front of the ball, written for somebody who stands at the ball
+    sign = np.full((200, 400, 3), 230, np.uint8)
+    cv2.putText(sign, "FOX", (40, 145), cv2.FONT_HERSHEY_DUPLEX, 4.4, (20, 20, 20), 12)
+    u, v = -d[..., 0] / ahead[..., 0] * 260 + 200, d[..., 1] / ahead[..., 0] * 260 + 100
+    seen = cv2.remap(sign, u.astype(np.float32), v.astype(np.float32), cv2.INTER_LINEAR, borderValue=(0, 0, 0))
+    on = (d[..., 2] > 0.1) & (u > 0) & (u < 399) & (v > 0) & (v < 199)
+    out[on] = seen[on]
+    lamp = np.array([-1.0, 0, 0])  # straight to the right of somebody who looks at the camera
+    out[(d @ lamp) > np.cos(np.radians(8))] = (250, 40, 40)
+    return out
+
+
+def mirror_ball(size: int, reach: float = 1.0) -> np.ndarray:
+    """The ball that shows it. ``reach`` under 1 is the front of a bigger ball, such as an eye."""
+    v, u = (np.mgrid[0:size, 0:size] + 0.5) / size * 2 - 1
+    r2 = (u * u + v * v) * reach**2
+    n = np.stack([u * reach, v * reach, np.sqrt(np.maximum(1 - r2, 0))], -1)
+    d = 2 * n[..., 2:] * n - np.array([0, 0, 1.0])
+    img = np.where((u * u + v * v <= 1)[..., None], room_seen_from_a_ball(d), 128)
+    return np.clip(img, 0, 255).astype(np.uint8)
+
+
+def poster_wall(w: int = 1200, h: int = 800) -> np.ndarray:
+    """A flat wall with plenty of different marks on it."""
+    rng = np.random.default_rng(4)
+    img = np.full((h, w, 3), 200, np.uint8)
+    for _ in range(260):
+        x, y, s = int(rng.integers(0, w)), int(rng.integers(0, h)), int(rng.integers(8, 60))
+        colour = tuple(int(v) for v in rng.integers(0, 255, 3))
+        if rng.random() < 0.5:
+            cv2.rectangle(img, (x, y), (x + s, y + int(s * rng.uniform(0.4, 2))), colour, -1)
+        else:
+            cv2.putText(img, "ABKRST"[int(rng.integers(0, 6))], (x, y), cv2.FONT_HERSHEY_SIMPLEX, s / 22, colour, 3)
+    return cv2.GaussianBlur(img, (3, 3), 0)
+
+
+def make_phase9v(out: Path) -> dict:
+    root = out / "phase9v"
+    root.mkdir(parents=True, exist_ok=True)
+    if not (root / "mug.jpg").exists():  # takes a few seconds to draw
+        mug_picture().save(root / "mug.jpg", quality=93)
+    wall = poster_wall()
+    cv2.imwrite(str(root / "wall-a.jpg"), wall[..., ::-1])
+    corners = np.array([[150, 90], [1010, 40], [1100, 760], [90, 650]], np.float32)
+    size = (900, 700)
+    away = cv2.getPerspectiveTransform(corners, np.array([[0, 0], [size[0], 0], size, [0, size[1]]], np.float32))
+    later = wall.copy()
+    cv2.circle(later, (640, 420), 55, (250, 250, 250), -1)  # the one thing that is new in the second picture
+    cv2.imwrite(str(root / "wall-b.jpg"), cv2.warpPerspective(later, away, size)[..., ::-1])
+    room = np.full((900, 1200, 3), 128, np.uint8)
+    room[150:750, 300:900] = mirror_ball(600)
+    cv2.imwrite(str(root / "ball.jpg"), room[..., ::-1])
+    chat = Image.new("RGB", (1179, 2556), (18, 22, 28))
+    d = ImageDraw.Draw(chat)
+    for i, (left, width) in enumerate([(60, 640), (420, 700), (60, 820), (520, 600), (60, 420)]):
+        d.rounded_rectangle((left, 420 + i * 330, left + width, 650 + i * 330), 48,
+                            fill=(44, 52, 62) if left == 60 else (22, 92, 70))
+    chat.save(root / "chat.png")
+    return {"mug": "phase9v/mug.jpg", "wall": ["phase9v/wall-a.jpg", "phase9v/wall-b.jpg"], "ball": "phase9v/ball.jpg",
+            "screenshot": "phase9v/chat.png"}
+
+
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "fixtures"
     paths = make_basic(out / "basic")
@@ -1209,6 +1307,8 @@ def main() -> None:
     print(f"Wrote Audio Lab fixtures (tones, mains hum, upsampled, spliced, room, stereo) to {out / 'phase7'}")
     make_phase8(out / "phase8")
     print(f"Wrote the skyline photo to {out / 'phase8'}")
+    make_phase9v(out)
+    print(f"Wrote the mug picture for the 3D maker to {out / 'phase9v'}")
 
 
 if __name__ == "__main__":

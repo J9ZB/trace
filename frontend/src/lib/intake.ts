@@ -90,7 +90,11 @@ export async function openTaken(item: Taken, navigate: (to: string) => void) {
     const r = await fetch(`/api/evidence/${item.id}`);
     kind = r.ok ? ((await r.json()) as { kind: EvidenceKind }).kind : "other";
   }
-  if (kind === "image" || kind === "video") useUi.getState().openViewer({ id: item.id });
+  // a picture dropped while Trace asks for the second one to compare is that second one
+  const asked = useUi.getState().compare;
+  if (kind === "image" && asked && !asked.b && asked.a.id !== item.id) useUi.getState().setCompare({ a: asked.a, b: { id: item.id, frame: null } });
+  else if (kind === "image" || kind === "video") useUi.getState().openViewer({ id: item.id });
+  else if (kind === "model3d") useUi.getState().openModel(item.id);
   else if (kind === "audio") navigate(`/audio?id=${item.id}`);
   else useUi.getState().setOpenEvidence(item.id);
 }

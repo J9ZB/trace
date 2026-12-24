@@ -21,6 +21,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   tiktok_export: "TikTok export",
   url_capture: "URL capture",
   ytdlp: "yt-dlp download",
+  made_3d: "Made with the 3D maker",
   manual: "Manual entry",
 };
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, Satellite, ScanSearch } from "lucide-react";
+import { Box, Images, Loader2, Satellite, ScanSearch } from "lucide-react";
 import { get, type EvidenceDetail } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
 import { OWN_WINDOW } from "@/lib/ownWindow";
@@ -49,6 +49,24 @@ export function ReverseButton({ id, frame, disabled }: Props) {
   return (
     <button className="btn btn-sm" onClick={() => setReverse({ id, frame })} disabled={disabled} title="Search the web for this picture">
       <ScanSearch className="h-3.5 w-3.5" /> Reverse search
+    </button>
+  );
+}
+
+export function CompareButton({ id, frame, disabled }: Props) {
+  const setCompare = useUi((s) => s.setCompare);
+  return (
+    <button className="btn btn-sm" onClick={() => setCompare({ a: { id, frame }, b: null })} disabled={disabled} title="Lay another picture over this one">
+      <Images className="h-3.5 w-3.5" /> Compare
+    </button>
+  );
+}
+
+export function Make3dButton({ id, frame, disabled }: Props) {
+  const setMaker = useUi((s) => s.setMaker);
+  return (
+    <button className="btn btn-sm" onClick={() => setMaker({ id, frame })} disabled={disabled} title="Make a 3D model of something in this picture">
+      <Box className="h-3.5 w-3.5" /> Make 3D
     </button>
   );
 }

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -274,6 +275,40 @@ def op_perspective(img: Array, p: dict[str, Any]) -> Result:
     return Result(out, {"output_size": [ow, oh], "matrix": [[round(v, 8) for v in row] for row in m.tolist()]})
 
 
+EYE = 0.75  # the clear front of an eye is a ball of about 7.8 mm radius; the coloured part shows the middle 5.9 mm
+
+
+def op_reflection(img: Array, p: dict[str, Any]) -> Result:
+    """What a shiny ball or an eye reflects, as a camera standing at the ball would see it. The ball is taken as a
+    perfect mirror seen from far away. The picture is turned the right way round, so mirrored writing reads normally.
+    No detail is added."""
+    x0, y0, x1, y1 = _box(img, p)
+    bw, bh = x1 - x0, y1 - y0
+    if min(bw, bh) < 8:
+        raise RecipeError("Reflection: the ball is too small, zoom in and draw a larger box")
+    reach = EYE if p["shape"] == "eye" else 1.0
+    side = int(np.clip(max(bw, bh) * 2, 256, 1600))
+    t = math.tan(math.radians(p["fov"] / 2))
+    v, u = np.mgrid[0:side, 0:side].astype(np.float32)
+    a, b = ((u + 0.5) / side * 2 - 1) * t, ((v + 0.5) / side * 2 - 1) * t
+    # looking out of the picture at the camera: right in the new picture is left in the photo. y points down
+    d = np.stack([-a, b, np.ones_like(a)], -1)
+    d /= np.linalg.norm(d, axis=-1, keepdims=True)
+    yaw, pitch = math.radians(p["turn"]), math.radians(p["tilt"])
+    cy, sy, cp, sp = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch)
+    x, y, z = d[..., 0], d[..., 1] * cp - d[..., 2] * sp, d[..., 1] * sp + d[..., 2] * cp
+    x, z = x * cy - z * sy, x * sy + z * cy
+    # a mirror's surface points halfway between the ray that arrives and the ray that leaves
+    n = np.sqrt(np.maximum(x * x + y * y + (z + 1) ** 2, 1e-9))
+    nx, ny = x / n / reach, y / n / reach
+    inside = (nx * nx + ny * ny) <= 0.985
+    out = cv2.remap(img, (x0 + (nx + 1) / 2 * bw - 0.5).astype(np.float32),
+                    (y0 + (ny + 1) / 2 * bh - 0.5).astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    out[~inside] = 0
+    seen = round(2 * math.degrees(2 * math.asin(reach * math.sqrt(0.985))))
+    return Result(out, {"ball_px": [x0, y0, bw, bh], "output_size": [side, side], "reflects_degrees": min(seen, 360)})
+
+
 # ---------------------------------------------------------------- forensic views
 
 def op_ela(img: Array, p: dict[str, Any]) -> Result:
@@ -404,6 +439,15 @@ _reg(OpSpec("perspective", "Perspective correction", "geometry",
             "Drag the four corners (top-left, top-right, bottom-right, bottom-left) onto a flat surface "
             "to straighten it.", (
                 P("points", "Corners", "points", [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]]),)), op_perspective)
+_reg(OpSpec("reflection", "Flatten a reflection", "geometry",
+            "Shows what a shiny ball or an eye reflects as a normal picture. Drag the box so it fits the edge of the "
+            "ball, or of the coloured part of the eye.", (
+                P("x", "Left", "float", 0.35, 0.0, 1.0, 0.001), P("y", "Top", "float", 0.35, 0.0, 1.0, 0.001),
+                P("w", "Width", "float", 0.3, 0.001, 1.0, 0.001), P("h", "Height", "float", 0.3, 0.001, 1.0, 0.001),
+                P("shape", "Shape", "choice", "ball", choices=("ball", "eye")),
+                P("fov", "Width of view (°)", "float", 90.0, 20.0, 150.0, 1.0),
+                P("turn", "Look right (°)", "float", 0.0, -150.0, 150.0, 1.0),
+                P("tilt", "Look up (°)", "float", 0.0, -80.0, 80.0, 1.0))), op_reflection)
 _reg(OpSpec("rotate", "Rotate", "geometry", "Rotate by a quarter turn (lossless).", (
     P("angle", "Angle", "choice", "90", choices=("90", "180", "270")),)), op_rotate)
 _reg(OpSpec("flip", "Flip", "geometry", "Mirror the image.", (

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AudioWaveform, Eraser, Loader2, MousePointer2, PanelRight, Pencil, Redo2, Ruler, Slash, Square, StickyNote, Undo2, type LucideIcon } from "lucide-react";
+import { AudioWaveform, Eraser, Globe, Loader2, MousePointer2, PanelRight, Pencil, Redo2, Ruler, Slash, Square, StickyNote, Undo2, type LucideIcon } from "lucide-react";
 import { get, post, type Job } from "@/lib/api";
 import { toast } from "@/lib/stores";
 import { errorMessage, formatDuration } from "@/lib/format";
@@ -14,6 +14,7 @@ import { LevelMeter, Overview, TrackLane, WaveLane } from "./Wave";
 import { PlayerBar, usePlayer } from "./Player";
 import { EditForm, Group, Pick, Slider, Toggle } from "./Ribbon";
 import { ExportsPanel, InfoPanel, MarksPanel, SpectrumPanel } from "./SidePanel";
+import { MainsMap } from "./MainsMap";
 import { ResultCard } from "./Results";
 import { paint, paintDifference, paintOverlay } from "./render";
 import { clampRange, zoomFreq, zoomRange, type FreqScale, type View } from "./scale";
@@ -309,6 +310,7 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
   // --- analyses
   const results = useQuery({ queryKey: ["audio-results", id], queryFn: () => get<Result[]>(`/api/audio/${id}/results`) });
   const [mains, setMains] = useState(0);
+  const [world, setWorld] = useState(false);
   const [running, setRunning] = useState<Record<string, string>>({});
   const [shownId, setShown] = useState<number | null>(null);
   const [left, setLeft] = useState<Set<number>>(new Set()); // results taken out of the report
@@ -477,8 +479,10 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
                 </button>
               ))}
             </Group>
-            <Group label="Gulf: 50 Hz, but 60 Hz in Saudi Arabia">
+            <Group label="50 or 60 Hz depends on the country">
               <Pick label="Mains hum" value={mains} options={[{ v: 0, l: "Find it" }, { v: 50, l: "50 Hz" }, { v: 60, l: "60 Hz" }]} onChange={setMains} />
+              <button className="btn btn-sm" onClick={() => setWorld(true)}><Globe className="h-3.5 w-3.5" /> World map</button>
+              {world && <MainsMap hz={mains === 50 || mains === 60 ? mains : null} onClose={() => setWorld(false)} />}
             </Group>
           </>
         )}

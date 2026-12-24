@@ -10,6 +10,9 @@ import { DropAnywhere } from "@/components/DropAnywhere";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { EvidenceDrawer } from "@/features/evidence/EvidenceDrawer";
 import { PostDrawer } from "@/features/posts/PostDrawer";
+import { CompareWindow } from "@/features/compare/CompareWindow";
+import { MakeModel } from "@/features/model/MakeModel";
+import { ModelWindow } from "@/features/model/ModelWindow";
 import { ReverseSearch } from "@/features/browser/ReverseSearch";
 import { ViewerWindow } from "@/features/viewer/ViewerWindow";
 import { connectJobsSocket } from "@/lib/ws";
@@ -69,6 +72,9 @@ export function Layout() {
       <EvidenceDrawer />
       <ViewerWindow />
       <ReverseSearch />
+      <ModelWindow />
+      <CompareWindow />
+      <MakeModel />
       <DropAnywhere />
     </div>
   );

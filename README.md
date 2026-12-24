@@ -21,6 +21,13 @@ Check prerequisites only:
 .\scripts\check-prereqs.ps1
 ```
 
+Set up the 3D maker (optional, about 20 GB inside `models\3d`, needs an NVIDIA card with 8 GB of memory; the model
+licence does not cover the EU, the UK and South Korea):
+
+```powershell
+.\scripts\get-3d.ps1
+```
+
 ## Tests
 
 ```powershell

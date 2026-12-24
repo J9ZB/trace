@@ -5,7 +5,7 @@ import { caseUrl } from "@/lib/caseSwitch";
 
 /** Interactive overlays used while editing a step (values are fractions of the displayed image). */
 export type Tool =
-  | { kind: "crop"; x: number; y: number; w: number; h: number }
+  | { kind: "crop"; x: number; y: number; w: number; h: number; round?: boolean }
   | { kind: "band"; top: number; bottom: number }
   | { kind: "points"; points: [number, number][] };
 
@@ -465,7 +465,7 @@ export const ViewerCanvas = forwardRef<ViewerCanvasHandle, Props>(function Viewe
         const fx = clamp01(ix / d.w);
         const fy = clamp01(iy / d.h);
         if (drag.kind === "crop-new") {
-          onToolChange(rectTool(drag.ix, drag.iy, fx, fy));
+          onToolChange(rectTool(drag.ix, drag.iy, fx, fy, roundOf(L.tool, d.w / d.h)));
         } else if (drag.kind === "crop-move") {
           const s = drag.start;
           const nx = Math.min(1 - s.w, Math.max(0, s.x + fx - drag.ix));
@@ -474,7 +474,7 @@ export const ViewerCanvas = forwardRef<ViewerCanvasHandle, Props>(function Viewe
         } else if (drag.kind === "crop-corner") {
           const s = drag.start;
           const opp: [number, number] = [[s.x + s.w, s.y + s.h], [s.x, s.y + s.h], [s.x, s.y], [s.x + s.w, s.y]][drag.corner] as [number, number];
-          onToolChange(rectTool(opp[0], opp[1], fx, fy));
+          onToolChange(rectTool(opp[0], opp[1], fx, fy, roundOf(L.tool, d.w / d.h)));
         } else if (drag.kind === "band-line" && L.tool.kind === "band") {
           onToolChange({ ...L.tool, [drag.which]: fy });
         } else if (drag.kind === "band-new") {
@@ -535,7 +535,15 @@ function clamp01(v: number) {
   return Math.min(1, Math.max(0, v));
 }
 
-function rectTool(ax: number, ay: number, bx: number, by: number): Tool {
+const roundOf = (t: Tool, ratio: number) => (t.kind === "crop" && t.round ? ratio : 0);
+
+/** `ratio`: width by height of the picture when the box must hold a true circle. */
+function rectTool(ax: number, ay: number, bx: number, by: number, ratio = 0): Tool {
+  if (ratio) {
+    const w = Math.min(Math.abs(bx - ax), Math.abs(by - ay) / ratio);
+    bx = ax + Math.sign(bx - ax) * w;
+    by = ay + Math.sign(by - ay) * w * ratio;
+  }
   const x = Math.min(ax, bx);
   const y = Math.min(ay, by);
   return { kind: "crop", x, y, w: Math.max(0.002, Math.abs(bx - ax)), h: Math.max(0.002, Math.abs(by - ay)) };
@@ -559,11 +567,15 @@ function drawTool(ctx: CanvasRenderingContext2D, t: Tool, v: View, iw: number, i
     const [x0, y0] = S(t.x, t.y);
     const [x1, y1] = S(t.x + t.w, t.y + t.h);
     ctx.fillStyle = "rgba(0,0,0,0.55)";
-    ctx.beginPath();
-    ctx.rect(0, 0, W, H);
-    ctx.rect(x0, y0, x1 - x0, y1 - y0);
-    ctx.fill("evenodd");
-    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    const circle = new Path2D();
+    circle.ellipse((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, 0, 0, Math.PI * 2);
+    const shade = new Path2D();
+    shade.rect(0, 0, W, H);
+    if (t.round) shade.addPath(circle);
+    else shade.rect(x0, y0, x1 - x0, y1 - y0);
+    ctx.fill(shade, "evenodd");
+    if (t.round) ctx.stroke(circle);
+    else ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
     ctx.fillStyle = ACCENT;
     for (const [cx, cy] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) ctx.fillRect(cx - 4, cy - 4, 8, 8);
     tag(ctx, `${Math.round(t.w * iw)} × ${Math.round(t.h * ih)} px`, x0, y0 - 22);
