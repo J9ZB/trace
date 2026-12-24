@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { get, type CaseInfo } from "./api";
+import { fetchCurrentCase } from "./caseSwitch";
 import { useUi } from "./stores";
 import { resolveZone } from "./time";
 
 export function useCurrentCase() {
-  return useQuery({ queryKey: ["case", "current"], queryFn: () => get<CaseInfo | null>("/api/cases/current") });
+  return useQuery({ queryKey: ["case", "current"], queryFn: fetchCurrentCase });
 }
 
 /** The IANA zone to display times in, following the global UTC / case / PC toggle. */

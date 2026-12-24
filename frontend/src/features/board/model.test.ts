@@ -44,7 +44,7 @@ describe("board model", () => {
   it("pastes with new ids and keeps inner threads and groups", () => {
     const s = board();
     const r = pastePart(s, copyPart(s, ["a", "b", "c"]), 40, 40);
-    expect(counts(r.snap)).toBe("6 cards – 2 groups – 2 threads");
+    expect(counts(r.snap)).toBe("6 cards, 2 groups, 2 threads");
     expect(r.ids.some((i) => i in s.cards)).toBe(false);
     expect(copyPart(s, ["a"])).toEqual({ cards: { a: s.cards.a }, groups: {}, edges: {} });
   });

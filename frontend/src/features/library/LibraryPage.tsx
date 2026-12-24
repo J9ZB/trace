@@ -47,7 +47,7 @@ export function LibraryPage() {
     <>
       <div className="border-b border-line px-6 pt-4">
         <div className="flex items-end gap-6">
-          <h1 className="pb-3 text-[19px] font-semibold tracking-tight">Library</h1>
+          <h1 className="title pb-3 text-[34px]">Library</h1>
           <div className="flex gap-1" role="tablist" aria-label="Library views">
             {VIEWS.map((v) => (
               <button
@@ -78,7 +78,7 @@ export function AccountFilter({ value, onChange }: { value: string; onChange: (v
   const { data } = useAccounts();
   if (!data?.length) return null;
   return (
-    <select className="input w-56" value={value} onChange={(e) => onChange(e.target.value)} aria-label="Account">
+    <select className="input w-44" value={value} onChange={(e) => onChange(e.target.value)} aria-label="Account">
       <option value="">All accounts</option>
       {data.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
     </select>
@@ -157,26 +157,26 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
             <Search className="pointer-events-none absolute top-2 left-2.5 h-4 w-4 text-faint" />
             <input className="input pl-8" placeholder="Search name, hash, camera, notes…" value={qInput} onChange={(e) => setQInput(e.target.value)} />
           </div>
-          <select className="input w-36" value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind">
+          <select className="input w-32" value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind">
             <option value="">All kinds</option>
             {["image", "video", "audio", "document", "model3d", "other"].map((k) => <option key={k} value={k}>{k}</option>)}
           </select>
-          <select className="input w-36" value={gps} onChange={(e) => setGps(e.target.value)} aria-label="Location">
+          <select className="input w-32" value={gps} onChange={(e) => setGps(e.target.value)} aria-label="Location">
             <option value="">Any location</option>
             <option value="true">Has GPS</option>
             <option value="false">No GPS</option>
           </select>
           <AccountFilter value={account} onChange={setAccount} />
-          <select className="input w-40" value={source} onChange={(e) => setSource(e.target.value)} aria-label="Source">
+          <select className="input w-37" value={source} onChange={(e) => setSource(e.target.value)} aria-label="Source">
             <option value="">Any source</option>
             {Object.entries(SOURCE_LABEL).filter(([k]) => k !== "manual").map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
-          <select className="input w-40" value={analysed} onChange={(e) => setAnalysed(e.target.value)} aria-label="Analysis state">
+          <select className="input w-37" value={analysed} onChange={(e) => setAnalysed(e.target.value)} aria-label="Analysis state">
             <option value="">Analysed or not</option>
             <option value="true">Analysed</option>
             <option value="false">Not analysed yet</option>
           </select>
-          <select className="input w-40" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by">
+          <select className="input w-37" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by">
             <option value="id">Sort: import order</option>
             <option value="captured">Sort: capture time</option>
             <option value="name">Sort: name</option>
@@ -210,7 +210,7 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
               <div key={it.id} className="group relative overflow-hidden rounded-lg border border-line bg-panel transition-colors hover:border-accent/60">
               {(it.kind === "image" || it.kind === "video") && (
                 <button
-                  className="absolute top-1.5 left-1/2 z-10 -translate-x-1/2 rounded bg-black/75 px-2 py-0.5 text-[11px] text-fg opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                  className="absolute top-1.5 left-1/2 z-10 -translate-x-1/2 rounded bg-black/75 px-2 py-0.5 text-xs text-fg opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
                   onClick={() => openViewer({ id: it.id })}
                   title="Open in the viewer (zoom, filters, forensic views)"
                 >
@@ -221,7 +221,7 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
                 <div className="relative">
                   <Thumb id={it.id} kind={it.kind} hasThumb={it.has_thumb} className="aspect-[4/3] w-full" />
                   {it.duration != null && it.kind !== "image" && (
-                    <span className="absolute right-1.5 bottom-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[10px] tabular-nums">{formatDuration(it.duration)}</span>
+                    <span className="absolute right-1.5 bottom-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[11px] tabular-nums">{formatDuration(it.duration)}</span>
                   )}
                   {it.gps_lat != null && (
                     <span className="absolute top-1.5 right-1.5 rounded bg-black/70 p-1" title={`${it.gps_lat.toFixed(5)}, ${it.gps_lon?.toFixed(5)}`}>
@@ -232,11 +232,11 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
                 </div>
                 <div className="p-2.5">
                   <div className="truncate text-[13px] font-medium" title={it.original_name}>{it.original_name}</div>
-                  <div className="mt-1 flex items-center gap-2 text-[11px] text-faint">
+                  <div className="mt-1 flex items-center gap-2 text-xs text-faint">
                     <KindChip kind={it.kind} />
                     <span className="truncate">{formatBytes(it.size)}</span>
                   </div>
-                  <div className={`mt-1 flex items-center gap-1 truncate text-[11px] ${it.capture_time_weak ? "text-warn" : "text-muted"}`} title={it.capture_time_weak ? "Weak time source: file modified time" : "Capture time"}>
+                  <div className={`mt-1 flex items-center gap-1 truncate text-xs ${it.capture_time_weak ? "text-warn" : "text-muted"}`} title={it.capture_time_weak ? "Weak time source: file modified time" : "Capture time"}>
                     <Clock className="h-3 w-3 shrink-0" />
                     {it.capture_time_utc ? formatTime(it.capture_time_utc, zone, { seconds: false }) : "No capture time"}
                   </div>
@@ -248,7 +248,7 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
         ) : (
           <div className="panel overflow-hidden">
             <table className="w-full text-left text-xs" data-testid="library-list">
-              <thead className="bg-panel-2 text-[11px] text-faint">
+              <thead className="bg-panel-2 text-xs text-faint">
                 <tr>
                   <th className="w-14 px-3 py-2 font-medium" />
                   <th className="px-3 py-2 font-medium">Name</th>

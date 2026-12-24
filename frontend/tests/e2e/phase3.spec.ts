@@ -127,12 +127,12 @@ test("phase 3 click-through: timeline lanes, flags, timezone, events, exports, 2
   };
   await page.getByRole("button", { name: "24 h" }).click();
   await tickCheck(3);
-  await page.getByRole("radiogroup", { name: "Timeline timezone" }).getByRole("radio", { name: /^UTC/ }).click();
+  await page.getByRole("radiogroup", { name: "Display timezone" }).getByRole("radio", { name: /^UTC/ }).click();
   await expect(page.getByTestId("timeline-range")).toContainText("from 2024-05-02 09:00:00 UTC to 2024-05-10 09:00:00 UTC");
   await expect.poll(async () => (await page.evaluate(() => window.__timeline!.ticks())).some((t) => /^\d\d:\d\d$/.test(t.label))).toBe(true);
   await tickCheck(0);
   await shot(page, "p3-04-utc-24h");
-  await page.getByRole("radiogroup", { name: "Timeline timezone" }).getByRole("radio", { name: /^Case/ }).click();
+  await page.getByRole("radiogroup", { name: "Display timezone" }).getByRole("radio", { name: /^Case/ }).click();
   await expect(page.getByTestId("timeline-range")).toContainText("UTC+3");
   await tickCheck(3);
   await page.getByRole("button", { name: "Fit" }).click();
@@ -160,9 +160,9 @@ test("phase 3 click-through: timeline lanes, flags, timezone, events, exports, 2
 
   // --- remove a media item from the timeline and restore it
   await clickItem(page, (k) => k.startsWith("ev:"));
-  await page.getByRole("button", { name: "Remove selected" }).click();
+  await page.getByRole("button", { name: "Hide", exact: true }).click();
   await expect(page.getByTestId("timeline-range")).toContainText("6 items");
-  await page.getByRole("button", { name: /Restore removed \(1\)/ }).click();
+  await page.getByRole("button", { name: /Show hidden \(1\)/ }).click();
   await expect(page.getByTestId("timeline-range")).toContainText("7 items");
 
   // --- exports: CSV, JSON (with the until marker), PNG

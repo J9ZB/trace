@@ -59,7 +59,7 @@ function Body({ id }: { id: number }) {
             <p className={`text-[14px] leading-relaxed whitespace-pre-wrap ${p.text ? "" : "text-faint italic"}`} dir="auto" data-testid="post-text">{p.text || "No text"}</p>
             <dl className="grid grid-cols-[150px_1fr] gap-x-3 gap-y-1.5 text-[13px]">
               <dt className="text-muted">Posted</dt>
-              <dd>{p.posted_at_utc ? <span className="mono">{formatTime(p.posted_at_utc, zone)}</span> : "—"}<div className="text-[11px] text-faint">{p.posted_time_source}{p.posted_time_input ? ` · typed: ${p.posted_time_input}` : ""}</div></dd>
+              <dd>{p.posted_at_utc ? <span className="mono">{formatTime(p.posted_at_utc, zone)}</span> : "—"}<div className="text-xs text-faint">{p.posted_time_source}{p.posted_time_input ? ` · typed: ${p.posted_time_input}` : ""}</div></dd>
               <dt className="text-muted">Account</dt>
               <dd>{p.account ? `@${p.account.handle}${p.account.display_name ? ` · ${p.account.display_name}` : ""}` : "—"}</dd>
               {p.post_url && (<><dt className="text-muted">URL</dt><dd><a className="mono flex items-center gap-1 break-all text-accent" href={p.post_url} target="_blank" rel="noreferrer noopener">{p.post_url}<ExternalLink className="h-3 w-3 shrink-0" /></a></dd></>)}
@@ -68,7 +68,7 @@ function Body({ id }: { id: number }) {
               {p.links.length > 0 && (<><dt className="text-muted">Links</dt><dd className="space-y-0.5">{p.links.map((l) => <a key={l} className="mono block break-all text-xs text-accent" href={l} target="_blank" rel="noreferrer noopener">{l}</a>)}</dd></>)}
               {p.place && (<><dt className="text-muted">Place</dt><dd className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5 text-accent" />{p.place.name}{p.place.lat != null && <span className="mono text-faint"> · {p.place.lat.toFixed(5)}, {p.place.lon?.toFixed(5)}</span>}</dd></>)}
               <dt className="text-muted">Source</dt>
-              <dd className="min-w-0 text-muted">{SOURCE_LABEL[p.source] ?? p.source}<div className="mono text-[11px] break-all text-faint">{p.source_ref}</div></dd>
+              <dd className="min-w-0 text-muted">{SOURCE_LABEL[p.source] ?? p.source}<div className="mono text-xs break-all text-faint">{p.source_ref}</div></dd>
               <dt className="text-muted">Recorded</dt>
               <dd className="mono text-muted">{formatTime(p.created_at, zone)}</dd>
             </dl>
@@ -87,8 +87,8 @@ function Body({ id }: { id: number }) {
                       )}
                       <div className="min-w-0 flex-1 text-xs">
                         <div className="truncate font-medium">{m.original_name}{m.missing && <span className="ml-1 text-warn">— listed in the export, file not found</span>}</div>
-                        <div className="mono truncate text-[11px] text-faint" title={m.uri}>{m.uri}</div>
-                        <div className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-muted">
+                        <div className="mono truncate text-xs text-faint" title={m.uri}>{m.uri}</div>
+                        <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">
                           {m.taken_at_utc && <span>taken {formatTime(m.taken_at_utc, zone, { seconds: false })}</span>}
                           {m.uploaded_at_utc && <span>uploaded {formatTime(m.uploaded_at_utc, zone, { seconds: false })}</span>}
                           {m.upload_ip && <span>upload IP <span className="mono">{m.upload_ip}</span></span>}
@@ -99,7 +99,7 @@ function Body({ id }: { id: number }) {
                     </div>
                   ))}
                 </div>
-                <p className="mt-2 text-[11px] text-faint">Taken / uploaded times, IP and location above are what the platform export recorded, not values read from the files.</p>
+                <p className="mt-2 text-xs text-faint">Taken / uploaded times, IP and location above are what the platform export recorded, not values read from the files.</p>
               </div>
             )}
             <Notes id={p.id} notes={p.notes} />
@@ -110,7 +110,7 @@ function Body({ id }: { id: number }) {
               {p.audit.map((a) => (
                 <li key={a.id} className="rounded-md border border-line p-2">
                   <div className="flex gap-2"><span className="font-medium">{a.action}</span><span className="flex-1" /><span className="mono text-faint">{formatTime(a.ts_utc, zone)} · {a.actor}</span></div>
-                  <pre className="mono mt-1 overflow-x-auto text-[11px] whitespace-pre-wrap text-muted">{JSON.stringify(a.details, null, 1)}</pre>
+                  <pre className="mono mt-1 overflow-x-auto text-xs whitespace-pre-wrap text-muted">{JSON.stringify(a.details, null, 1)}</pre>
                 </li>
               ))}
             </ol>

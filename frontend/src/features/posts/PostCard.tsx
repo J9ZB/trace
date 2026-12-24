@@ -46,7 +46,7 @@ export function PostCard({ p }: { p: Post }) {
         <p className={`mt-2 line-clamp-4 text-[13px] leading-relaxed whitespace-pre-wrap ${p.text ? "" : "text-faint italic"}`} dir="auto">
           {p.text || "No text"}
         </p>
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           {p.hashtags.length > 0 && (
             <span className="flex items-center gap-1"><Hash className="h-3 w-3" />{p.hashtags.slice(0, 5).join(" #")}</span>
           )}
@@ -68,7 +68,7 @@ export function PostCard({ p }: { p: Post }) {
         </div>
       )}
       {p.post_url && (
-        <div className="border-t border-line px-4 py-2 text-[11px]">
+        <div className="border-t border-line px-4 py-2 text-xs">
           <a className="mono flex items-center gap-1 truncate text-muted hover:text-accent" href={p.post_url} target="_blank" rel="noreferrer noopener">
             <ExternalLink className="h-3 w-3 shrink-0" /> {p.post_url}
           </a>

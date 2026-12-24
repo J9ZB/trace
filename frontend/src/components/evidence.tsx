@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AudioLines, Box, File, FileText, Film, Globe, Image as ImageIcon, type LucideIcon } from "lucide-react";
 import type { EvidenceKind } from "@/lib/api";
+import { caseUrl } from "@/lib/caseSwitch";
 
 const KIND_ICON: Record<string, LucideIcon> = {
   image: ImageIcon,
@@ -42,7 +43,7 @@ export function Thumb({ id, kind, hasThumb, className = "", fit = "cover" }: { i
     );
   return (
     <img
-      src={`/api/evidence/${id}/thumb`}
+      src={caseUrl(`/api/evidence/${id}/thumb`)}
       alt=""
       loading="lazy"
       onError={() => setFailed(true)}

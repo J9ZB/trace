@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, Loading } from "@/components/ui";
 import { filesFromDrop, filesFromInput, type PickedFile } from "@/features/collect/collectFiles";
 import { post, type ImportReport, type Job } from "@/lib/api";
 import { errorMessage, plural } from "@/lib/format";
+import { moveMs } from "@/lib/motion";
 import { useCurrentCase, useDisplayZone } from "@/lib/queries";
 import { toast, useUi } from "@/lib/stores";
 import { formatTime } from "@/lib/time";
@@ -17,6 +18,7 @@ import { buildSvg, canvasMeasure, loadImages, rasterise } from "./exportSvg";
 import { addToGroup, align, cardTitle, COLORS, copyPart, counts, DEFAULT_SIZE, distribute, GRID, groupCards, groupRect, matches, moveCards, newId, num, pastePart, placeBlock, RELATIONS, str, ungroupCards, type Align, type Card, type CardType, type Rect, type Snap, type Thread } from "./model";
 import { BoardUiContext, CardNode, GroupNode, SIDES, ThreadEdge, type BoardNode, type BoardUi, type ThreadEdgeT } from "./nodes";
 import { boardCase, deleteItems, patchCard, useBoard } from "./store";
+import { caseUrl } from "@/lib/caseSwitch";
 
 const MapPicker = lazy(() => import("./MapPicker"));
 
@@ -191,6 +193,20 @@ function Board() {
     return rf.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
   }, [rf]);
 
+  /** Slide the view to a new card when it landed outside the window, at the same zoom. */
+  const reveal = useCallback((id: string) => {
+    const n = nodesRef.current.find((x) => x.id === id);
+    if (!n || n.type !== "card") return;
+    const r = area.current?.getBoundingClientRect();
+    if (!r) return; // the board was left in the meantime
+    const { w, h } = DEFAULT_SIZE[n.data.card.type];
+    const a = rf.screenToFlowPosition({ x: r.left, y: r.top });
+    const b = rf.screenToFlowPosition({ x: r.right, y: r.bottom });
+    const { x, y } = n.position;
+    if (x >= a.x && y >= a.y && x + w <= b.x && y + h <= b.y) return;
+    void rf.setCenter(x + w / 2, y + h / 2, { zoom: rf.getZoom(), duration: moveMs(300) });
+  }, [rf]);
+
   const addCards = useCallback((list: NewCard[], at?: { x: number; y: number }) => {
     if (!list.length) return;
     const c = at ?? centre();
@@ -203,8 +219,9 @@ function Board() {
     }, ids);
     setDialog(null);
     if (list.length === 1 && (list[0].type === "note" || list[0].type === "text")) setActive(ids[0]);
-    else if (list.length > 1) setTimeout(() => void rf.fitView({ nodes: ids.map((id) => ({ id })), duration: 300, maxZoom: 1, padding: 0.2 }), 60);
-  }, [centre, commitSelecting, rf]);
+    if (list.length === 1) setTimeout(() => reveal(ids[0]), 60);
+    else setTimeout(() => void rf.fitView({ nodes: ids.map((id) => ({ id })), duration: moveMs(300), maxZoom: 1, padding: 0.2 }), 60);
+  }, [centre, commitSelecting, reveal, rf]);
 
   const importFiles = async (files: PickedFile[], at?: { x: number; y: number }) => {
     if (!files.length || upload) return;
@@ -287,7 +304,7 @@ function Board() {
       const urls: Record<string, string> = {};
       for (const c of Object.values(part.cards)) {
         const u = str(c.data.snapshot) ? `/api/board/assets/${str(c.data.snapshot)}` : st.info[c.id]?.image;
-        if (u) urls[c.id] = u;
+        if (u) urls[c.id] = caseUrl(u);
       }
       const { images, failed } = await loadImages(urls);
       const title = `${kase?.name ?? "Board"} – ${counts(part)} – exported ${formatTime(new Date().toISOString(), zone)}`;
@@ -314,7 +331,7 @@ function Board() {
     const k = (i + hits.length) % hits.length;
     setHit(k);
     selectOnly([hits[k]]);
-    void rf.fitView({ nodes: [{ id: hits[k] }], duration: 300, maxZoom: 1, padding: 0.6 });
+    void rf.fitView({ nodes: [{ id: hits[k] }], duration: moveMs(300), maxZoom: 1, padding: 0.6 });
   };
 
   // ---- keyboard
@@ -374,17 +391,17 @@ function Board() {
 
   return (
     <BoardUiContext.Provider value={ui}>
-      <div className="-mb-24 flex h-screen flex-col">
+      <div className="flex h-full flex-col">
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 pt-3 pb-2">
           <div className="min-w-0">
-            <h1 className="text-[17px] font-semibold tracking-tight">Investigation board</h1>
+            <h1 className="title text-[24px]">Investigation board</h1>
             <div className="mt-0.5 text-xs text-muted" data-testid="board-counts">{counts(snap)}</div>
           </div>
           <SaveBadge />
           <div className="relative ml-auto w-60">
             <Search className="pointer-events-none absolute top-2 left-2.5 h-4 w-4 text-faint" />
             <input className="input pr-20 pl-8" value={q} onChange={(e) => { setQ(e.target.value); setHit(-1); }} onKeyDown={(e) => { if (e.key === "Enter") goHit(hit + (e.shiftKey ? -1 : 1)); if (e.key === "Escape") setQ(""); }} placeholder="Search cards" aria-label="Search cards" data-testid="board-search" />
-            {hits && <span className="absolute top-2 right-2.5 text-[11px] text-muted">{hits.length ? `${Math.max(0, hit) + 1} of ${hits.length}` : "none"}</span>}
+            {hits && <span className="absolute top-2 right-2.5 text-xs text-muted">{hits.length ? `${Math.max(0, hit) + 1} of ${hits.length}` : "none"}</span>}
           </div>
           <div className="flex gap-1">
             <IconBtn label="Undo (Ctrl+Z)" disabled={!canUndo} onClick={() => useBoard.getState().undo()} id="board-undo"><Undo2 className="h-4 w-4" /></IconBtn>
@@ -412,7 +429,7 @@ function Board() {
           <Tool icon={<Trash2 />} label="Delete" disabled={!anySelected} onClick={remove} title="Delete the selection (Delete). Removes it from the board only; the evidence stays." />
           <span className="mx-1 h-5 w-px bg-line-strong" />
           <Tool icon={<Magnet />} label="Snap" on={grid} onClick={() => setGrid((v) => { try { localStorage.setItem("trace.boardSnap", v ? "0" : "1"); } catch { /* private mode */ } return !v; })} title="Snap to the grid" />
-          <Tool icon={<Maximize />} label="Fit" disabled={empty} onClick={() => void rf.fitView({ duration: 300, padding: 0.12, maxZoom: 1.2 })} title="Show the whole board" />
+          <Tool icon={<Maximize />} label="Fit" disabled={empty} onClick={() => void rf.fitView({ duration: moveMs(300), padding: 0.12, maxZoom: 1.2 })} title="Show the whole board" />
         </div>
 
         <div className="flex min-h-0 flex-1">
@@ -447,9 +464,9 @@ function Board() {
               }}
               onPaneClick={() => setFrom(null)}
               connectionMode={ConnectionMode.Loose}
-              connectionLineStyle={{ stroke: "#2dd4bf", strokeWidth: 2 }}
+              connectionLineStyle={{ stroke: "#ffa047", strokeWidth: 2 }}
               colorMode="dark"
-              style={{ background: "#0b0d10" }}
+              style={{ background: "#141414" }}
               minZoom={0.05}
               maxZoom={3}
               fitView
@@ -466,9 +483,9 @@ function Board() {
               elevateNodesOnSelect={false}
               onlyRenderVisibleElements
             >
-              <Background variant={BackgroundVariant.Dots} gap={GRID} size={1} color="#262b33" />
+              <Background variant={BackgroundVariant.Dots} gap={GRID} size={1} color="#363636" />
               <Controls showInteractive={false} position="bottom-left" />
-              {!empty && <MiniMap pannable zoomable position="top-right" nodeColor={(n) => ((n as BoardNode).type === "group-frame" ? "transparent" : (n as BoardNode).selected ? "#2dd4bf" : "#343a44")} nodeStrokeColor={(n) => { const b = n as BoardNode; return b.type === "group-frame" ? b.data.group.color : "transparent"; }} nodeStrokeWidth={6} maskColor="rgba(11,13,16,.6)" bgColor="#14171c" />}
+              {!empty && <MiniMap pannable zoomable position="top-right" nodeColor={(n) => ((n as BoardNode).type === "group-frame" ? "transparent" : (n as BoardNode).selected ? "#ffa047" : "#4d4d4d")} nodeStrokeColor={(n) => { const b = n as BoardNode; return b.type === "group-frame" ? b.data.group.color : "transparent"; }} nodeStrokeWidth={6} maskColor="rgba(20,20,20,.6)" bgColor="#222222" />}
             </ReactFlow>
             {empty && !upload && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -681,7 +698,7 @@ function CardForm({ card, onEdit }: { card: Card; onEdit: (id: string) => void }
         <>
           {field("title", "Title", info?.name)}
           {info?.name && <p className="text-xs break-all text-muted">{info.name}</p>}
-          {info?.sha256 && <p className="mono text-[10px] break-all text-faint">SHA-256 {info.sha256}</p>}
+          {info?.sha256 && <p className="mono text-[11px] break-all text-faint">SHA-256 {info.sha256}</p>}
           {card.ref_id !== null && <button className="btn btn-sm" onClick={() => ui.setOpenEvidence(card.ref_id)}>Open evidence details</button>}
         </>
       );
@@ -700,7 +717,7 @@ function CardForm({ card, onEdit }: { card: Card; onEdit: (id: string) => void }
       return (
         <>
           <button className="btn btn-sm" onClick={() => onEdit(card.id)}>Edit text</button>
-          <label><span className="label">Size: {size}</span><input type="range" min={12} max={72} value={size} className="w-full accent-[#2dd4bf]" onChange={(e) => patchCard(card.id, { size: Number(e.target.value) }, `size:${card.id}`)} /></label>
+          <label><span className="label">Size: {size}</span><input type="range" min={12} max={72} value={size} className="w-full accent-[#ffa047]" onChange={(e) => patchCard(card.id, { size: Number(e.target.value) }, `size:${card.id}`)} /></label>
           <div><span className="label">Colour</span><Swatches value={str(card.data.color) || "#e6e9ee"} onPick={(color) => patchCard(card.id, { color }, `tcol:${card.id}`)} /></div>
         </>
       );

@@ -320,7 +320,7 @@ function ResultCard({ r }: { r: SearchResult }) {
         <p className="mt-1.5 line-clamp-3 text-[13px] leading-relaxed text-muted">
           <Snippet segs={r.snippet} />
         </p>
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-faint">
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-faint">
           {r.kind === "ocr" && (
             <span className="chip border border-warn/30 bg-warn/5 text-warn" title={r.method}>
               Indicator · OCR {r.lang} · confidence {r.confidence}%{hits ? ` · ${plural(hits, "matching word")}` : ""}
@@ -361,23 +361,23 @@ function EntitiesPanel({ onPick }: { onPick: (v: string) => void }) {
     <section className="panel" data-testid="entities">
       <div className="border-b border-line px-3 py-2.5">
         <h2 className="text-[13px] font-semibold">Entities</h2>
-        <p className="mt-0.5 text-[11px] text-faint">Found by pattern in {plural(q.data.documents, "document")}. Click one to search for it.</p>
+        <p className="mt-0.5 text-xs text-faint">Found by pattern in {plural(q.data.documents, "document")}. Click one to search for it.</p>
       </div>
       <div className="flex flex-wrap gap-1 border-b border-line p-2">
         {Object.entries(ents).map(([k, v]) => {
           const I = ENTITY_ICON[k] ?? Hash;
           return (
-            <button key={k} className={`btn btn-sm h-6 px-2 text-[11px] ${tab === k ? "border-accent/50 text-accent" : "btn-ghost"}`} onClick={() => setTab(k)} title={v.label}>
+            <button key={k} className={`btn btn-sm h-6 px-2 text-xs ${tab === k ? "border-accent/50 text-accent" : "btn-ghost"}`} onClick={() => setTab(k)} title={v.label}>
               <I className="h-3 w-3" /> {v.items.length}
             </button>
           );
         })}
       </div>
       <div className="p-2">
-        <div className="mb-1 px-1 text-[11px] font-medium text-muted">{cur.label}</div>
-        {cur.note && <div className="mb-2 rounded border border-warn/30 bg-warn/5 px-2 py-1.5 text-[11px] text-warn">{cur.note}</div>}
+        <div className="mb-1 px-1 text-xs font-medium text-muted">{cur.label}</div>
+        {cur.note && <div className="mb-2 rounded border border-warn/30 bg-warn/5 px-2 py-1.5 text-xs text-warn">{cur.note}</div>}
         {cur.items.length === 0 ? (
-          <div className="px-1 py-2 text-[11px] text-faint">None found.</div>
+          <div className="px-1 py-2 text-xs text-faint">None found.</div>
         ) : (
           <ul className="max-h-64 overflow-y-auto">
             {cur.items.map((e) => (
@@ -408,16 +408,16 @@ function TagCloud({ onPick }: { onPick: (v: string) => void }) {
     <section className="panel" data-testid="tag-cloud">
       <div className="border-b border-line px-3 py-2.5">
         <h2 className="text-[13px] font-semibold">Hashtags and mentions in posts</h2>
-        <p className="mt-0.5 text-[11px] text-faint">Counted once per post, from {plural(q.data.posts, "post")}.</p>
+        <p className="mt-0.5 text-xs text-faint">Counted once per post, from {plural(q.data.posts, "post")}.</p>
       </div>
       <div className="flex flex-col gap-3 p-3">
         {groups.map((g) => {
           const max = Math.max(1, ...g.items.map((i) => i.count));
           return (
             <div key={g.name}>
-              <div className="mb-1 text-[11px] font-medium text-muted">{g.name}</div>
+              <div className="mb-1 text-xs font-medium text-muted">{g.name}</div>
               {g.items.length === 0 ? (
-                <div className="text-[11px] text-faint">None.</div>
+                <div className="text-xs text-faint">None.</div>
               ) : (
                 <div className="flex flex-wrap gap-x-2 gap-y-1">
                   {g.items.map((t) => (

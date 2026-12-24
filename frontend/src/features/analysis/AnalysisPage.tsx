@@ -16,12 +16,6 @@ import { DataTable, type Column } from "@/components/DataTable";
 import { GpsMap } from "@/components/GpsMap";
 import { Thumb } from "@/components/evidence";
 
-const FUTURE_TABS = [
-  { label: "Geolocation", phase: 4 },
-  { label: "Terrain", phase: 8 },
-  { label: "Map", phase: 9 },
-];
-
 export function AnalysisPage() {
   const qc = useQueryClient();
   const zone = useDisplayZone();
@@ -89,17 +83,17 @@ export function AnalysisPage() {
         ) : error ? (
           <ErrorState error={error} onRetry={() => refetch()} />
         ) : s ? (
-          <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-7" data-testid="stat-tiles">
+          <div className="flex flex-wrap gap-x-10 gap-y-5" data-testid="stat-tiles">
             <Stat label="Images analysed" value={`${s.images.analysed}/${s.images.total}`} />
             <Stat label="Videos analysed" value={`${s.videos.analysed}/${s.videos.total}`} />
             <Stat label="Audio files" value={s.audio} />
             <Stat label="Duplicate groups" value={s.duplicate_groups} />
             <Stat label="GPS-tagged" value={s.gps_tagged} />
-            <Stat label="Video duration" value={formatDuration(s.video_duration)} hint="hh:mm:ss total" />
+            <Stat label="Video duration" value={formatDuration(s.video_duration)} />
             <Stat
               label="Capture date range"
-              value={<span className="text-[13px] leading-tight">{s.date_range ? `${s.date_range[0].slice(0, 10)} → ${s.date_range[1].slice(0, 10)}` : "—"}</span>}
-              hint={s.weak_times ? `UTC, from metadata · excludes ${s.weak_times} weak file-modified time${s.weak_times === 1 ? "" : "s"}` : "UTC dates, from metadata"}
+              value={s.date_range ? (s.date_range[0].slice(0, 10) === s.date_range[1].slice(0, 10) ? s.date_range[0].slice(0, 10) : `${s.date_range[0].slice(0, 10)} to ${s.date_range[1].slice(0, 10)}`) : "None"}
+              hint={s.weak_times ? `UTC, from metadata. Leaves out ${s.weak_times} weak file-modified time${s.weak_times === 1 ? "" : "s"}` : "UTC dates, from metadata"}
             />
           </div>
         ) : null}
@@ -116,12 +110,6 @@ export function AnalysisPage() {
                 {l}
               </Tabs.Trigger>
             ))}
-            {import.meta.env.DEV &&
-              FUTURE_TABS.map((t) => (
-                <span key={t.label} className="px-3 py-2 text-[13px] text-faint opacity-60" title={`Coming in phase ${t.phase} (dev build only)`}>
-                  {t.label} <span className="chip bg-raised text-[10px]">P{t.phase}</span>
-                </span>
-              ))}
           </Tabs.List>
           <Tabs.Content value="dupes"><DuplicatesTab /></Tabs.Content>
           <Tabs.Content value="images"><ImageStats /></Tabs.Content>
@@ -196,7 +184,7 @@ function ClusterCard({ c }: { c: DupCluster }) {
         {c.members.map((m) => (
           <button key={m.evidence_id} onClick={() => open(m.evidence_id)} className={`w-48 shrink-0 overflow-hidden rounded-md border text-left hover:border-accent/60 ${m.evidence_id === c.reference_id ? "border-accent/50" : "border-line"}`}>
             <Thumb id={m.evidence_id} kind={m.kind} hasThumb className="aspect-[4/3] w-full" />
-            <div className="space-y-0.5 p-2 text-[11px]">
+            <div className="space-y-0.5 p-2 text-xs">
               <div className="truncate text-[12px] font-medium" title={m.original_name}>{m.original_name}</div>
               <div className="flex items-center gap-1 text-muted">
                 {m.evidence_id === c.reference_id ? (
@@ -308,10 +296,10 @@ function GpsTab() {
   if (pts.length === 0) return <div className="panel"><EmptyState title="No GPS-tagged evidence" body="None of the analysed files contain location metadata." /></div>;
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_460px]">
-      <GpsMap points={pts} onSelect={open} focus={focus} className="h-[560px]" />
-      <div className="panel max-h-[560px] overflow-auto">
+      <GpsMap points={pts} onSelect={open} focus={focus} className="h-[max(320px,calc(100vh-390px))]" />
+      <div className="panel max-h-[max(320px,calc(100vh-390px))] overflow-auto">
         <table className="w-full text-left text-xs" data-testid="gps-table">
-          <thead className="sticky top-0 bg-panel-2 text-[11px] text-faint">
+          <thead className="sticky top-0 bg-panel-2 text-xs text-faint">
             <tr><th className="px-3 py-2 font-medium">File</th><th className="px-3 py-2 font-medium">Lat, lon</th><th className="px-3 py-2 font-medium">Captured</th></tr>
           </thead>
           <tbody>

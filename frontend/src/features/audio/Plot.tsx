@@ -19,7 +19,7 @@ export interface Picture {
 
 export const LEFT = 64;
 const BOTTOM = 24;
-const FONT = '11px "Inter Variable", "Segoe UI", sans-serif';
+const FONT = '11px "IBM Plex Sans Variable", "Segoe UI", sans-serif';
 
 export function useSize<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -97,7 +97,7 @@ export function Plot(p: Props) {
     g.beginPath();
     g.rect(LEFT, 0, w, h);
     g.clip();
-    g.fillStyle = "#101114";
+    g.fillStyle = "#141414";
     g.fillRect(LEFT, 0, w, h);
     if (picture && picture.scale === scale) {
       // an older picture is stretched into place until the new one arrives
@@ -125,7 +125,7 @@ export function Plot(p: Props) {
       const by = Math.min(Math.max(2, ty), h - 19);
       if (tidy && tags.some(([a, b, c]) => bx < a + c && a < bx + tw + 10 && Math.abs(by - b) < 17)) return;
       tags.push([bx, by, tw + 10]);
-      g.fillStyle = "rgba(6,8,11,.86)";
+      g.fillStyle = "rgba(10,10,10,.86)";
       g.fillRect(bx, by, tw + 10, 17);
       g.fillStyle = color;
       g.fillText(s, bx + 5, by + 12.5);
@@ -188,7 +188,7 @@ export function Plot(p: Props) {
     g.restore();
     // axes
     g.font = FONT;
-    g.fillStyle = "#9aa3af";
+    g.fillStyle = "#c2c2c2";
     g.textAlign = "center";
     const step = tt.length > 1 ? tt[1] - tt[0] : view.t1 - view.t0;
     for (const t of tt) if (x(t) > LEFT + 12 && x(t) < size.w - 22) g.fillText(fmtTime(t, step), x(t), h + 16);
@@ -285,7 +285,7 @@ export function Plot(p: Props) {
         onPointerLeave={() => useLive.getState().set({ cursor: null })}
       />
       <Playhead view={view} width={w} bottom={BOTTOM} />
-      <div className="pointer-events-none absolute top-2 left-[72px] max-w-[60%] truncate rounded bg-black/70 px-2 py-1 text-[11px] text-fg">{p.title}</div>
+      <div className="pointer-events-none absolute top-2 left-[72px] max-w-[60%] truncate rounded bg-black/70 px-2 py-1 text-xs text-fg">{p.title}</div>
       {p.children}
     </div>
   );
@@ -307,13 +307,13 @@ export function ColourScale({ lut, lo, hi }: { lut: number[][]; lo: number; hi: 
     <div className="flex h-full flex-col" data-testid="colour-scale">
       <div className="relative ml-1 w-3.5 flex-1 rounded-sm" style={{ background: `linear-gradient(to top, ${stops})` }}>
         {niceTicks(lo, hi, 6).map((v) => (
-          <span key={v} className="absolute left-5 -translate-y-1/2 text-[10px] whitespace-nowrap text-muted tabular-nums" style={{ bottom: `calc(${((v - lo) / (hi - lo)) * 100}% - 12px)` }}>
+          <span key={v} className="absolute left-5 -translate-y-1/2 text-[11px] whitespace-nowrap text-muted tabular-nums" style={{ bottom: `calc(${((v - lo) / (hi - lo)) * 100}% - 12px)` }}>
             {v}
           </span>
         ))}
         {pos !== null && <span className="absolute -left-1 h-0.5 w-5 bg-white" style={{ bottom: `${pos * 100}%` }} />}
       </div>
-      <div className="h-6 pt-1.5 text-center text-[10px] text-faint">dBFS</div>
+      <div className="h-6 pt-1.5 text-center text-[11px] text-faint">dBFS</div>
     </div>
   );
 }

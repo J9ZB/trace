@@ -112,7 +112,7 @@ export function PlatformExportTab({ platforms }: { platforms: string[] }) {
                 </option>
               ))}
             </select>
-            <span className="mt-1 block text-[11px] text-faint">Posts and media are linked to this account. Re-importing the same export adds nothing new.</span>
+            <span className="mt-1 block text-xs text-faint">Posts and media are linked to this account. Re-importing the same export adds nothing new.</span>
           </label>
           <div>
             <span className="label">Export</span>
@@ -147,7 +147,7 @@ export function PlatformExportTab({ platforms }: { platforms: string[] }) {
               }
             }}
           >
-            <FolderInput className="h-4 w-4" /> Import from path
+            <FolderInput className="h-4 w-4" /> Import
           </button>
         </div>
       </Section>
@@ -202,7 +202,7 @@ function ExportReport({ r, onDismiss }: { r: PlatformImportResult; onDismiss: ()
           <dt className="text-muted">Source</dt>
           <dd className="min-w-0">
             <span className="mono break-all">{r.source.name}</span>
-            {r.source.sha256 && <div className="mono text-[11px] break-all text-faint">SHA-256 {r.source.sha256}</div>}
+            {r.source.sha256 && <div className="mono text-xs break-all text-faint">SHA-256 {r.source.sha256}</div>}
           </dd>
           <dt className="text-muted">Layout</dt>
           <dd className="text-muted">{r.layout || "—"}</dd>
@@ -230,7 +230,7 @@ function ExportReport({ r, onDismiss }: { r: PlatformImportResult; onDismiss: ()
             </div>
             <div className="max-h-80 overflow-auto rounded-md border border-line">
               <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 bg-panel-2 text-[11px] text-faint">
+                <thead className="sticky top-0 bg-panel-2 text-xs text-faint">
                   <tr><th className="px-3 py-1.5 font-medium">Posted</th><th className="px-3 py-1.5 font-medium">Kind</th><th className="px-3 py-1.5 font-medium">Text</th><th className="px-3 py-1.5 font-medium">Media</th></tr>
                 </thead>
                 <tbody>

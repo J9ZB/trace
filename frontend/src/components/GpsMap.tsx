@@ -23,7 +23,7 @@ export const STYLE: StyleSpecification = {
     },
   },
   layers: [
-    { id: "bg", type: "background", paint: { "background-color": "#14171c" } },
+    { id: "bg", type: "background", paint: { "background-color": "#222222" } },
     { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.6, "raster-brightness-max": 0.75 } },
   ],
 };
@@ -44,9 +44,9 @@ export function GpsMap({ points, onSelect, focus, className = "" }: { points: Gp
     map.current = m;
     m.on("load", () => {
       m.addSource("pts", { type: "geojson", data: { type: "FeatureCollection", features: [] }, cluster: true, clusterRadius: 40, clusterMaxZoom: 14 });
-      m.addLayer({ id: "clusters", type: "circle", source: "pts", filter: ["has", "point_count"], paint: { "circle-color": "#2dd4bf", "circle-opacity": 0.85, "circle-radius": ["step", ["get", "point_count"], 14, 10, 18, 50, 24], "circle-stroke-width": 2, "circle-stroke-color": "#0b0d10" } });
-      m.addLayer({ id: "cluster-count", type: "symbol", source: "pts", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 12 }, paint: { "text-color": "#05201c" } });
-      m.addLayer({ id: "point", type: "circle", source: "pts", filter: ["!", ["has", "point_count"]], paint: { "circle-color": ["match", ["get", "kind"], "video", "#3b82f6", "#2dd4bf"], "circle-radius": 7, "circle-stroke-width": 2, "circle-stroke-color": "#0b0d10" } });
+      m.addLayer({ id: "clusters", type: "circle", source: "pts", filter: ["has", "point_count"], paint: { "circle-color": "#ffa047", "circle-opacity": 0.85, "circle-radius": ["step", ["get", "point_count"], 14, 10, 18, 50, 24], "circle-stroke-width": 2, "circle-stroke-color": "#141414" } });
+      m.addLayer({ id: "cluster-count", type: "symbol", source: "pts", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 12 }, paint: { "text-color": "#221000" } });
+      m.addLayer({ id: "point", type: "circle", source: "pts", filter: ["!", ["has", "point_count"]], paint: { "circle-color": ["match", ["get", "kind"], "video", "#ffa047", "#93a5ff"], "circle-radius": 7, "circle-stroke-width": 2, "circle-stroke-color": "#141414" } });
       m.on("click", "clusters", async (e: MapLayerMouseEvent) => {
         const f = e.features?.[0];
         if (!f) return;

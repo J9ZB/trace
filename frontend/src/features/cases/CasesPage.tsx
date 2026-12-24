@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, Briefcase, Download, FolderOpen, Loader2, Plus, ShieldCheck, Upload, X } from "lucide-react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Archive, Download, FolderOpen, Images, Loader2, Plus, ShieldCheck, Upload, X } from "lucide-react";
 import {
   get,
   post,
@@ -12,15 +12,19 @@ import {
   type CaseSummary,
   type ExportResult,
   type Job,
+  type LibraryItem,
 } from "@/lib/api";
 import { settleBoard } from "@/features/board/store";
 import { useCurrentCase, useDisplayZone } from "@/lib/queries";
 import { waitForJob } from "@/lib/ws";
-import { toast } from "@/lib/stores";
+import { toast, useUi } from "@/lib/stores";
 import { errorMessage, formatBytes, plural, shortHash } from "@/lib/format";
 import { formatTime, localTimeZone } from "@/lib/time";
-import { EmptyState, ErrorState, Field, Loading, PageHeader, ProgressBar, Section, Stat } from "@/components/ui";
+import { EmptyState, ErrorState, Field, Loading, ProgressBar, Section } from "@/components/ui";
 import { JobProgress } from "@/components/JobProgress";
+import { Thumb } from "@/components/evidence";
+import { CaseMark, Lamp } from "./Lamp";
+import { caseChanged } from "@/lib/caseSwitch";
 
 export function CasesPage() {
   const [params, setParams] = useSearchParams();
@@ -36,22 +40,34 @@ export function CasesPage() {
 
   return (
     <>
-      <PageHeader
-        title="Cases"
-        subtitle="Each case is a self-contained folder with its own database, evidence and audit log."
-        actions={
-          <button className="btn btn-primary" onClick={() => setShowNew(true)}>
-            <Plus className="h-4 w-4" /> New case
-          </button>
-        }
-      />
-      <div className="mx-auto max-w-6xl space-y-5 p-6">
+      <Lamp seed={current?.path ?? "trace"}>
+        <div className="flex min-h-[25rem] flex-col justify-end px-8 pt-8 pb-7">
+          {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => refetch()} /> : current ? <CurrentCase c={current} onNew={() => setShowNew(true)} /> : <NoCase onNew={() => setShowNew(true)} />}
+        </div>
+      </Lamp>
+      <div className="space-y-6 p-8">
         {showNew && <NewCaseForm onClose={() => setShowNew(false)} />}
-        {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => refetch()} /> : current ? <CurrentCase c={current} /> : null}
-        <div className="grid gap-5 lg:grid-cols-2">
+        {current && <CaseFacts c={current} />}
+        <div className="grid items-start gap-6 xl:grid-cols-[3fr_2fr]">
           <OpenCase />
           <ImportArchive />
         </div>
+      </div>
+    </>
+  );
+}
+
+function NoCase({ onNew }: { onNew: () => void }) {
+  return (
+    <>
+      <h1 className="title max-w-3xl text-[clamp(56px,8vw,112px)] !leading-[0.88]">Find what the picture gives away</h1>
+      <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-lamp-ink">
+        Photos, video, audio and posts go in as copies, get hashed, and stay on this PC. Start a case, or open one below.
+      </p>
+      <div className="mt-6">
+        <button className="btn btn-primary btn-lg" onClick={onNew}>
+          <Plus className="h-4.5 w-4.5" /> New case
+        </button>
       </div>
     </>
   );
@@ -70,7 +86,7 @@ function NewCaseForm({ onClose }: { onClose: () => void }) {
   const create = useMutation({
     mutationFn: () => post<CaseInfo>("/api/cases", { name, description, timezone_default: tz, examiner_name: examiner }),
     onSuccess: async (c) => {
-      await qc.invalidateQueries();
+      await caseChanged(qc);
       toast.success("Case created", c.path);
       onClose();
       navigate("/collect");
@@ -123,17 +139,16 @@ function NewCaseForm({ onClose }: { onClose: () => void }) {
 
 // ---------------------------------------------------------------------------------------
 
-function CurrentCase({ c }: { c: CaseInfo }) {
+function CurrentCase({ c, onNew }: { c: CaseInfo; onNew: () => void }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const zone = useDisplayZone();
   const [exporting, setExporting] = useState<Job | null>(null);
-  const { data: exports } = useQuery({ queryKey: ["exports", c.path], queryFn: () => get<{ name: string; size: number }[]>("/api/cases/current/exports") });
 
   const close = async () => {
     if (!(await settleBoard())) return;
     await post("/api/cases/close");
-    await qc.invalidateQueries();
+    await caseChanged(qc);
     toast.info("Case closed", c.name);
   };
 
@@ -153,54 +168,92 @@ function CurrentCase({ c }: { c: CaseInfo }) {
     }
   };
 
-  const kinds = Object.entries(c.evidence_by_kind).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0));
-
   return (
-    <section className="panel overflow-hidden" data-testid="current-case">
-      <div className="flex items-start gap-4 border-b border-line bg-gradient-to-r from-accent/8 to-transparent p-5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent/15 text-accent">
-          <Briefcase className="h-5 w-5" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="text-[11px] font-medium uppercase tracking-wide text-accent">Open case</div>
-          <h2 className="text-lg font-semibold">{c.name}</h2>
-          {c.description && <p className="mt-0.5 text-[13px] text-muted">{c.description}</p>}
-          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
-            <span>Examiner: <span className="text-fg">{c.examiner_name || "—"}</span></span>
-            <span>Timezone: <span className="text-fg">{c.timezone_default}</span></span>
-            <span>Created: <span className="text-fg">{formatTime(c.created_at, zone)}</span></span>
-          </div>
-          <div className="mono mt-1 truncate text-faint" title={c.path}>{c.path}</div>
-        </div>
-        <div className="flex shrink-0 gap-2">
-          <button className="btn" onClick={() => navigate("/session")}>Edit info</button>
-          <button className="btn" onClick={doExport} disabled={!!exporting}>
-            {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />} Export
+    <div data-testid="current-case">
+      <h1 dir="auto" className="title line-clamp-3 max-w-5xl text-[clamp(56px,8vw,112px)] !leading-[0.9] break-words" title={c.name}>{c.name}</h1>
+      {c.description && <p dir="auto" className="mt-4 line-clamp-3 max-w-2xl text-[16px] leading-relaxed text-lamp-ink">{c.description}</p>}
+      <dl className="mt-4 flex max-w-[62%] flex-wrap gap-x-8 gap-y-1 text-[13px] text-lamp-ink [&_dd]:font-medium [&_dd]:text-fg [&>div]:flex [&>div]:gap-2">
+        <div><dt>Evidence</dt><dd>{plural(c.evidence_count, "item")}, {formatBytes(c.evidence_bytes)}</dd></div>
+        {c.examiner_name && <div><dt>Examiner</dt><dd>{c.examiner_name}</dd></div>}
+        <div><dt>Timezone</dt><dd>{c.timezone_default}</dd></div>
+        <div><dt>Created</dt><dd className="tabular-nums">{formatTime(c.created_at, zone, { seconds: false })}</dd></div>
+      </dl>
+      <div className="mt-6 flex flex-wrap gap-2">
+        {c.evidence_count === 0 ? (
+          <button className="btn btn-primary btn-lg" onClick={() => navigate("/collect")}>
+            <Upload className="h-4.5 w-4.5" /> Import files
           </button>
-          <button className="btn" onClick={close}>Close case</button>
-        </div>
+        ) : (
+          <>
+            <button className="btn btn-primary btn-lg" onClick={() => navigate("/library")}>
+              <Images className="h-4.5 w-4.5" /> Open library
+            </button>
+            <button className="btn btn-lamp btn-lg" onClick={() => navigate("/collect")}>Import files</button>
+          </>
+        )}
+        <button className="btn btn-lamp btn-lg" onClick={doExport} disabled={!!exporting}>
+          {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />} Export
+        </button>
+        <button className="btn btn-lamp btn-lg" onClick={() => navigate("/session")}>Edit info</button>
+        <button className="btn btn-lamp btn-lg" onClick={close}>Close case</button>
+        <button className="btn btn-lamp btn-lg" onClick={onNew}><Plus className="h-4 w-4" /> New case</button>
       </div>
-      <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Evidence items" value={c.evidence_count.toLocaleString("en-US")} hint={formatBytes(c.evidence_bytes)} />
-        <Stat
-          label="By kind"
-          value={kinds.length ? kinds.length : 0}
-          hint={kinds.length ? kinds.map(([k, n]) => `${n} ${k}`).join(" · ") : "Nothing imported yet"}
-        />
-        <Stat label="Audit log entries" value={c.log_count.toLocaleString("en-US")} hint="Hash-chained" />
-        <Stat label="Exports" value={exports?.length ?? 0} hint=".tracecase archives" />
-      </div>
-      {c.evidence_count === 0 && (
-        <div className="flex items-center gap-3 border-t border-line px-5 py-3 text-[13px] text-muted">
-          This case has no evidence yet.
-          <button className="btn btn-primary btn-sm" onClick={() => navigate("/collect")}>
-            <Upload className="h-3.5 w-3.5" /> Import files
+      {c.evidence_count > 0 && <Latest count={c.evidence_count} />}
+    </div>
+  );
+}
+
+/** The newest evidence, straight from the library. A click opens the item. */
+function Latest({ count }: { count: number }) {
+  const setOpenEvidence = useUi((s) => s.setOpenEvidence);
+  const { data } = useQuery({
+    queryKey: ["evidence", "latest", count], // more items, same case: keep the old strip until the new one is here
+    queryFn: () => get<{ items: LibraryItem[] }>("/api/evidence?limit=16&desc=true"),
+    placeholderData: keepPreviousData,
+  });
+  return (
+    <ul className="mt-7 flex h-24 gap-2 overflow-hidden" aria-label="Newest evidence">
+      {data?.items.map((it) => (
+        <li key={it.id} className="shrink-0">
+          <button className="block h-24 w-32 overflow-hidden rounded-md focus-visible:-outline-offset-2" onClick={() => setOpenEvidence(it.id)} aria-label={`Open ${it.original_name}`} title={it.original_name}>
+            <Thumb id={it.id} kind={it.kind} hasThumb={it.has_thumb} className="h-full w-full" />
           </button>
-        </div>
-      )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const KIND_NAMES: Record<string, [string, string]> = {
+  image: ["photo or image", "photos and images"],
+  video: ["video", "videos"],
+  audio: ["audio file", "audio files"],
+  document: ["document", "documents"],
+  webcapture: ["page capture", "page captures"],
+  model3d: ["3D model", "3D models"],
+  other: ["other file", "other files"],
+};
+
+function CaseFacts({ c }: { c: CaseInfo }) {
+  const { data: exports } = useQuery({ queryKey: ["exports", c.path], queryFn: () => get<{ name: string; size: number }[]>("/api/cases/current/exports") });
+  const kinds = Object.entries(c.evidence_by_kind).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0));
+  const fact = (key: string, n: number, what: string) => (
+    <div key={key} className="flex flex-col-reverse justify-end">
+      <dt className="mt-1 text-[13px] text-muted">{what}</dt>
+      <dd className="font-display text-[44px] leading-none font-extrabold">{n.toLocaleString("en-US")}</dd>
+    </div>
+  );
+  return (
+    <section aria-label="Case contents">
+      <dl className="flex flex-wrap gap-x-12 gap-y-5">
+        {kinds.map(([k, n]) => fact(k, n ?? 0, (KIND_NAMES[k] ?? KIND_NAMES.other)[n === 1 ? 0 : 1]))}
+        {fact("posts", c.post_count, c.post_count === 1 ? "post" : "posts")}
+        {fact("log", c.log_count, "log entries, hash-chained")}
+      </dl>
+      <div className="mono mt-4 truncate text-faint" title={c.path}>{c.path}</div>
       {exports && exports.length > 0 && (
-        <div className="border-t border-line px-5 py-3">
-          <div className="mb-2 text-xs font-medium text-muted">Exports</div>
+        <div className="mt-5 max-w-3xl">
+          <h2 className="mb-2 text-[15px] font-semibold">Exports</h2>
           <ul className="space-y-1">
             {exports.slice(0, 5).map((x) => (
               <li key={x.name} className="flex items-center gap-3 text-[13px]">
@@ -232,17 +285,14 @@ function OpenCase() {
       return post<CaseInfo>("/api/cases/open", { path: p });
     },
     onSuccess: async (c) => {
-      await qc.invalidateQueries();
+      await caseChanged(qc);
       toast.success("Case opened", c.name);
-      navigate("/collect");
+      navigate(c.evidence_count ? "/library" : "/collect");
     },
     onError: (e) => toast.error("Could not open case", errorMessage(e)),
   });
 
-  const all: (CaseSummary & { recent: boolean })[] = [
-    ...(data?.recent ?? []).map((c) => ({ ...c, recent: true })),
-    ...(data?.in_root ?? []).map((c) => ({ ...c, recent: false })),
-  ];
+  const all: CaseSummary[] = [...(data?.recent ?? []), ...(data?.in_root ?? [])];
 
   return (
     <Section title="Open a case" className="flex flex-col">
@@ -253,27 +303,26 @@ function OpenCase() {
       ) : all.length === 0 ? (
         <EmptyState icon={<FolderOpen className="h-8 w-8" strokeWidth={1.4} />} title="No cases yet" body={<>New cases are created in <span className="mono">{data?.cases_root}</span></>} />
       ) : (
-        <ul className="-mx-2 max-h-72 space-y-0.5 overflow-y-auto" data-testid="case-list">
+        <ul className="-mx-2 max-h-[26rem] space-y-0.5 overflow-y-auto" data-testid="case-list">
           {all.map((c) => {
             const isCurrent = data?.current === c.path;
             return (
               <li key={c.path}>
                 <button
-                  className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-raised disabled:opacity-60"
+                  className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-raised disabled:cursor-default"
                   disabled={isCurrent || !!c.error || open.isPending}
                   onClick={() => open.mutate(c.path)}
                 >
-                  <Briefcase className={`h-4 w-4 shrink-0 ${isCurrent ? "text-accent" : "text-faint"}`} />
+                  <CaseMark path={c.path} on={isCurrent} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13px] font-medium">{c.name}</div>
+                    <div className="truncate text-[15px] font-semibold">{c.name}</div>
                     {/* truncate from the left so the distinguishing folder name stays visible */}
                     <div className="mono truncate text-left text-faint [direction:rtl]" title={c.path}>
                       <bdi>{c.path}</bdi>
                     </div>
                   </div>
-                  <div className="shrink-0 text-right text-[11px] text-faint">
+                  <div className="shrink-0 text-right text-xs text-faint">
                     {c.error ? <span className="text-danger">{c.error}</span> : isCurrent ? <span className="text-accent">Open now</span> : plural(c.evidence_count ?? 0, "item")}
-                    {c.recent && !isCurrent && <div>recent</div>}
                   </div>
                 </button>
               </li>
@@ -339,7 +388,7 @@ function ImportArchive() {
       return post<CaseInfo>("/api/cases/open", { path: p });
     },
     onSuccess: async (c) => {
-      await qc.invalidateQueries();
+      await caseChanged(qc);
       toast.success("Case opened", c.name);
       setResult(null);
     },

@@ -38,6 +38,7 @@ import { ErrorState, Loading } from "@/components/ui";
 import { ViewerCanvas, type CanvasState, type HoverInfo, type OverlayBox, type Tool, type ViewerCanvasHandle } from "./ViewerCanvas";
 import type { DetectionBox, OcrResultRecord, DerivedRecord, EditorStep, Interp, OpSchema, OpsResponse, StepReport, StepValues, VerifyResult, ViewerInfo } from "./types";
 import { frameAt, frameTimeLabel, seekTime, stripFrames } from "./viewport";
+import { caseUrl } from "@/lib/caseSwitch";
 
 const TOOL_OPS = new Set(["crop", "horizon_band", "perspective"]);
 /** steps that move pixels: detection / OCR boxes no longer line up after them */
@@ -442,7 +443,7 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
                   videoRef.current = el;
                   setVideoEl(el);
                 }}
-                src={`/api/evidence/${id}/file`}
+                src={caseUrl(`/api/evidence/${id}/file`)}
                 preload="auto"
                 muted
                 playsInline
@@ -656,8 +657,8 @@ function VideoBar(props: {
             title={`Frame ${n + 1}`}
             aria-label={`Frame ${n + 1}`}
           >
-            <img src={`/api/viewer/${id}/frame/${n}?max_side=120`} alt="" className="h-12 w-auto bg-bg" loading="lazy" />
-            <span className="absolute right-0.5 bottom-0.5 rounded bg-bg/80 px-1 text-[10px] text-muted">{n + 1}</span>
+            <img src={caseUrl(`/api/viewer/${id}/frame/${n}?max_side=120`)} alt="" className="h-12 w-auto bg-bg" loading="lazy" />
+            <span className="absolute right-0.5 bottom-0.5 rounded bg-bg/80 px-1 text-[11px] text-muted">{n + 1}</span>
           </button>
         ))}
       </div>
@@ -740,11 +741,11 @@ function ProcessPanel(props: {
                   </div>
                   {open && op && (
                     <div className="space-y-2 border-t border-line px-2.5 py-2">
-                      <p className="text-[11px] leading-relaxed text-muted">{op.description}</p>
+                      <p className="text-xs leading-relaxed text-muted">{op.description}</p>
                       {op.params.map((p) => (
                         <ParamControl key={p.name} param={p} value={s.values[p.name]} onChange={(val) => updateStep(s.uid, { ...s.values, [p.name]: val })} />
                       ))}
-                      {op.indicator && <p className="text-[11px] text-faint">Method: {op.method}</p>}
+                      {op.indicator && <p className="text-xs text-faint">Method: {op.method}</p>}
                     </div>
                   )}
                   {rep && <ReportLine r={rep} />}
@@ -754,7 +755,7 @@ function ProcessPanel(props: {
           </ol>
         )}
         {hasForensic && (
-          <p className="mt-2 flex gap-1.5 text-[11px] leading-relaxed text-warn">
+          <p className="mt-2 flex gap-1.5 text-xs leading-relaxed text-warn">
             <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" /> Forensic views are indicators that need interpretation, not proof of editing. Note the method and settings with any finding.
           </p>
         )}
@@ -797,7 +798,7 @@ function ParamControl({ param: p, value, onChange }: { param: OpSchema["params"]
     return (
       <div className="text-xs">
         <div className="mb-1 text-muted">{p.label} (fractions of width, height)</div>
-        <div className="mono grid grid-cols-2 gap-x-3 text-[11px] text-faint">
+        <div className="mono grid grid-cols-2 gap-x-3 text-xs text-faint">
           {["TL", "TR", "BR", "BL"].map((n, i) => (
             <span key={n}>
               {n} {pts[i][0].toFixed(3)}, {pts[i][1].toFixed(3)}
@@ -827,7 +828,7 @@ function ParamControl({ param: p, value, onChange }: { param: OpSchema["params"]
           aria-label={`${p.label} value`}
         />
       </div>
-      {p.hint && <div className="mt-0.5 pl-30 text-[10px] text-faint">{p.hint}</div>}
+      {p.hint && <div className="mt-0.5 pl-30 text-[11px] text-faint">{p.hint}</div>}
     </label>
   );
 }
@@ -853,7 +854,7 @@ function ReportLine({ r }: { r: StepReport }) {
   const items = Object.entries(r).filter(([k]) => !REPORT_SKIP.has(k));
   if (!items.length) return null;
   return (
-    <div className="border-t border-line px-2.5 py-1.5 text-[11px] text-muted" data-testid="step-report">
+    <div className="border-t border-line px-2.5 py-1.5 text-xs text-muted" data-testid="step-report">
       {items.map(([k, v]) => (
         <span key={k} className="mr-3 inline-block">
           {REPORT_NAMES[k] ?? k}: <span className="mono text-fg">{Array.isArray(v) ? v.join(", ") : String(v)}</span>
@@ -894,7 +895,7 @@ function VersionsPanel({ info, onLoad, onReveal }: { info: ViewerInfo; onLoad: (
         return (
           <li key={d.id} className="rounded-md border border-line bg-panel-2 p-2">
             <div className="flex gap-2">
-              <img src={`/api/viewer/derived/${d.id}/thumb?max_side=160`} alt="" className="h-16 w-20 shrink-0 rounded border border-line bg-bg object-contain" />
+              <img src={caseUrl(`/api/viewer/derived/${d.id}/thumb?max_side=160`)} alt="" className="h-16 w-20 shrink-0 rounded border border-line bg-bg object-contain" />
               <div className="min-w-0 flex-1 text-xs">
                 <div className="truncate text-[13px] font-medium" title={d.label}>
                   {d.label}
@@ -932,7 +933,7 @@ function VersionsPanel({ info, onLoad, onReveal }: { info: ViewerInfo; onLoad: (
               </button>
             </div>
             {res && res !== "running" && typeof res !== "string" && (
-              <div className={`mt-2 flex gap-1.5 rounded border p-2 text-[11px] ${res.ok ? "border-ok/40 bg-ok/10 text-ok" : "border-danger/40 bg-danger/10 text-danger"}`} data-testid="verify-result">
+              <div className={`mt-2 flex gap-1.5 rounded border p-2 text-xs ${res.ok ? "border-ok/40 bg-ok/10 text-ok" : "border-danger/40 bg-danger/10 text-danger"}`} data-testid="verify-result">
                 {res.ok ? <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> : <ShieldAlert className="h-3.5 w-3.5 shrink-0" />}
                 <div>
                   <div>{res.file_ok ? "Stored file matches its recorded SHA-256." : `Stored file does not match its recorded SHA-256${res.file_error ? ` (${res.file_error})` : ""}.`}</div>
@@ -941,7 +942,7 @@ function VersionsPanel({ info, onLoad, onReveal }: { info: ViewerInfo; onLoad: (
                 </div>
               </div>
             )}
-            {typeof res === "string" && res !== "running" && <div className="mt-2 text-[11px] text-danger">{res}</div>}
+            {typeof res === "string" && res !== "running" && <div className="mt-2 text-xs text-danger">{res}</div>}
           </li>
         );
       })}
@@ -957,7 +958,7 @@ function InfoPanel({ info, ops, state, recipe, frame }: { info: ViewerInfo; ops:
     ["Item", `#${info.evidence.id} · ${info.kind}`],
     ["Stored size", `${info.width} × ${info.height} px`],
     ["Shown", state ? `${state.width} × ${state.height} px at ${Math.round(state.view.scale * 100)}%` : "—"],
-    ["SHA-256", <span key="s" className="mono break-all text-[11px]">{info.evidence.sha256}</span>],
+    ["SHA-256", <span key="s" className="mono break-all text-xs">{info.evidence.sha256}</span>],
   ];
   if (v)
     rows.push(
@@ -989,11 +990,11 @@ function InfoPanel({ info, ops, state, recipe, frame }: { info: ViewerInfo; ops:
       </div>
       <div>
         <div className="label">Current recipe (JSON)</div>
-        <pre className="mono max-h-48 overflow-auto rounded-md border border-line bg-bg p-2 text-[11px] text-muted">{JSON.stringify(recipe, null, 1)}</pre>
+        <pre className="mono max-h-48 overflow-auto rounded-md border border-line bg-bg p-2 text-xs text-muted">{JSON.stringify(recipe, null, 1)}</pre>
       </div>
       <div>
         <div className="label">Tools</div>
-        <div className="mono text-[11px] text-faint">{Object.entries(ops.tool_versions).map(([k, val]) => `${k} ${val}`).join(" · ")}</div>
+        <div className="mono text-xs text-faint">{Object.entries(ops.tool_versions).map(([k, val]) => `${k} ${val}`).join(" · ")}</div>
       </div>
     </div>
   );

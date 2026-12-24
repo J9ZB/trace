@@ -1,42 +1,31 @@
-import { CheckCircle2, Loader2, RefreshCw } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { startAnalysis, useCoverage, useRunningAnalysis } from "@/lib/analysis";
-import { ProgressBar } from "./ui";
 
-/** Sidebar block: analysis coverage, "Update analysis" button, live progress. */
+/** Status bar item: how much of the case has been analysed, and the button to catch up. */
 export function AnalysisStatus() {
   const { data } = useCoverage(true);
   const running = useRunningAnalysis();
-  if (!data) return null;
-  const pct = Math.round(data.fraction * 100);
+  if (!data || data.total === 0) return null;
+  const count = <span className="tabular-nums">{data.analysed}/{data.total}</span>;
 
   return (
-    <div className="rounded-md border border-line bg-bg p-2.5" data-testid="analysis-status">
-      <div className="mb-1.5 flex items-center justify-between text-[11px]">
-        <span className="font-medium text-muted">Analysis coverage</span>
-        <span className="tabular-nums text-faint">
-          {data.analysed}/{data.total} · {pct}%
-        </span>
-      </div>
-      <ProgressBar value={running ? running.progress : data.fraction} />
-      <div className="mt-2 flex items-center gap-2">
-        {running ? (
-          <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[11px] text-accent">
-            <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
-            <span className="truncate" title={running.message}>{running.message || "Analysing…"}</span>
-          </span>
-        ) : data.pending === 0 ? (
-          <span className="flex flex-1 items-center gap-1.5 text-[11px] text-ok">
-            <CheckCircle2 className="h-3 w-3" /> Analysis up to date
-          </span>
-        ) : (
-          <span className="flex-1 text-[11px] text-warn">{data.pending} item(s) not analysed</span>
-        )}
-        {!running && data.pending > 0 && (
-          <button className="btn btn-sm h-6 px-2 text-[11px]" onClick={() => startAnalysis(false)}>
-            <RefreshCw className="h-3 w-3" /> Update analysis
-          </button>
-        )}
-      </div>
+    <div className="flex h-8 min-w-0 shrink-0 items-center gap-2 px-2 text-xs text-lamp-ink" data-testid="analysis-status">
+      {running ? (
+        <>
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" aria-hidden />
+          <span title={running.message}>Analysing</span> {count}
+        </>
+      ) : data.pending === 0 ? (
+        <>
+          <CheckCircle2 className="h-3.5 w-3.5 text-ok" aria-hidden />
+          <span className="sr-only xl:not-sr-only">Analysis up to date</span> {count}
+        </>
+      ) : (
+        <>
+          <span className="text-warn">{data.pending} not analysed</span>
+          <button className="btn btn-sm h-6" onClick={() => startAnalysis(false)}>Update analysis</button>
+        </>
+      )}
     </div>
   );
 }

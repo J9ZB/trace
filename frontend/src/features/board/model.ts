@@ -357,7 +357,7 @@ export function matches(c: Card, info: CardInfo | undefined, q: string): boolean
 
 export const counts = (s: Snap): string => {
   const n = (k: number, w: string) => `${k} ${w}${k === 1 ? "" : "s"}`;
-  return [n(Object.keys(s.cards).length, "card"), n(Object.keys(s.groups).length, "group"), n(Object.keys(s.edges).length, "thread")].join(" – ");
+  return [n(Object.keys(s.cards).length, "card"), n(Object.keys(s.groups).length, "group"), n(Object.keys(s.edges).length, "thread")].join(", ");
 };
 
 /** Only web addresses become links: never javascript: or file:. */

@@ -159,7 +159,7 @@ function Body({ r, onSeek }: { r: Result; onSeek: (t: number) => void }) {
                 <span className="tabular-nums">{i.value === null ? "not found" : `${i.value} ${i.unit}`}</span>
                 <span className={`chip ${i.flag ? "bg-warn/15 text-warn" : "bg-raised text-muted"}`}>{i.flag === null ? "no limit" : i.flag ? "flagged" : "not flagged"}</span>
               </div>
-              <p className="text-[11px] text-muted">{i.rule} {i.innocent}</p>
+              <p className="text-xs text-muted">{i.rule} {i.innocent}</p>
             </div>
           ))}
         </div>
@@ -204,8 +204,8 @@ export function ResultCard({ r, evidenceId, shown, onShow, inReport, onReport, o
         {conf && <span className={`chip ${CONF[conf]}`}>{conf === "none" ? "no confidence" : `${conf} confidence`}</span>}
       </header>
       <Body r={r} onSeek={onSeek} />
-      {(conf || r.result.caveats) && <p className="mt-2 text-[11px] text-muted">Indicator, not proof. {r.result.caveats?.[0]}</p>}
-      <details className="mt-2 text-[11px] text-muted">
+      {(conf || r.result.caveats) && <p className="mt-2 text-xs text-muted">Indicator, not proof. {r.result.caveats?.[0]}</p>}
+      <details className="mt-2 text-xs text-muted">
         <summary className="cursor-pointer hover:text-fg">Method and settings</summary>
         <p className="mt-1">{r.result.method}</p>
         {r.result.caveats?.slice(1).map((c: string) => <p key={c} className="mt-1">{c}</p>)}
@@ -214,7 +214,7 @@ export function ResultCard({ r, evidenceId, shown, onShow, inReport, onReport, o
         </p>
       </details>
       <footer className="mt-2 flex flex-wrap items-center gap-1 border-t border-line pt-2">
-        <label className="mr-auto flex items-center gap-1.5 text-[11px] text-muted">
+        <label className="mr-auto flex items-center gap-1.5 text-xs text-muted">
           <input type="checkbox" className="accent-[var(--color-accent)]" checked={inReport} onChange={(e) => onReport(e.target.checked)} /> In report
         </label>
         {r.kind === "enf" && r.result.found && (

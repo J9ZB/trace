@@ -76,9 +76,9 @@ export function DataTable<T>({
         <div className="flex-1" />
         {toolbar}
       </div>
-      <div className="panel max-h-[calc(100vh-330px)] min-h-40 overflow-auto">
+      <div className="panel max-h-[calc(100vh-380px)] min-h-40 overflow-auto">
         <table className="w-full text-left text-xs" data-testid={testId}>
-          <thead className="sticky top-0 z-[1] bg-panel-2 text-[11px] text-faint">
+          <thead className="sticky top-0 z-[1] bg-panel-2 text-xs text-faint">
             <tr>
               {columns.map((c) => (
                 <th key={c.key} className="px-3 py-2 font-medium whitespace-nowrap" title={c.title}>

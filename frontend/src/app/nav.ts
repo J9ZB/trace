@@ -46,6 +46,14 @@ export const NAV: NavItem[] = [
   { path: "/log", label: "Log", icon: ScrollText, phase: 0, needsCase: true, description: "Audit log, chain verification, export" },
 ];
 
+/** Number keys 1 to 9 open the first nine screens that are built, in menu order. */
+export const DIGIT_NAV: NavItem[] = NAV.filter((n) => n.phase <= BUILT_PHASE).slice(0, 9);
+
+export function digitFor(path: string): string | null {
+  const i = DIGIT_NAV.findIndex((n) => n.path === path);
+  return i < 0 ? null : String(i + 1);
+}
+
 /** In production builds, screens from future phases are hidden entirely. */
 export function visibleNav(): NavItem[] {
   return import.meta.env.DEV ? NAV : NAV.filter((n) => n.phase <= BUILT_PHASE);

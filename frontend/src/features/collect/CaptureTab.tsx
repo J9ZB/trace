@@ -12,6 +12,7 @@ import { formatTime } from "@/lib/time";
 import { Section } from "@/components/ui";
 import { JobProgress } from "@/components/JobProgress";
 import { AnalysisFollowup } from "./AnalysisFollowup";
+import { caseUrl } from "@/lib/caseSwitch";
 
 type Stage = { kind: "idle" } | { kind: "running"; jobId: string } | { kind: "done"; result: CaptureResult } | { kind: "error"; message: string };
 
@@ -68,7 +69,7 @@ export function CaptureTab() {
               <input type="checkbox" className="mt-0.5 accent-[var(--color-accent)]" checked={media} onChange={(e) => setMedia(e.target.checked)} disabled={busy} />
               <span>
                 Also download the page's video/audio with yt-dlp
-                <span className="block text-[11px] text-faint">Public content only — no cookies or accounts are used. The .info.json is kept too.</span>
+                <span className="block text-xs text-faint">Public content only — no cookies or accounts are used. The .info.json is kept too.</span>
               </span>
             </label>
             <label className="block">
@@ -116,7 +117,7 @@ export function CaptureCard({ c, compact = false }: { c: CaptureRecord; compact?
   return (
     <div className={`grid gap-4 ${compact ? "md:grid-cols-[200px_1fr]" : "md:grid-cols-[280px_1fr]"}`} data-testid="capture-card">
       <button className="overflow-hidden rounded-md border border-line bg-raised" onClick={() => ids.png && open(ids.png)} disabled={!ids.png} title="Open the screenshot">
-        {ids.png ? <img src={`/api/evidence/${ids.png}/file`} alt="" className={`w-full object-cover object-top ${compact ? "h-32" : "h-56"}`} /> : (
+        {ids.png ? <img src={caseUrl(`/api/evidence/${ids.png}/file`)} alt="" className={`w-full object-cover object-top ${compact ? "h-32" : "h-56"}`} /> : (
           <div className={`flex items-center justify-center text-faint ${compact ? "h-32" : "h-56"}`}><AlertTriangle className="h-6 w-6" /></div>
         )}
       </button>
@@ -174,7 +175,7 @@ export function CaptureCard({ c, compact = false }: { c: CaptureRecord; compact?
         {!compact && Object.keys(c.headers).length > 0 && (
           <details className="text-xs">
             <summary className="cursor-pointer text-muted">Response headers ({Object.keys(c.headers).length})</summary>
-            <dl className="mono mt-1 grid grid-cols-[180px_1fr] gap-x-3 gap-y-0.5 text-[11px]">
+            <dl className="mono mt-1 grid grid-cols-[180px_1fr] gap-x-3 gap-y-0.5 text-xs">
               {Object.entries(c.headers).map(([k, v]) => (
                 <div key={k} className="contents"><dt className="truncate text-faint">{k}</dt><dd className="break-all">{v}</dd></div>
               ))}

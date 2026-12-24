@@ -147,7 +147,7 @@ function FromDevice() {
         </div>
       </div>
 
-      <Section title="Import from a path on this PC" actions={<span className="text-[11px] text-faint">Best for very large folders — nothing is uploaded, files are read in place.</span>}>
+      <Section title="Import from a path on this PC" actions={<span className="text-xs text-faint">Best for very large folders — nothing is uploaded, files are read in place.</span>}>
         <div className="flex gap-2">
           <textarea
             className="input h-auto min-h-[60px] py-2 font-mono text-xs"
@@ -278,7 +278,7 @@ function ReportTable({ icon, title, children }: { icon: React.ReactNode; title: 
 }
 
 const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="sticky top-0 bg-panel-2 px-3 py-2 text-[11px] font-medium text-faint">{children}</th>
+  <th className="sticky top-0 bg-panel-2 px-3 py-2 text-xs font-medium text-faint">{children}</th>
 );
 const Td = ({ children, className = "", title }: { children: React.ReactNode; className?: string; title?: string }) => (
   <td className={`px-3 py-1.5 ${className}`} title={title}>{children}</td>

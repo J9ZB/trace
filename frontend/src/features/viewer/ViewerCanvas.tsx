@@ -1,6 +1,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { Interp, RenderReport, StepValues } from "./types";
 import { constrain, fit, toImage, toScreen, zoomAt, zoomTo, type View } from "./viewport";
+import { caseUrl } from "@/lib/caseSwitch";
 
 /** Interactive overlays used while editing a step (values are fractions of the displayed image). */
 export type Tool =
@@ -56,7 +57,7 @@ interface Props {
   boxes?: OverlayBox[];
 }
 
-const BG = "#0b0d10";
+const BG = "#141414";
 const ACCENT = "#2dd4bf";
 
 export function renderUrl(id: number, recipe: StepValues[], frame: number | null): string {
@@ -90,7 +91,7 @@ function useBitmap(url: string | null) {
     setError(null);
     (async () => {
       try {
-        const res = await fetch(url, { signal: ctl.signal });
+        const res = await fetch(caseUrl(url), { signal: ctl.signal });
         if (!res.ok) {
           let msg = res.statusText;
           try {
@@ -260,7 +261,7 @@ export const ViewerCanvas = forwardRef<ViewerCanvasHandle, Props>(function Viewe
         const recipe = layerUrl === L.urlA ? [] : L.recipe;
         if (recipe.length) q.set("recipe", JSON.stringify(recipe));
         try {
-          const res = await fetch(`/api/viewer/${evidenceId}/view?${q}`);
+          const res = await fetch(caseUrl(`/api/viewer/${evidenceId}/view?${q}`));
           if (!res.ok) continue;
           const bmp = await createImageBitmap(await res.blob());
           tilesRef.current.set(layerUrl, { key, bmp });
@@ -322,13 +323,13 @@ export const ViewerCanvas = forwardRef<ViewerCanvasHandle, Props>(function Viewe
       ctx.arc(split, H / 2, 11, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "#05201c";
-      ctx.font = "600 11px Inter Variable, sans-serif";
+      ctx.font = "600 11px IBM Plex Sans Variable, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("⇆", split, H / 2 + 0.5);
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
-      ctx.font = "600 11px Inter Variable, sans-serif";
+      ctx.font = "600 11px IBM Plex Sans Variable, sans-serif";
       label(ctx, "Original", 10, 10);
       label(ctx, "Processed", W - 10, 10, true);
     } else if (L.main) {
@@ -543,7 +544,7 @@ function rectTool(ax: number, ay: number, bx: number, by: number): Tool {
 function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, right = false) {
   const w = ctx.measureText(text).width + 12;
   const lx = right ? x - w : x;
-  ctx.fillStyle = "rgba(11,13,16,0.75)";
+  ctx.fillStyle = "rgba(20,20,20,0.75)";
   ctx.fillRect(lx, y, w, 20);
   ctx.fillStyle = "#e6e9ee";
   ctx.fillText(text, lx + 6, y + 4);
@@ -613,10 +614,10 @@ function drawBoxes(ctx: CanvasRenderingContext2D, boxes: OverlayBox[], v: View) 
 }
 
 function tag(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string = ACCENT) {
-  ctx.font = "600 11px Inter Variable, sans-serif";
+  ctx.font = "600 11px IBM Plex Sans Variable, sans-serif";
   ctx.textBaseline = "top";
   const w = ctx.measureText(text).width + 10;
-  ctx.fillStyle = "rgba(11,13,16,0.8)";
+  ctx.fillStyle = "rgba(20,20,20,0.8)";
   ctx.fillRect(x, y, w, 18);
   ctx.fillStyle = color;
   ctx.fillText(text, x + 5, y + 3);

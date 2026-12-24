@@ -14,6 +14,7 @@ import { ErrorState, Loading } from "@/components/ui";
 import { JsonTree, KindChip, Thumb } from "@/components/evidence";
 import { platformLabel } from "@/lib/accounts";
 import type { DerivedRecord } from "@/features/viewer/types";
+import { caseUrl } from "@/lib/caseSwitch";
 
 export function EvidenceDrawer() {
   const id = useUi((s) => s.openEvidence);
@@ -43,12 +44,17 @@ function DrawerBody({ id }: { id: number }) {
 
   return (
     <>
-      <div className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-5">
+      <div className="flex shrink-0 items-center gap-3 px-5 pt-4">
         <KindChip kind={ev.kind} />
-        <Dialog.Title className="min-w-0 flex-1 truncate text-[15px] font-semibold" title={ev.original_name}>
+        <Dialog.Title className="min-w-0 flex-1 truncate text-lg font-semibold" title={ev.original_name}>
           {ev.original_name}
         </Dialog.Title>
         <span className="text-xs text-faint">#{ev.id}</span>
+        <Dialog.Close className="text-faint hover:text-fg" aria-label="Close">
+          <X className="h-4 w-4" />
+        </Dialog.Close>
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-5 pt-3 pb-4">
         {(ev.kind === "image" || ev.kind === "video") && (
           <button className="btn btn-sm btn-primary" onClick={() => openViewer({ id: ev.id })} title="Zoom, filters, forensic views, frame stepping">
             <ScanEye className="h-3.5 w-3.5" /> Open in viewer
@@ -68,9 +74,6 @@ function DrawerBody({ id }: { id: number }) {
         <a className="btn btn-sm" href={`/api/evidence/${ev.id}/file?download=true`} download>
           <Download className="h-3.5 w-3.5" /> Save copy
         </a>
-        <Dialog.Close className="text-faint hover:text-fg" aria-label="Close">
-          <X className="h-4 w-4" />
-        </Dialog.Close>
       </div>
 
       <Tabs.Root defaultValue="overview" className="flex min-h-0 flex-1 flex-col">
@@ -169,7 +172,7 @@ function DrawerBody({ id }: { id: number }) {
             {data.hashes.length > 0 && (
               <div className="overflow-hidden rounded-md border border-line">
                 <table className="w-full text-xs">
-                  <thead className="bg-panel-2 text-[11px] text-faint">
+                  <thead className="bg-panel-2 text-xs text-faint">
                     <tr><th className="px-3 py-1.5 text-left font-medium">Frame</th><th className="px-3 py-1.5 text-left font-medium">Time</th><th className="px-3 py-1.5 text-left font-medium">pHash</th><th className="px-3 py-1.5 text-left font-medium">dHash</th><th className="px-3 py-1.5 text-left font-medium">aHash</th></tr>
                   </thead>
                   <tbody className="mono">
@@ -192,8 +195,8 @@ function DrawerBody({ id }: { id: number }) {
                 <div className="grid gap-3 sm:grid-cols-2">
                   {Object.entries(md.jpeg_qtables).map(([k, t]) => (
                     <div key={k} className="rounded-md border border-line p-2">
-                      <div className="mb-1 text-[11px] text-faint">Table {k} {k === "0" ? "(luminance)" : "(chrominance)"}</div>
-                      <div className="mono grid grid-cols-8 gap-x-2 text-[11px]">{t.map((v, i) => <span key={i} className="text-right">{v}</span>)}</div>
+                      <div className="mb-1 text-xs text-faint">Table {k} {k === "0" ? "(luminance)" : "(chrominance)"}</div>
+                      <div className="mono grid grid-cols-8 gap-x-2 text-xs">{t.map((v, i) => <span key={i} className="text-right">{v}</span>)}</div>
                     </div>
                   ))}
                 </div>
@@ -222,7 +225,7 @@ function DrawerBody({ id }: { id: number }) {
 }
 
 function Preview({ id, kind, mime, hasThumb }: { id: number; kind: string; mime: string; hasThumb: boolean }) {
-  const src = `/api/evidence/${id}/file`;
+  const src = caseUrl(`/api/evidence/${id}/file`);
   if (kind === "image" && /^image\/(jpeg|png|gif|webp|bmp|svg\+xml|avif)$/.test(mime))
     return <img src={src} alt="" className="max-h-[360px] w-full rounded-md border border-line bg-bg object-contain" />;
   if (kind === "video") return <video src={src} controls preload="metadata" className="max-h-[360px] w-full rounded-md border border-line bg-black" />;
@@ -354,7 +357,7 @@ function Provenance({ data }: { data: EvidenceDetail }) {
                   <span className="mono">{recorded.join(" · ")}</span>
                 </div>
               )}
-              <div className="mt-1 mono truncate text-[11px] text-faint" title={m.uri}>{m.uri}</div>
+              <div className="mt-1 mono truncate text-xs text-faint" title={m.uri}>{m.uri}</div>
             </div>
           );
         })}
@@ -388,11 +391,11 @@ function DerivedFiles({ id }: { id: number }) {
             onClick={() => openViewer({ id, recipe: d.recipe, frame: d.frame_index })}
             title={d.recipe.length ? "Open in the viewer with this recipe" : "Open this frame in the viewer"}
           >
-            <img src={`/api/viewer/derived/${d.id}/thumb?max_side=200`} alt="" className="h-24 w-full bg-bg object-contain" />
+            <img src={caseUrl(`/api/viewer/derived/${d.id}/thumb?max_side=200`)} alt="" className="h-24 w-full bg-bg object-contain" />
             <div className="p-1.5">
               <div className="truncate font-medium" title={d.label}>{d.label}</div>
               <div className="text-faint">#{d.id} · {d.kind === "frame" ? "frame" : "version"} · {formatTime(d.created_at, zone, { seconds: false })}</div>
-              <div className="mono truncate text-[10px] text-faint" title={d.sha256}>{d.sha256.slice(0, 16)}…</div>
+              <div className="mono truncate text-[11px] text-faint" title={d.sha256}>{d.sha256.slice(0, 16)}…</div>
             </div>
           </button>
         ))}

@@ -11,6 +11,8 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api import (
     accounts,
@@ -51,6 +53,27 @@ for r in (system.router, cases.router, evidence.router, analysis.router, log.rou
           posts.router, collect.router, session.router, timeline.router, viewer.router, texts.router, objects.router,
           board.router, audio.router):
     app.include_router(r)
+
+
+class AskAgain:
+    """Item numbers restart in every case, so a browser may not reuse an API answer on its own judgement."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or not scope["path"].startswith("/api/"):
+            return await self.app(scope, receive, send)
+
+        async def tagged(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                MutableHeaders(scope=message).setdefault("Cache-Control", "no-cache")
+            await send(message)
+
+        await self.app(scope, receive, tagged)
+
+
+app.add_middleware(AskAgain)
 
 
 @app.exception_handler(case_mod.CaseError)

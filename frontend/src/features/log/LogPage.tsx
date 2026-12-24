@@ -130,7 +130,7 @@ export function LogPage() {
         ) : (
           <div className="panel overflow-hidden">
             <table className="w-full text-left text-xs" data-testid="log-table">
-              <thead className="bg-panel-2 text-[11px] text-faint">
+              <thead className="bg-panel-2 text-xs text-faint">
                 <tr>
                   <th className="w-16 px-3 py-2 font-medium">#</th>
                   <th className="w-56 px-3 py-2 font-medium">Time</th>
@@ -216,7 +216,7 @@ function VerifyBanner({ v, zone, onClose, onJump }: { v: VerifyResult; zone: str
               ))}
             </ul>
           )}
-          <div className="mt-2 text-[11px] text-faint">This check was itself recorded as a new log entry.</div>
+          <div className="mt-2 text-xs text-faint">This check was itself recorded as a new log entry.</div>
         </div>
         <button className="text-faint hover:text-fg" onClick={onClose} aria-label="Dismiss"><X className="h-4 w-4" /></button>
       </div>

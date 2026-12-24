@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -6,16 +6,17 @@ import {
 } from "lucide-react";
 import { SendToBoard } from "@/features/board/send";
 import { Modal } from "@/components/Modal";
-import { api, get, post, type CaseInfo } from "@/lib/api";
+import { api, get, post } from "@/lib/api";
 import { useCurrentCase, useDisplayZone } from "@/lib/queries";
 import { toast, useUi } from "@/lib/stores";
 import { errorMessage, formatBytes } from "@/lib/format";
-import { formatTime, offsetLabel, type TzMode, localTimeZone } from "@/lib/time";
+import { formatTime } from "@/lib/time";
 import { EmptyState, ErrorState, Field, Loading } from "@/components/ui";
 import { AccountFilter } from "@/features/library/LibraryPage";
 import { DAY, HOUR, spanLabel, wall } from "./scale";
-import { CANVAS_H, TimelineCanvas, type TimelineHandle } from "./TimelineCanvas";
+import { CANVAS_H, setLowLanes, TimelineCanvas, type TimelineHandle } from "./TimelineCanvas";
 import { prepare, type Mode, type TimelineData, type TimelineItem } from "./types";
+import { caseUrl } from "@/lib/caseSwitch";
 
 const PRESETS: [string, number][] = [["1 h", HOUR], ["12 h", 12 * HOUR], ["24 h", DAY], ["7 d", 7 * DAY]];
 
@@ -29,7 +30,15 @@ function loadMode(): Mode {
 
 const iso = (t: number) => new Date(t).toISOString().replace(/\.\d{3}Z$/, "Z");
 
+const lowWindow = window.matchMedia("(max-height: 849px)");
+const onLowWindow = (cb: () => void) => {
+  lowWindow.addEventListener("change", cb);
+  return () => lowWindow.removeEventListener("change", cb);
+};
+
 export function TimelinePage() {
+  const low = useSyncExternalStore(onLowWindow, () => lowWindow.matches);
+  setLowLanes(low);
   const qc = useQueryClient();
   const zone = useDisplayZone();
   const { data: c } = useCurrentCase();
@@ -91,7 +100,7 @@ export function TimelinePage() {
   const hide = useMutation({
     mutationFn: (keys: string[]) => post<{ hidden: string[] }>("/api/timeline/hide", { keys }),
     onSuccess: (r) => {
-      toast.success(`Removed ${r.hidden.length} item(s) from the timeline`, "The evidence is untouched; use “Restore removed” to bring them back.");
+      toast.success(`Hid ${r.hidden.length} item(s) from the timeline`, "The evidence is untouched; use “Show hidden” to bring them back.");
       setSelected(new Set());
       refresh();
     },
@@ -100,7 +109,7 @@ export function TimelinePage() {
   const restore = useMutation({
     mutationFn: () => api<{ restored: string[] }>("/api/timeline/hide", { method: "DELETE" }),
     onSuccess: (r) => {
-      toast.success(`Restored ${r.restored.length} item(s)`);
+      toast.success(`${r.restored.length} item(s) shown again`);
       refresh();
     },
   });
@@ -148,9 +157,9 @@ export function TimelinePage() {
   return (
     <div className="flex flex-col">
       {/* header */}
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-2 border-b border-line px-6 pt-4 pb-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-6 pt-4 pb-3">
         <div className="min-w-0">
-          <h1 className="text-[19px] font-semibold tracking-tight">Timeline</h1>
+          <h1 className="title text-[34px]">Timeline</h1>
           <div className="mt-0.5 text-xs text-muted" data-testid="timeline-range">
             {lo !== null && hi !== null ? (
               <>
@@ -161,7 +170,6 @@ export function TimelinePage() {
           </div>
         </div>
         <div className="flex-1" />
-        <ZoneSelect caseInfo={c} />
         <div className="flex rounded-md border border-line-strong p-0.5 text-xs" role="radiogroup" aria-label="Place media by">
           {(["capture", "post"] as const).map((m) => (
             <button key={m} role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={`rounded px-2.5 py-1 ${mode === m ? "bg-raised text-accent" : "text-muted hover:text-fg"}`}>
@@ -170,6 +178,10 @@ export function TimelinePage() {
           ))}
         </div>
         <AccountFilter value={account} onChange={setAccount} />
+        <div className="flex items-center gap-1" role="group" aria-label="Export">
+          <Download className="h-3.5 w-3.5 text-faint" />
+          {(["png", "csv", "json"] as const).map((f) => <button key={f} className="btn btn-sm" disabled={!prepared.length} onClick={() => void exportAs(f)}>{f.toUpperCase()}</button>)}
+        </div>
       </div>
 
       {/* toolbar */}
@@ -181,8 +193,8 @@ export function TimelinePage() {
         <button className="btn btn-sm" disabled={selEvents.length !== 1} onClick={() => setDialog({ kind: "event", edit: selEvents[0].item })} title="Rename or edit the selected event"><Pencil className="h-3.5 w-3.5" /> Rename</button>
         <button className="btn btn-sm" disabled={!selEvents.length || delEvents.isPending} onClick={() => delEvents.mutate(selEvents.map((p) => p.item.event_id!))} title="Delete the selected events"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
         <ShowInLibrary id={firstMedia?.item.evidence_id ?? null} />
-        <button className="btn btn-sm" disabled={!selHideable.length || hide.isPending} onClick={() => hide.mutate(selHideable.map((p) => p.item.key))} title="Remove the selected media / posts from the timeline (the evidence is not changed)"><EyeOff className="h-3.5 w-3.5" /> Remove selected</button>
-        {(data?.counts.hidden ?? 0) > 0 && <button className="btn btn-sm btn-ghost" onClick={() => restore.mutate()}><RotateCcw className="h-3.5 w-3.5" /> Restore removed ({data!.counts.hidden})</button>}
+        <button className="btn btn-sm" disabled={!selHideable.length || hide.isPending} onClick={() => hide.mutate(selHideable.map((p) => p.item.key))} title="Remove the selected media / posts from the timeline (the evidence is not changed)"><EyeOff className="h-3.5 w-3.5" /> Hide</button>
+        {(data?.counts.hidden ?? 0) > 0 && <button className="btn btn-sm btn-ghost" onClick={() => restore.mutate()}><RotateCcw className="h-3.5 w-3.5" /> Show hidden ({data!.counts.hidden})</button>}
         <button className="btn btn-sm btn-ghost" disabled={!selected.size && until === null} onClick={() => { setSelected(new Set()); setUntil(null); }}><X className="h-3.5 w-3.5" /> Clear</button>
         <span className="mx-1 h-5 w-px bg-line" />
         {PRESETS.map(([l, ms]) => <button key={l} className="btn btn-sm btn-ghost" onClick={() => canvas.current?.zoomTo(ms)}>{l}</button>)}
@@ -196,10 +208,6 @@ export function TimelinePage() {
         </button>
         <span className="flex-1" />
         <button className={`btn btn-sm btn-ghost ${legend ? "text-accent" : ""}`} onClick={() => setLegend(!legend)} aria-pressed={legend}><Key className="h-3.5 w-3.5" /> Legend</button>
-        <div className="flex items-center gap-1" role="group" aria-label="Export">
-          <Download className="h-3.5 w-3.5 text-faint" />
-          {(["png", "csv", "json"] as const).map((f) => <button key={f} className="btn btn-sm" disabled={!prepared.length} onClick={() => void exportAs(f)}>{f.toUpperCase()}</button>)}
-        </div>
       </div>
 
       {legend && <Legend />}
@@ -235,6 +243,7 @@ export function TimelinePage() {
           ) : (
             <div className="panel overflow-hidden" style={{ minHeight: CANVAS_H }}>
               <TimelineCanvas
+                low={low}
                 ref={canvas}
                 items={prepared}
                 mode={mode}
@@ -253,7 +262,7 @@ export function TimelinePage() {
             </div>
           )}
           {prepared.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-x-4 text-[11px] text-faint">
+            <div className="mt-2 flex flex-wrap gap-x-4 text-xs text-faint">
               <span>{data!.counts.capture} media · {data!.counts.post} posts · {data!.counts.external} events</span>
               {data!.counts.weak > 0 && <span className="text-warn">{data!.counts.weak} with weak times (dashed)</span>}
               {data!.counts.no_time > 0 && <span>{data!.counts.no_time} media without any time are not shown</span>}
@@ -263,7 +272,7 @@ export function TimelinePage() {
           )}
         </div>
         {sel.length > 0 && (
-          <aside className="sticky top-0 max-h-screen w-[340px] shrink-0 overflow-y-auto border-l border-line bg-panel p-4" data-testid="timeline-panel">
+          <aside className="sticky top-0 max-h-[calc(100vh-44px)] w-[340px] shrink-0 overflow-y-auto border-l border-line bg-panel p-4" data-testid="timeline-panel">
             {single ? <ItemPanel p={single.item} placed={single.t} fallback={single.fallback} mode={mode} onEdit={() => setDialog({ kind: "event", edit: single.item })} onFocus={() => canvas.current?.centerOn(single.t)} /> : (
               <div className="space-y-2 text-[13px]">
                 <div className="font-medium">{sel.length} items selected</div>
@@ -286,28 +295,8 @@ function ShowInLibrary({ id }: { id: number | null }) {
   const open = useUi((s) => s.setOpenEvidence);
   return (
     <button className="btn btn-sm" disabled={id === null} onClick={() => { navigate("/library"); open(id); }} title="Open the selected media in the Library">
-      <Images className="h-3.5 w-3.5" /> Show in library
+      <Images className="h-3.5 w-3.5" /> In library
     </button>
-  );
-}
-
-function ZoneSelect({ caseInfo }: { caseInfo: CaseInfo | null | undefined }) {
-  const mode = useUi((s) => s.tzMode);
-  const setMode = useUi((s) => s.setTzMode);
-  const now = new Date();
-  const opts: { m: TzMode; label: string; zone: string }[] = [
-    { m: "utc", label: "UTC", zone: "UTC" },
-    { m: "case", label: "Case", zone: caseInfo?.timezone_default || "UTC" },
-    { m: "local", label: "PC", zone: localTimeZone() },
-  ];
-  return (
-    <div className="flex rounded-md border border-line-strong p-0.5 text-xs" role="radiogroup" aria-label="Timeline timezone">
-      {opts.map((o) => (
-        <button key={o.m} role="radio" aria-checked={mode === o.m} onClick={() => setMode(o.m)} title={o.zone} className={`rounded px-2.5 py-1 ${mode === o.m ? "bg-raised text-accent" : "text-muted hover:text-fg"}`}>
-          {o.label} <span className="text-faint">{offsetLabel(now, o.zone)}</span>
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -315,8 +304,8 @@ function Legend() {
   const row = "flex items-center gap-2";
   return (
     <div className="flex flex-wrap gap-x-6 gap-y-2 border-b border-line bg-panel-2 px-6 py-2.5 text-xs text-muted" data-testid="timeline-legend">
-      <span className={row}><span className="h-4 w-4 rounded border-2 border-accent" /> Image</span>
-      <span className={row}><span className="h-4 w-4 rounded border-2 border-blue" /> Video</span>
+      <span className={row}><span className="h-4 w-4 rounded border-2 border-blue" /> Image</span>
+      <span className={row}><span className="h-4 w-4 rounded border-2 border-accent" /> Video</span>
       <span className={row}><span className="h-4 w-4 rounded border-2 border-warn" /> Audio</span>
       <span className={row}><span className="h-4 w-4 rounded border-2 border-dashed border-muted" /> Weak time (file modified date) or placed at the other time</span>
       <span className={row}><span className="h-4 w-4 rounded border-2 border-danger" /> Captured after posting (impossible)</span>
@@ -324,8 +313,8 @@ function Legend() {
       <span className={row}><span className="h-3 w-6 rounded-sm border-l-[3px] border-[#a855f7] bg-[#a855f733]" /> External event</span>
       <span className={row}><span className="h-3 w-6 rounded-sm border border-dashed border-[#64748b]" /> Note</span>
       <span className={row}><span className="h-px w-6 bg-line-strong" /> Capture ↔ post connector</span>
-      <span className={row}><span className="rounded-full bg-raised px-1.5 text-[10px] text-fg">2</span> Position in a stack</span>
-      <span className={row}><span className="rounded-full bg-accent px-1.5 text-[10px] text-bg">+3</span> More items here — zoom in</span>
+      <span className={row}><span className="rounded-full bg-raised px-1.5 text-[11px] text-fg">2</span> Position in a stack</span>
+      <span className={row}><span className="rounded-full bg-accent px-1.5 text-[11px] text-bg">+3</span> More items here — zoom in</span>
     </div>
   );
 }
@@ -340,11 +329,11 @@ function ItemPanel({ p, placed, fallback, mode, onEdit, onFocus }: { p: Timeline
     <div className="space-y-4 text-[13px]">
       {p.lane === "capture" && p.evidence_id && (
         <button className="block w-full overflow-hidden rounded-md border border-line bg-raised" onClick={() => openEv(p.evidence_id!)}>
-          {p.has_thumb ? <img src={`/api/evidence/${p.evidence_id}/thumb`} alt="" className="max-h-56 w-full object-contain" /> : <div className="py-10 text-center text-xs text-faint">{p.kind} — no preview</div>}
+          {p.has_thumb ? <img src={caseUrl(`/api/evidence/${p.evidence_id}/thumb`)} alt="" className="max-h-56 w-full object-contain" /> : <div className="py-10 text-center text-xs text-faint">{p.kind} — no preview</div>}
         </button>
       )}
       <div>
-        <div className="text-[11px] tracking-wide text-faint uppercase">{p.lane === "capture" ? `Media · ${p.kind}` : p.lane === "post" ? `Post · ${p.kind}` : p.kind === "note" ? "Note" : "External event"}</div>
+        <div className="text-xs text-faint">{p.lane === "capture" ? `Media · ${p.kind}` : p.lane === "post" ? `Post · ${p.kind}` : p.kind === "note" ? "Note" : "External event"}</div>
         <div className="mt-0.5 font-medium break-words" dir="auto">{p.lane === "post" ? (p.text || p.title || "(no text)") : p.title}</div>
         {p.lane === "external" && p.text && <p className="mt-1 text-xs whitespace-pre-wrap text-muted" dir="auto">{p.text}</p>}
       </div>
@@ -364,7 +353,7 @@ function ItemPanel({ p, placed, fallback, mode, onEdit, onFocus }: { p: Timeline
         )}
         {p.account && <><dt className="text-muted">Account</dt><dd>@{p.account.handle}</dd></>}
         {p.hashtags && p.hashtags.length > 0 && <><dt className="text-muted">Hashtags</dt><dd className="text-accent">{p.hashtags.map((h) => `#${h}`).join(" ")}</dd></>}
-        {p.sha256 && <><dt className="text-muted">SHA-256</dt><dd className="mono break-all text-[10px] text-faint">{p.sha256}</dd></>}
+        {p.sha256 && <><dt className="text-muted">SHA-256</dt><dd className="mono break-all text-[11px] text-faint">{p.sha256}</dd></>}
       </dl>
       {p.flag_note && <div className="flex gap-2 rounded-md border border-danger/40 bg-danger/10 p-2.5 text-xs text-danger"><AlertTriangle className="h-4 w-4 shrink-0" />{p.flag_note}</div>}
       <div className="flex flex-wrap gap-1.5">

@@ -82,7 +82,7 @@ export function LibraryDialog({ onClose, onAdd, used, initialKind = "" }: P & { 
                     <Thumb id={i.id} kind={i.kind} hasThumb={i.has_thumb} className="h-24 w-full" fit="contain" />
                     <div className="px-2 py-1.5">
                       <div className="truncate text-xs">{i.original_name}</div>
-                      <div className="mt-1 flex items-center gap-1.5"><KindChip kind={i.kind} />{(used.media?.has(i.id) || used.model?.has(i.id)) && <span className="text-[10px] text-faint">on the board</span>}</div>
+                      <div className="mt-1 flex items-center gap-1.5"><KindChip kind={i.kind} />{(used.media?.has(i.id) || used.model?.has(i.id)) && <span className="text-[11px] text-faint">on the board</span>}</div>
                     </div>
                     {on && <span className="absolute top-1.5 right-1.5 rounded-full bg-accent p-0.5 text-bg"><Check className="h-3 w-3" /></span>}
                   </button>
@@ -120,7 +120,7 @@ export function PostDialog({ onClose, onAdd, used }: P) {
           <>
             {data.items.map((p) => (
               <button key={p.id} onClick={() => setSel((m) => toggle(m, p.id, true))} aria-pressed={sel.has(p.id)} data-testid="pick-item" className={`block w-full rounded-md border px-3 py-2 text-left ${sel.has(p.id) ? "border-accent bg-accent/8" : "border-line hover:border-line-strong"}`}>
-                <div className="flex gap-2 text-[11px] text-muted"><span className="text-accent">{platformLabel(p.platform)}</span>{p.account && <span>@{p.account.handle}</span>}<span>{p.posted_at_utc ? formatTime(p.posted_at_utc, zone) : "no date"}</span>{used.post?.has(p.id) && <span className="ml-auto text-faint">on the board</span>}</div>
+                <div className="flex gap-2 text-xs text-muted"><span className="text-accent">{platformLabel(p.platform)}</span>{p.account && <span>@{p.account.handle}</span>}<span>{p.posted_at_utc ? formatTime(p.posted_at_utc, zone) : "no date"}</span>{used.post?.has(p.id) && <span className="ml-auto text-faint">on the board</span>}</div>
                 <div dir="auto" className="mt-0.5 line-clamp-2 text-[13px]">{p.text || p.title || "No text"}</div>
               </button>
             ))}
@@ -195,7 +195,7 @@ export function LinkDialog({ onClose, onAdd, used }: P) {
             {list.map((c) => (
               <button key={c.id} className="block w-full rounded-md border border-line px-3 py-2 text-left hover:border-line-strong" onClick={() => onAdd([{ type: "link", ref_id: c.id, data: {} }])} data-testid="pick-item">
                 <div className="truncate text-[13px]">{c.title || c.final_url || c.url}</div>
-                <div className="truncate text-[11px] text-muted">{formatTime(c.captured_at, zone)} · {c.final_url || c.url}{used.link?.has(c.id) && " · on the board"}</div>
+                <div className="truncate text-xs text-muted">{formatTime(c.captured_at, zone)} · {c.final_url || c.url}{used.link?.has(c.id) && " · on the board"}</div>
               </button>
             ))}
             {!list.length && <p className="text-xs text-muted">Nothing matches.</p>}

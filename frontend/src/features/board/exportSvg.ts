@@ -78,9 +78,9 @@ export function buildSvg(snap: Snap, info: Record<string, CardInfo>, o: ExportOp
     });
   const one = (x: number, y: number, w: number, s: string, size: number, color: string, bold = false) => text(x, y, w, wrap(s.replace(/\s+/g, " "), w, size, 1, o.measure, bold), size, color, bold);
   const picture = (c: Card, x: number, y: number, w: number, h: number, fit: "meet" | "slice" = "meet", missing = "No preview") => {
-    out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#0b0d10"/>`);
+    out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#141414"/>`);
     if (o.images[c.id]) out.push(`<svg x="${x}" y="${y}" width="${w}" height="${h}"><image href="${esc(o.images[c.id])}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid ${fit}"/></svg>`);
-    else one(x + 10, y + h / 2 - 8, w - 20, missing, 11, "#6b7380");
+    else one(x + 10, y + h / 2 - 8, w - 20, missing, 11, "#a3a3a3");
   };
 
   for (const { g, r } of frames) {
@@ -98,20 +98,20 @@ export function buildSvg(snap: Snap, info: Record<string, CardInfo>, o: ExportOp
       continue;
     }
     const note = c.type === "note";
-    out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${note ? "#fde68a" : "#14171c"}" stroke="${note ? "#fcd34d" : "#343a44"}"/>`);
+    out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${note ? "#fde68a" : "#222222"}" stroke="${note ? "#fcd34d" : "#4d4d4d"}"/>`);
     if (note) {
       text(x + 12, y + 10, w - 24, wrap(plainNote(str(c.data.text)), w - 24, 13, Math.max(1, Math.floor((h - 20) / 17.6)), o.measure), 13, "#292524");
     } else if (c.type === "person") {
-      out.push(`<circle cx="${x + 34}" cy="${y + h / 2}" r="20" fill="#21262e"/>`);
+      out.push(`<circle cx="${x + 34}" cy="${y + h / 2}" r="20" fill="#313131"/>`);
       const name = cardTitle(c, i);
-      out.push(`<text x="${x + 34}" y="${y + h / 2 + 5}" font-size="15" fill="#2dd4bf" text-anchor="middle" font-weight="600">${esc([...name][0]?.toUpperCase() ?? "?")}</text>`);
+      out.push(`<text x="${x + 34}" y="${y + h / 2 + 5}" font-size="15" fill="#ffa047" text-anchor="middle" font-weight="600">${esc([...name][0]?.toUpperCase() ?? "?")}</text>`);
       const handle = str(c.data.handle) || i?.handle || "";
       one(x + 64, y + h / 2 - 28, w - 74, name, 13, "#e6e9ee", true);
-      if (handle) one(x + 64, y + h / 2 - 9, w - 74, `@${handle.replace(/^@/, "")}${i?.platform ? ` · ${platformLabel(i.platform)}` : ""}`, 11, "#9aa3af");
-      if (str(c.data.role)) one(x + 64, y + h / 2 + 8, w - 74, str(c.data.role), 11, "#2dd4bf");
+      if (handle) one(x + 64, y + h / 2 - 9, w - 74, `@${handle.replace(/^@/, "")}${i?.platform ? ` · ${platformLabel(i.platform)}` : ""}`, 11, "#c2c2c2");
+      if (str(c.data.role)) one(x + 64, y + h / 2 + 8, w - 74, str(c.data.role), 11, "#ffa047");
     } else if (c.type === "post") {
       one(x + 10, y + 8, w - 20, i?.author || "Unknown author", 12, "#e6e9ee", true);
-      one(x + 10, y + 25, w - 20, `${platformLabel(i?.platform ?? "")}${i?.posted_at_utc ? ` · ${o.formatDate(i.posted_at_utc)}` : " · no date"}`, 10, "#9aa3af");
+      one(x + 10, y + 25, w - 20, `${platformLabel(i?.platform ?? "")}${i?.posted_at_utc ? ` · ${o.formatDate(i.posted_at_utc)}` : " · no date"}`, 10, "#c2c2c2");
       const ph = i?.image ? Math.max(0, h - 104) : 0;
       if (ph > 20) picture(c, x + 1, y + 44, w - 2, ph, "slice");
       const ty = y + 48 + (ph > 20 ? ph + 4 : 0);
@@ -120,7 +120,7 @@ export function buildSvg(snap: Snap, info: Record<string, CardInfo>, o: ExportOp
       const badge = c.type === "media" ? sourceBadge(c, i) : c.type === "link" ? str(c.data.url) || i?.url || "" : c.type === "map" ? `${Number(c.data.lat).toFixed(6)}, ${Number(c.data.lon).toFixed(6)}` : "3D model, view only";
       picture(c, x + 1, y + 1, w - 2, h - 45, c.type === "link" || c.type === "map" ? "slice" : "meet", c.type === "link" ? "No screenshot" : "No preview");
       one(x + 10, y + h - 40, w - 20, cardTitle(c, i), 12, "#e6e9ee", true);
-      one(x + 10, y + h - 21, w - 20, badge, 10, "#9aa3af");
+      one(x + 10, y + h - 21, w - 20, badge, 10, "#c2c2c2");
     }
   }
   // labels last: on top of the cards they pass
@@ -128,12 +128,12 @@ export function buildSvg(snap: Snap, info: Record<string, CardInfo>, o: ExportOp
     if (!e.label) continue;
     const label = wrap(e.label, 160, 11, 1, o.measure, true)[0];
     const lw = o.measure(label, 11, true) + 18;
-    out.push(`<rect x="${p.mid.x - lw / 2}" y="${p.mid.y - 11}" width="${lw}" height="22" rx="11" fill="#14171c" stroke="${e.color}"/>`);
+    out.push(`<rect x="${p.mid.x - lw / 2}" y="${p.mid.y - 11}" width="${lw}" height="22" rx="11" fill="#222222" stroke="${e.color}"/>`);
     out.push(`<text x="${p.mid.x}" y="${p.mid.y + 4}" font-size="11" font-weight="600" fill="${e.color}" text-anchor="middle">${esc(label)}</text>`);
   }
   const head: string[] = out.splice(0);
-  one(vx + PAD, vy + 22, width - 2 * PAD, o.title, 13, "#9aa3af", true);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${vx} ${vy} ${width} ${height}" font-family="${FONT}"><rect x="${vx}" y="${vy}" width="${width}" height="${height}" fill="#0b0d10"/>${out.join("")}${head.join("")}</svg>`;
+  one(vx + PAD, vy + 22, width - 2 * PAD, o.title, 13, "#c2c2c2", true);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${vx} ${vy} ${width} ${height}" font-family="${FONT}"><rect x="${vx}" y="${vy}" width="${width}" height="${height}" fill="#141414"/>${out.join("")}${head.join("")}</svg>`;
   return { svg, width, height };
 }
 

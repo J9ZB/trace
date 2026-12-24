@@ -34,7 +34,7 @@ async function loadModel(url: string, name: string): Promise<THREE.Object3D> {
     if (g.index) {
       if (!g.hasAttribute("normal")) g.computeVertexNormals();
       obj = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: coloured ? "#ffffff" : "#b8c0cc", vertexColors: coloured, side: THREE.DoubleSide, roughness: 0.8 }));
-    } else obj = new THREE.Points(g, new THREE.PointsMaterial({ color: coloured ? "#ffffff" : "#2dd4bf", vertexColors: coloured, size: 2, sizeAttenuation: false }));
+    } else obj = new THREE.Points(g, new THREE.PointsMaterial({ color: coloured ? "#ffffff" : "#ffa047", vertexColors: coloured, size: 2, sizeAttenuation: false }));
   } else {
     obj = new OBJLoader().parse(new TextDecoder().decode(buf));
     obj.traverse((o) => {
@@ -150,7 +150,7 @@ export default function ModelViewer({ url, name, initial, onDone }: { url: strin
           <div className="p-3 text-xs text-muted">Loading model…</div>
         ) : (
           <Canvas resize={{ offsetSize: true }} frameloop={spin ? "always" : "demand"} dpr={[1, 2]} camera={{ position: start as [number, number, number], fov: 40, near: 0.01, far: 100 }}>
-            <color attach="background" args={["#0b0d10"]} />
+            <color attach="background" args={["#141414"]} />
             <ambientLight intensity={1.1} />
             <directionalLight position={[3, 5, 4]} intensity={2.2} />
             <directionalLight position={[-4, 2, -3]} intensity={0.8} />
@@ -167,7 +167,7 @@ export default function ModelViewer({ url, name, initial, onDone }: { url: strin
         <Tool label="Rotate" on={spin} onClick={() => setSpin((v) => !v)}><RotateCw className="h-3.5 w-3.5" /></Tool>
         <Tool label="Wireframe" on={!!view.wireframe} onClick={() => setView((v) => ({ ...v, wireframe: !v.wireframe }))}><Grid3x3 className="h-3.5 w-3.5" /></Tool>
         <Tool label="Original materials" on={view.materials !== false} onClick={() => setView((v) => ({ ...v, materials: v.materials === false }))}>{view.materials === false ? <Box className="h-3.5 w-3.5" /> : <Palette className="h-3.5 w-3.5" />}</Tool>
-        <input type="range" min={0.1} max={1} step={0.05} value={view.opacity ?? 1} onChange={(e) => setView((v) => ({ ...v, opacity: Number(e.target.value) }))} className="mx-1 min-w-0 flex-1 accent-[#2dd4bf]" aria-label="Opacity" title={`Opacity ${Math.round((view.opacity ?? 1) * 100)} %`} />
+        <input type="range" min={0.1} max={1} step={0.05} value={view.opacity ?? 1} onChange={(e) => setView((v) => ({ ...v, opacity: Number(e.target.value) }))} className="mx-1 min-w-0 flex-1 accent-[#ffa047]" aria-label="Opacity" title={`Opacity ${Math.round((view.opacity ?? 1) * 100)} %`} />
         <Tool label="Keep this view" onClick={done}><Check className="h-3.5 w-3.5" /></Tool>
       </div>
     </div>

@@ -1,3 +1,5 @@
+import { caseUrl } from "@/lib/caseSwitch";
+
 export interface ThumbBox {
   x: number;
   y: number;
@@ -29,8 +31,8 @@ export function BoxedThumb({
 }) {
   const src =
     kind === "video" && frameIndex !== null
-      ? `/api/viewer/${evidenceId}/frame/${frameIndex}?max_side=${maxSide}`
-      : `/api/viewer/${evidenceId}/render?max_side=${maxSide}`;
+      ? caseUrl(`/api/viewer/${evidenceId}/frame/${frameIndex}?max_side=${maxSide}`)
+      : caseUrl(`/api/viewer/${evidenceId}/render?max_side=${maxSide}`);
   const stroke = Math.max(width, height) / 220;
   return (
     <div className={`relative overflow-hidden bg-bg ${className}`} style={{ aspectRatio: `${width} / ${height}` }}>
@@ -59,7 +61,7 @@ export function BoxedThumb({
             .map((b, i) => (
               <span
                 key={i}
-                className="absolute rounded-sm bg-bg/85 px-1 text-[10px] leading-4 font-medium text-accent"
+                className="absolute rounded-sm bg-bg/85 px-1 text-[11px] leading-4 font-medium text-accent"
                 style={{ left: `${(b.x / width) * 100}%`, top: `${Math.max(0, (b.y / height) * 100)}%` }}
               >
                 {b.label}

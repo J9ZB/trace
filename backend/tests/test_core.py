@@ -74,3 +74,9 @@ def test_prereqs_endpoint(client) -> None:
     names = [i["name"] for i in r["items"]]
     assert names[:2] == ["python", "ffmpeg"] and "tesseract" in names
     assert r["items"][0]["ok"]
+
+
+def test_api_answers_are_not_reused_across_cases(client, open_case):
+    """Item 1 exists in every case: a browser must ask again unless a route says otherwise."""
+    assert client.get("/api/cases/current").headers["cache-control"] == "no-cache"
+    assert client.get("/api/evidence/999/file").headers["cache-control"] == "no-cache"

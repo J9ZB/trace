@@ -13,6 +13,7 @@ import { KindIcon } from "@/components/evidence";
 import type { ModelView } from "./ModelViewer";
 import { cardTitle, GRID, num, safeUrl, sourceBadge, str, threadPath, type Card, type CardInfo, type Group, type Rect, type Thread } from "./model";
 import { patchCard, useBoard } from "./store";
+import { caseUrl } from "@/lib/caseSwitch";
 
 const ModelViewer = lazy(() => import("./ModelViewer"));
 
@@ -93,7 +94,7 @@ function useOpen(fn: () => void) {
 function Picture({ src, alt, fit, fallback }: { src?: string | null; alt: string; fit: "contain" | "cover"; fallback: ReactNode }) {
   const [bad, setBad] = useState<string | null>(null);
   if (!src || bad === src) return <div className="flex h-full w-full items-center justify-center bg-bg text-faint">{fallback}</div>;
-  return <img src={src} alt={alt} draggable={false} loading="lazy" onError={() => setBad(src)} className={`h-full w-full bg-bg ${fit === "cover" ? "object-cover" : "object-contain"}`} />;
+  return <img src={caseUrl(src)} alt={alt} draggable={false} loading="lazy" onError={() => setBad(src)} className={`h-full w-full bg-bg ${fit === "cover" ? "object-cover" : "object-contain"}`} />;
 }
 
 function Foot({ title, sub, icon }: { title: string; sub: ReactNode; icon?: ReactNode }) {
@@ -102,7 +103,7 @@ function Foot({ title, sub, icon }: { title: string; sub: ReactNode; icon?: Reac
       {icon}
       <div className="min-w-0">
         <div className="truncate text-xs font-semibold" title={title}>{title}</div>
-        <div className="truncate text-[10px] text-muted">{sub}</div>
+        <div className="truncate text-[11px] text-muted">{sub}</div>
       </div>
     </div>
   );
@@ -135,8 +136,8 @@ function PersonCard({ card, info }: { card: Card; info?: CardInfo }) {
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-raised text-[15px] font-semibold text-accent">{[...name][0]?.toUpperCase()}</div>
       <div className="min-w-0">
         <div className="truncate text-[13px] font-semibold" title={name}>{name}</div>
-        {handle && <div className="truncate text-[11px] text-muted">@{handle.replace(/^@/, "")}{info?.platform && ` · ${platformLabel(info.platform)}`}</div>}
-        {str(card.data.role) && <div className="truncate text-[11px] text-accent">{str(card.data.role)}</div>}
+        {handle && <div className="truncate text-xs text-muted">@{handle.replace(/^@/, "")}{info?.platform && ` · ${platformLabel(info.platform)}`}</div>}
+        {str(card.data.role) && <div className="truncate text-xs text-accent">{str(card.data.role)}</div>}
       </div>
     </div>
   );
@@ -149,10 +150,10 @@ function PostCard({ card, info }: { card: Card; info?: CardInfo }) {
     <button className="flex h-full w-full flex-col text-left" onClick={open} title="Open the post" data-testid="card-open">
       <div className="px-2.5 pt-2 pb-1.5">
         <div className="truncate text-xs font-semibold">{info?.author || "Unknown author"}</div>
-        <div className="truncate text-[10px] text-muted">{platformLabel(info?.platform ?? "")} · {info?.posted_at_utc ? formatTime(info.posted_at_utc, zone) : "no date"}</div>
+        <div className="truncate text-[11px] text-muted">{platformLabel(info?.platform ?? "")} · {info?.posted_at_utc ? formatTime(info.posted_at_utc, zone) : "no date"}</div>
       </div>
       {info?.image && <div className="min-h-0 w-full flex-1"><Picture src={info.image} alt="" fit="cover" fallback={null} /></div>}
-      <div dir="auto" className={`px-2.5 py-1.5 text-[11px] leading-snug whitespace-pre-wrap ${info?.image ? "line-clamp-3 shrink-0" : "min-h-0 flex-1 overflow-hidden"}`}>{info?.text || <span className="text-faint">No text</span>}</div>
+      <div dir="auto" className={`px-2.5 py-1.5 text-xs leading-snug whitespace-pre-wrap ${info?.image ? "line-clamp-3 shrink-0" : "min-h-0 flex-1 overflow-hidden"}`}>{info?.text || <span className="text-faint">No text</span>}</div>
     </button>
   );
 }
@@ -163,7 +164,7 @@ function LinkCard({ card, info }: { card: Card; info?: CardInfo }) {
   return (
     <div className="flex h-full flex-col">
       <button className="min-h-0 flex-1" onClick={open} disabled={!info?.screenshot_id} title={info?.screenshot_id ? "Open the captured screenshot" : undefined}>
-        <Picture src={info?.image} alt="" fit="cover" fallback={<div className="flex flex-col items-center gap-1 text-[10px]"><Link2 className="h-6 w-6" />{card.ref_id ? "" : "Not captured"}</div>} />
+        <Picture src={info?.image} alt="" fit="cover" fallback={<div className="flex flex-col items-center gap-1 text-[11px]"><Link2 className="h-6 w-6" />{card.ref_id ? "" : "Not captured"}</div>} />
       </button>
       <div className="flex items-center">
         <div className="min-w-0 flex-1">
@@ -205,7 +206,7 @@ function ModelCard({ card, info }: { card: Card; info?: CardInfo }) {
       <div className="min-h-0 flex-1">
         {live && card.ref_id ? (
           <Suspense fallback={<div className="p-3 text-xs text-muted">Loading 3D viewer…</div>}>
-            <ModelViewer url={`/api/evidence/${card.ref_id}/file`} name={info?.name ?? "The file"} initial={(card.data.view as ModelView) ?? {}} onDone={(v, p) => void keep(v, p)} />
+            <ModelViewer url={caseUrl(`/api/evidence/${card.ref_id}/file`)} name={info?.name ?? "The file"} initial={(card.data.view as ModelView) ?? {}} onDone={(v, p) => void keep(v, p)} />
           </Suspense>
         ) : (
           <button className="relative h-full w-full" onClick={() => mode !== "thread" && setActive(card.id)} title="Turn, zoom, wireframe, opacity" data-testid="card-open">
@@ -305,7 +306,7 @@ export const ThreadEdge = memo(function ThreadEdge({ id, source, target, data, s
       <EdgeLabelRenderer>
         {(t.label || selected) && (
           <button
-            className="nodrag nopan pointer-events-auto absolute max-w-[180px] truncate rounded-full border bg-panel px-2.5 py-0.5 text-[11px] font-semibold"
+            className="nodrag nopan pointer-events-auto absolute max-w-[180px] truncate rounded-full border bg-panel px-2.5 py-0.5 text-xs font-semibold"
             style={{ transform: `translate(-50%,-50%) translate(${p.mid.x}px,${p.mid.y}px)`, borderColor: t.color, color: t.color, zIndex: 5 }}
             onClick={() => select([id])}
             title="Edit this thread"

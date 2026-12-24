@@ -39,10 +39,10 @@ export function SpectrumPanel({ id, sound, channel, settings, selection, onExpor
       {data && (
         <>
           <LineChart label="Level by frequency" logX height={210} x={x} series={[{ name: "Level", color: "#199e90", y: data.db }]} fmtX={(f) => (f >= 1000 ? `${+(f / 1000).toFixed(2)}k` : `${Math.round(f)}`)} fmtY={(v) => `${Math.round(v)}`} marks={[...data.peaks].sort((a, b) => b.db - a.db).slice(0, 3).map((p) => ({ x: p.freq, y: p.db, label: fmtHz(p.freq) }))} />
-          <p className="text-[11px] text-faint">Hz across (log), dBFS up. One bin is {data.bin_hz.toFixed(2)} Hz.</p>
+          <p className="text-xs text-faint">Hz across (log), dBFS up. One bin is {data.bin_hz.toFixed(2)} Hz.</p>
           <table className="w-full tabular-nums">
             <thead>
-              <tr className="text-left text-[11px] text-muted">
+              <tr className="text-left text-xs text-muted">
                 <th className="py-1 font-medium">Peak</th>
                 <th className="py-1 text-right font-medium">Level</th>
                 <th className="py-1 text-right font-medium">Stands out by</th>
@@ -121,7 +121,7 @@ function MarkRow({ a, id, onGo }: { a: Annotation; id: number; onGo: (a: Annotat
           <Trash2 className="h-3.5 w-3.5" />
         </button>
       </div>
-      <p className="mt-1 pl-5 text-[11px] text-muted tabular-nums">
+      <p className="mt-1 pl-5 text-xs text-muted tabular-nums">
         {fmtTime(a.t_start)}
         {a.t_end > a.t_start && ` to ${fmtTime(a.t_end)}`} · {fmtHz(a.f_low)}
         {a.f_high > a.f_low && ` to ${fmtHz(a.f_high)}`}
@@ -164,7 +164,7 @@ export function InfoPanel({ item, sound }: { item: AudioItem; sound: SoundInfo }
       <p className="mt-3 text-muted">SHA-256</p>
       <p className="mono break-all">{item.sha256}</p>
       {sound.warning && <p className="mt-3 text-warn">{sound.warning}</p>}
-      <p className="mt-3 text-[11px] text-muted">A recording cannot hold sound above its Nyquist limit, half the sample rate. If the picture ends well below it, run “Resampling check” under Analyse.</p>
+      <p className="mt-3 text-xs text-muted">A recording cannot hold sound above its Nyquist limit, half the sample rate. If the picture ends well below it, run “Resampling check” under Analyse.</p>
     </div>
   );
 }
@@ -177,7 +177,7 @@ export function ExportsPanel({ list }: { list: Exported[] }) {
         <li key={e.name} className="flex items-center gap-2 border-b border-line py-2 text-[12.5px]">
           <div className="min-w-0 flex-1">
             <p className="truncate" title={e.name}>{e.name}</p>
-            <p className="text-[11px] text-muted tabular-nums">
+            <p className="text-xs text-muted tabular-nums">
               {formatBytes(e.size)} · <span className="font-mono" title={e.sha256}>{shortHash(e.sha256)}</span>
             </p>
           </div>

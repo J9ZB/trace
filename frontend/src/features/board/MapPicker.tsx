@@ -109,7 +109,7 @@ export default function MapPicker({ onClose, onPick }: { onClose: () => void; on
       const credit = "© OpenStreetMap contributors";
       g.font = "16px 'Segoe UI', Arial, sans-serif";
       const cw = g.measureText(credit).width + 14;
-      g.fillStyle = "rgba(11,13,16,.8)";
+      g.fillStyle = "rgba(20,20,20,.8)";
       g.fillRect(c.width - cw, c.height - 25, cw, 25);
       g.fillStyle = "#e6e9ee";
       g.fillText(credit, c.width - cw + 7, c.height - 8);

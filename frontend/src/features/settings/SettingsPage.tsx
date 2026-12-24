@@ -30,7 +30,7 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" subtitle="External tools Trace uses. More settings arrive with the features that need them." />
+      <PageHeader title="Settings" subtitle="The programs on this PC that Trace uses." />
       <div className="mx-auto max-w-5xl space-y-5 p-6">
         <Section
           title="External tools"
@@ -46,7 +46,7 @@ export function SettingsPage() {
             <ErrorState error={error} onRetry={() => refetch()} />
           ) : (
             <table className="w-full text-left text-[13px]" data-testid="prereq-table">
-              <thead className="text-[11px] text-faint">
+              <thead className="text-xs text-faint">
                 <tr>
                   <th className="pb-2 font-medium">Tool</th>
                   <th className="pb-2 font-medium">Status</th>
@@ -60,7 +60,7 @@ export function SettingsPage() {
                   <tr key={t.name} className="border-t border-line align-top">
                     <td className="py-2.5 pr-3">
                       <div className="font-medium">{t.name}</div>
-                      <div className="text-[11px] text-faint">{t.purpose} · needed from phase {t.needed_from_phase}</div>
+                      <div className="text-xs text-faint">{t.purpose}</div>
                     </td>
                     <td className="py-2.5 pr-3">
                       {t.ok ? (
@@ -68,7 +68,7 @@ export function SettingsPage() {
                       ) : (
                         <span className="flex items-center gap-1.5 text-danger"><XCircle className="h-4 w-4" /> {t.error ?? "Missing"}</span>
                       )}
-                      {t.languages && <div className="mt-0.5 text-[11px] text-faint">Languages: {t.languages.join(", ")}</div>}
+                      {t.languages && <div className="mt-0.5 text-xs text-faint">Languages: {t.languages.join(", ")}</div>}
                     </td>
                     <td className="mono py-2.5 pr-3">{t.version ?? "—"}</td>
                     <td className="mono max-w-72 py-2.5 pr-3 break-all text-faint">

@@ -142,7 +142,7 @@ function LabelButton({ active, onClick, name, a, b, unitA }: { active: boolean; 
       aria-pressed={active}
     >
       <span className="min-w-0 flex-1 truncate capitalize">{name}</span>
-      <span className="text-[11px] tabular-nums text-faint" title={`${a} ${unitA} · ${b} boxes`}>
+      <span className="text-xs tabular-nums text-faint" title={`${a} ${unitA} · ${b} boxes`}>
         {a} · {b}
       </span>
     </button>
@@ -177,7 +177,7 @@ function ItemCard({ it, label, onSimilar }: { it: ItemRow; label: string; onSimi
             {b.label} {Math.round(b.confidence * 100)}%
           </span>
         </div>
-        <div className="mt-1 text-[11px] text-faint">
+        <div className="mt-1 text-xs text-faint">
           {plural(it.count, "box", "boxes")}
           {it.kind === "video" && it.frames.length > 0 && ` on ${plural(it.frames.length, "sampled frame")} · best at frame ${(b.frame_index ?? 0) + 1}`}
           {it.labels.length > 1 && ` · ${it.labels.join(", ")}`}
@@ -215,7 +215,7 @@ function SimilarPanel({ item, minConf, onClose }: { item: ItemRow; minConf: numb
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
-      <p className="border-b border-line px-3 py-2 text-[11px] leading-relaxed text-warn">{q.data?.method ?? "Indicator"}</p>
+      <p className="border-b border-line px-3 py-2 text-xs leading-relaxed text-warn">{q.data?.method ?? "Indicator"}</p>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {q.isError ? (
           <ErrorState error={q.error} />
@@ -231,8 +231,8 @@ function SimilarPanel({ item, minConf, onClose }: { item: ItemRow; minConf: numb
               <Thumb id={s.evidence_id} kind={s.kind} hasThumb={thumbs.get(s.evidence_id) ?? false} className="h-14 w-20 shrink-0 rounded" />
               <span className="min-w-0 flex-1 text-xs">
                 <span className="block truncate font-medium">{s.name}</span>
-                <span className="mono block text-[11px] text-accent">score {s.score.toFixed(2)}</span>
-                <span className="block text-[11px] text-faint">
+                <span className="mono block text-xs text-accent">score {s.score.toFixed(2)}</span>
+                <span className="block text-xs text-faint">
                   pHash distance {s.phash_distance}/64 · labels {Math.round(s.label_overlap * 100)}%{s.shared_labels.length ? ` (${s.shared_labels.join(", ")})` : ""}
                 </span>
               </span>

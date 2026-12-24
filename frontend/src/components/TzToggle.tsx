@@ -14,8 +14,11 @@ export function TzToggle() {
   ];
   const active = opts.find((o) => o.mode === mode) ?? opts[0];
   return (
-    <div>
-      <div className="flex rounded-md border border-line bg-bg p-0.5" role="radiogroup" aria-label="Display timezone">
+    <div className="flex shrink-0 items-center gap-2 text-xs text-lamp-ink">
+      <span className="hidden max-w-72 truncate pl-2 xl:inline" data-testid="tz-label">
+        Times in {active.zone} · {offsetLabel(now, active.zone)}
+      </span>
+      <div className="flex rounded-md bg-lamp p-0.5" role="radiogroup" aria-label="Display timezone">
         {opts.map((o) => (
           <button
             key={o.mode}
@@ -23,16 +26,13 @@ export function TzToggle() {
             aria-checked={mode === o.mode}
             onClick={() => setMode(o.mode)}
             title={`${o.zone} (${offsetLabel(now, o.zone)})`}
-            className={`flex-1 rounded px-2 py-1 text-[11px] font-medium transition-colors ${
-              mode === o.mode ? "bg-raised text-accent" : "text-faint hover:text-fg"
+            className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
+              mode === o.mode ? "bg-fg text-lamp-deep" : "text-lamp-ink hover:text-fg"
             }`}
           >
             {o.label}
           </button>
         ))}
-      </div>
-      <div className="mt-1 truncate text-center text-[10px] text-faint" data-testid="tz-label">
-        Times shown in {active.zone} · {offsetLabel(now, active.zone)}
       </div>
     </div>
   );

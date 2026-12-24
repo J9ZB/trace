@@ -1,25 +1,29 @@
 import { useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CornerDownLeft, Search } from "lucide-react";
-import { visibleNav, BUILT_PHASE } from "@/app/nav";
+import { digitFor, visibleNav, BUILT_PHASE } from "@/app/nav";
 import { useUi, toast } from "@/lib/stores";
 import { settleBoard } from "@/features/board/store";
 import { useCurrentCase } from "@/lib/queries";
-import { post, type Job } from "@/lib/api";
+import { get, post, type CaseInfo, type CaseList, type Job } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
+import { caseChanged } from "@/lib/caseSwitch";
 
 interface Cmd {
   id: string;
   label: string;
   hint: string;
+  key?: string;
   run: () => void | Promise<void>;
 }
 
 export function CommandPalette() {
   const open = useUi((s) => s.paletteOpen);
   const setOpen = useUi((s) => s.setPaletteOpen);
+  const setShortcutsOpen = useUi((s) => s.setShortcutsOpen);
+  const { data: cases } = useQuery({ queryKey: ["cases"], queryFn: () => get<CaseList>("/api/cases"), enabled: open });
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { data: current } = useCurrentCase();
@@ -29,13 +33,13 @@ export function CommandPalette() {
   const commands = useMemo<Cmd[]>(() => {
     const nav: Cmd[] = visibleNav()
       .filter((n) => n.phase <= BUILT_PHASE && (!n.needsCase || current))
-      .map((n) => ({ id: `go${n.path}`, label: `Go to ${n.label}`, hint: n.description, run: () => navigate(n.path) }));
+      .map((n) => ({ id: `go${n.path}`, label: `Go to ${n.label}`, hint: n.description, key: digitFor(n.path) ?? undefined, run: () => navigate(n.path) }));
     const actions: Cmd[] = [
       { id: "new-case", label: "New case…", hint: "Create a case folder", run: () => navigate("/cases?new=1") },
     ];
     if (current) {
       actions.push(
-        { id: "import", label: "Import files…", hint: "Collect → From device", run: () => navigate("/collect") },
+        { id: "import", label: "Import files…", hint: "From this PC", run: () => navigate("/collect") },
         {
           id: "verify",
           label: "Verify audit log chain",
@@ -49,7 +53,7 @@ export function CommandPalette() {
           run: async () => {
             try {
               await post<Job>("/api/cases/current/export");
-              toast.info("Case export started", "Progress is shown in the job tray.");
+              toast.info("Case export started", "Progress is shown in the bar below.");
             } catch (e) {
               toast.error("Export failed", errorMessage(e));
             }
@@ -62,14 +66,33 @@ export function CommandPalette() {
           run: async () => {
             if (!(await settleBoard())) return;
             await post("/api/cases/close");
-            await qc.invalidateQueries();
+            await caseChanged(qc);
             navigate("/cases");
           },
         },
       );
     }
-    return [...actions, ...nav];
-  }, [current, navigate, qc]);
+    actions.push({ id: "keys", label: "Keyboard shortcuts", hint: "Every key Trace listens to", key: "?", run: () => setShortcutsOpen(true) });
+    const others: Cmd[] = [...(cases?.recent ?? []), ...(cases?.in_root ?? [])]
+      .filter((c) => !c.error && c.path !== cases?.current)
+      .map((c) => ({
+        id: `case${c.path}`,
+        label: `Open case ${c.name}`,
+        hint: c.path,
+        run: async () => {
+          if (!(await settleBoard())) return;
+          try {
+            const opened = await post<CaseInfo>("/api/cases/open", { path: c.path });
+            await caseChanged(qc);
+            toast.success("Case opened", opened.name);
+            navigate("/cases");
+          } catch (e) {
+            toast.error("Could not open case", errorMessage(e));
+          }
+        },
+      }));
+    return [...nav, ...actions, ...others];
+  }, [current, cases, navigate, qc, setShortcutsOpen]);
 
   const filtered = commands.filter((c) => `${c.label} ${c.hint}`.toLowerCase().includes(q.toLowerCase()));
 
@@ -84,10 +107,10 @@ export function CommandPalette() {
     <Dialog.Root open={open} onOpenChange={(o) => { setOpen(o); setQ(""); setIdx(0); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
-        <Dialog.Content className="fixed top-[18%] left-1/2 z-50 w-[560px] -translate-x-1/2 overflow-hidden rounded-xl border border-line-strong bg-panel-2 shadow-2xl" aria-describedby={undefined}>
+        <Dialog.Content className="fixed top-[14%] left-1/2 z-50 w-[min(640px,92vw)] -translate-x-1/2 overflow-hidden rounded-lg border border-line-strong bg-panel-2 shadow-2xl" aria-describedby={undefined}>
           <Dialog.Title className="sr-only">Command palette</Dialog.Title>
-          <div className="flex items-center gap-2 border-b border-line px-3">
-            <Search className="h-4 w-4 text-faint" />
+          <div className="flex items-center gap-3 border-b border-line px-4">
+            <Search className="h-5 w-5 text-faint" />
             <input
               autoFocus
               value={q}
@@ -98,20 +121,21 @@ export function CommandPalette() {
                 if (e.key === "Enter") choose(filtered[idx]);
               }}
               placeholder="Type a command or screen…"
-              className="h-11 flex-1 bg-transparent text-sm outline-none placeholder:text-faint"
+              className="h-14 flex-1 bg-transparent text-[17px] outline-none placeholder:text-faint"
             />
           </div>
-          <ul className="max-h-80 overflow-y-auto p-1.5">
+          <ul className="max-h-96 overflow-y-auto p-1.5">
             {filtered.length === 0 && <li className="px-3 py-6 text-center text-sm text-faint">No matching commands</li>}
             {filtered.map((c, i) => (
-              <li key={c.id}>
+              <li key={c.id} ref={i === idx ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}>
                 <button
                   onMouseEnter={() => setIdx(i)}
                   onClick={() => choose(c)}
                   className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left ${i === idx ? "bg-raised" : ""}`}
                 >
-                  <span className="flex-1 text-[13px]">{c.label}</span>
-                  <span className="truncate text-[11px] text-faint">{c.hint}</span>
+                  <span className="shrink-0 text-[14px]">{c.label}</span>
+                  <span className="min-w-0 flex-1 truncate text-xs text-faint">{c.hint}</span>
+                  {c.key && <kbd className="kbd" aria-hidden>{c.key}</kbd>}
                   {i === idx && <CornerDownLeft className="h-3.5 w-3.5 text-faint" />}
                 </button>
               </li>

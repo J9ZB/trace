@@ -65,7 +65,7 @@ export function WaveLane({ id, sound, channel, view, width, onSeek }: { id: numb
       }}
     >
       <WaveCanvas wave={data} view={view} color="#7dd3c8" />
-      <span className="absolute top-1/2 left-2 -translate-y-1/2 text-[11px] text-faint">Wave</span>
+      <span className="absolute top-1/2 left-2 -translate-y-1/2 text-xs text-faint">Wave</span>
       <Playhead view={view} width={width} />
     </div>
   );
@@ -98,8 +98,8 @@ export function Overview({ id, sound, channel, view, width, onRange }: { id: num
       onPointerUp={() => (grab.current = null)}
       onPointerCancel={() => (grab.current = null)}
     >
-      <WaveCanvas wave={data} view={all} color="#6b7380" />
-      <span className="absolute top-1/2 left-2 -translate-y-1/2 text-[11px] text-faint">Whole</span>
+      <WaveCanvas wave={data} view={all} color="#a3a3a3" />
+      <span className="absolute top-1/2 left-2 -translate-y-1/2 text-xs text-faint">Whole</span>
       <div className="pointer-events-none absolute inset-y-0 border-x border-accent bg-accent/12" style={{ left: LEFT + (view.t0 / sound.duration) * width, width: Math.max(2, (len / sound.duration) * width) }} />
       <Playhead view={all} width={width} />
     </div>
@@ -111,9 +111,9 @@ export function TrackLane({ item, view, width, onOpen, onRemove }: { item: Audio
   const { data } = useWaveform(item.id, p.sound, "mono", view.t0, view.t1, width);
   return (
     <div className="group relative h-14 shrink-0 border-t border-line" data-testid="track-lane">
-      <WaveCanvas wave={data} view={view} color="#93a4bd" />
+      <WaveCanvas wave={data} view={view} color="#b5b5b5" />
       <Playhead view={view} width={width} />
-      <div className="absolute top-1 left-[72px] flex items-center gap-1 rounded bg-black/70 px-2 py-0.5 text-[11px]">
+      <div className="absolute top-1 left-[72px] flex items-center gap-1 rounded bg-black/70 px-2 py-0.5 text-xs">
         <span className="max-w-60 truncate">{item.name}</span>
         <span className="text-faint">{p.loading ? "preparing…" : p.error ? String(p.error.message) : ""}</span>
         <button className="ml-1 text-accent hover:underline" onClick={onOpen}>
@@ -147,7 +147,7 @@ export function LevelMeter({ id, sound, channel, view, width }: { id: number; so
         <div className="absolute inset-x-0 bottom-0 bg-accent" style={{ height: pct(rms) }} />
         <div className={`absolute inset-x-0 h-0.5 ${peak > -0.1 ? "bg-danger" : "bg-white"}`} style={{ bottom: pct(peak) }} />
       </div>
-      <div className="h-6 pt-1.5 text-center text-[10px] text-faint tabular-nums">{Number.isFinite(peak) ? Math.round(peak) : "–"}</div>
+      <div className="h-6 pt-1.5 text-center text-[11px] text-faint tabular-nums">{Number.isFinite(peak) ? Math.round(peak) : "–"}</div>
     </div>
   );
 }

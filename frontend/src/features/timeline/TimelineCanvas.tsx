@@ -1,6 +1,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { DAY, HOUR, MIN, lowerBound, spanLabel, stack, ticks, wall } from "./scale";
 import type { Lane, Mode, Prepared } from "./types";
+import { caseUrl } from "@/lib/caseSwitch";
 
 // ---------------------------------------------------------------- geometry
 
@@ -34,8 +35,15 @@ function laneTops() {
   }
   return { tops, bottom: y };
 }
-const { tops: LANE_TOP, bottom: LANES_BOTTOM } = laneTops();
-export const CANVAS_H = LANES_BOTTOM + MINIMAP_H + 8;
+let { tops: LANE_TOP, bottom: LANES_BOTTOM } = laneTops();
+export let CANVAS_H = LANES_BOTTOM + MINIMAP_H + 8;
+
+/** On a low window (a small laptop) each lane shows one row less, so the overview bar stays on screen. */
+export function setLowLanes(low: boolean) {
+  LANES.forEach((g, i) => (g.rows = [3, 3, 4][i] - (low ? 1 : 0)));
+  ({ tops: LANE_TOP, bottom: LANES_BOTTOM } = laneTops());
+  CANVAS_H = LANES_BOTTOM + MINIMAP_H + 8;
+}
 
 // ---------------------------------------------------------------- colours (read once from CSS variables)
 
@@ -47,17 +55,17 @@ function palette(): Palette {
   const css = getComputedStyle(document.documentElement);
   const v = (n: string, d: string) => css.getPropertyValue(n).trim() || d;
   return {
-    bg: v("--color-bg", "#0b0d10"), panel: v("--color-panel", "#14171c"), panel2: v("--color-panel-2", "#1a1e24"),
-    raised: v("--color-raised", "#21262e"), line: v("--color-line", "#262b33"), lineStrong: v("--color-line-strong", "#343a44"),
-    fg: v("--color-fg", "#e6e9ee"), muted: v("--color-muted", "#9aa3af"), faint: v("--color-faint", "#6b7380"),
-    accent: v("--color-accent", "#2dd4bf"), danger: v("--color-danger", "#f43f5e"), warn: v("--color-warn", "#f59e0b"),
-    blue: v("--color-blue", "#3b82f6"), purple: "#a855f7",
+    bg: v("--color-bg", "#141414"), panel: v("--color-panel", "#222222"), panel2: v("--color-panel-2", "#272727"),
+    raised: v("--color-raised", "#313131"), line: v("--color-line", "#363636"), lineStrong: v("--color-line-strong", "#4d4d4d"),
+    fg: v("--color-fg", "#f4f4f4"), muted: v("--color-muted", "#c2c2c2"), faint: v("--color-faint", "#a3a3a3"),
+    accent: v("--color-accent", "#ffa047"), danger: v("--color-danger", "#ff7585"), warn: v("--color-warn", "#f2d94e"),
+    blue: v("--color-blue", "#93a5ff"), purple: "#a855f7",
   };
 }
 
-const KIND_COLOR: Record<string, keyof Palette> = { image: "accent", video: "blue", audio: "warn" };
-const FONT = "Inter, ui-sans-serif, system-ui, sans-serif";
-const MONO = "'JetBrains Mono', ui-monospace, monospace";
+const KIND_COLOR: Record<string, keyof Palette> = { image: "blue", video: "accent", audio: "warn" };
+const FONT = "'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif";
+const MONO = "'IBM Plex Mono', ui-monospace, monospace";
 
 // ---------------------------------------------------------------- component
 
@@ -71,6 +79,8 @@ export interface TimelineHandle {
 
 interface Props {
   items: Prepared[];
+  /** the window is low: see setLowLanes */
+  low: boolean;
   mode: Mode;
   zone: string;
   selected: Set<string>;
@@ -115,7 +125,7 @@ declare global {
 }
 
 export const TimelineCanvas = forwardRef<TimelineHandle, Props>(function TimelineCanvas(
-  { items, mode, zone, selected, onSelect, until, onUntil, onView },
+  { items, low, mode, zone, selected, onSelect, until, onUntil, onView },
   ref,
 ) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -255,7 +265,7 @@ export const TimelineCanvas = forwardRef<TimelineHandle, Props>(function Timelin
     textCache.current.clear();
     layoutRef.current = null;
     invalidate();
-  }, [items, extent, width, fit, invalidate]);
+  }, [items, extent, width, low, fit, invalidate]);
 
   useEffect(invalidate, [mode, zone, selected, until, invalidate]);
 
@@ -285,7 +295,7 @@ export const TimelineCanvas = forwardRef<TimelineHandle, Props>(function Timelin
     }
     prevInnerW.current = iw;
     invalidate();
-  }, [width, invalidate, reportView]);
+  }, [width, low, invalidate, reportView]);
 
   // ------------------------------------------------------------ layout (only when the scale changes)
 
@@ -728,7 +738,7 @@ function drawMedia(
         invalidate();
       };
       im.onerror = () => thumbs.set(id, "error");
-      im.src = `/api/evidence/${id}/thumb`;
+      im.src = caseUrl(`/api/evidence/${id}/thumb`);
     } else if (img instanceof HTMLImageElement) {
       // cover-crop into the square
       const r = Math.min(img.width, img.height);
@@ -754,7 +764,7 @@ function drawMedia(
   roundRect(ctx, x + 0.5, y + 0.5, s - 1, s - 1, 4);
   ctx.stroke();
   ctx.setLineDash([]);
-  if (bad) badge(ctx, P, x + s - 10, y + s - 10, "!", P.danger, "#fff");
+  if (bad) badge(ctx, P, x + s - 10, y + s - 10, "!", P.danger, P.bg);
 }
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number, maxLines: number): string[] {
@@ -861,9 +871,9 @@ function Tooltip({ tip, zone, mode, width }: { tip: { x: number; y: number; laid
   return (
     <div className="pointer-events-none absolute z-10 w-72 rounded-md border border-line-strong bg-panel p-2.5 text-xs shadow-xl" style={{ left, top: tip.y + 14 }} data-testid="timeline-tooltip">
       <div className="truncate font-medium" dir="auto">{it.lane === "post" ? (it.text || it.title || "Post") : it.title}</div>
-      <div className="mono mt-1 text-[11px] text-muted">{fmt(p.t, zone)}{p.tEnd ? ` → ${fmt(p.tEnd, zone)}` : ""}</div>
+      <div className="mono mt-1 text-xs text-muted">{fmt(p.t, zone)}{p.tEnd ? ` → ${fmt(p.tEnd, zone)}` : ""}</div>
       {it.lane === "capture" && (
-        <div className="mt-1 space-y-0.5 text-[11px]">
+        <div className="mt-1 space-y-0.5 text-xs">
           {p.capture !== null && <div className="text-muted">Captured {fmt(p.capture, zone)}</div>}
           {p.post !== null && <div className="text-muted">Posted {fmt(p.post, zone)}</div>}
           {gap !== null && (
@@ -874,7 +884,7 @@ function Tooltip({ tip, zone, mode, width }: { tip: { x: number; y: number; laid
           {p.fallback && <div className="text-warn">No {mode === "capture" ? "capture" : "post"} time — placed at the {mode === "capture" ? "post" : "capture"} time</div>}
         </div>
       )}
-      <div className={`mt-1 text-[11px] ${it.weak ? "text-warn" : "text-faint"}`}>{it.time_source}{it.weak ? " (weak)" : ""}</div>
+      <div className={`mt-1 text-xs ${it.weak ? "text-warn" : "text-faint"}`}>{it.time_source}{it.weak ? " (weak)" : ""}</div>
     </div>
   );
 }

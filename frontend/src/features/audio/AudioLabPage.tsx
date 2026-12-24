@@ -397,9 +397,9 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
   const wave = { id, sound, channel, view, width: size.w };
 
   return (
-    <div className="-mb-24 flex h-screen flex-col" data-testid="audio-lab">
+    <div className="flex h-full flex-col" data-testid="audio-lab">
       <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-4">
-        <h1 className="text-[17px] font-semibold tracking-tight">Spectrogram</h1>
+        <h1 className="title text-[24px]">Spectrogram</h1>
         <FilePick items={items} id={id} onOpen={onOpen} />
         <nav className="ml-2 flex h-full gap-1" aria-label="Audio tools" role="tablist">
           {RIBBON.map((r) => (
@@ -603,7 +603,7 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
               {([["results", "Results", results.data?.length], ["spectrum", "Spectrum", 0], ["marks", "Drawings", marks.data?.length], ["info", "File", 0], ["exports", "Saved", files.length]] as [SideTab, string, number | undefined][]).map(([k, l, n]) => (
                 <button key={k} role="tab" aria-selected={side === k} onClick={() => setSide(k)} className={`-mb-px border-b-2 px-2 py-2 text-[12.5px] whitespace-nowrap ${side === k ? "border-accent text-accent" : "border-transparent text-muted hover:text-fg"}`}>
                   {l}
-                  {n ? <span className="ml-1 text-[11px] tabular-nums opacity-80">{n}</span> : null}
+                  {n ? <span className="ml-1 text-xs tabular-nums opacity-80">{n}</span> : null}
                 </button>
               ))}
             </div>

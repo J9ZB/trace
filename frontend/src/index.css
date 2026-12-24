@@ -1,26 +1,41 @@
-@import "@fontsource-variable/inter";
-@import "@fontsource/jetbrains-mono/400.css";
-@import "@fontsource/jetbrains-mono/600.css";
+/* Only weight is variable in the display face; the body face also ships its own numerals. */
+@import "@fontsource-variable/big-shoulders";
+@import "@fontsource-variable/ibm-plex-sans";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/600.css";
 @import "tailwindcss";
 
+/*
+ * "Blue light": examiners shine a blue lamp and look through an orange filter, so traces glow orange.
+ *  - lamp:   the frame around the work (menu, status bar, home). Never behind evidence.
+ *  - accent: the glow. Whatever is live, selected or the main action.
+ *  - greys:  pure neutral, so they do not shift how the colours in a photo are judged.
+ */
 @theme {
-  --color-bg: #0b0d10;
-  --color-panel: #14171c;
-  --color-panel-2: #1a1e24;
-  --color-raised: #21262e;
-  --color-line: #262b33;
-  --color-line-strong: #343a44;
-  --color-fg: #e6e9ee;
-  --color-muted: #9aa3af;
-  --color-faint: #6b7380;
-  --color-accent: #2dd4bf;
-  --color-accent-strong: #14b8a6;
-  --color-blue: #3b82f6;
-  --color-danger: #f43f5e;
-  --color-warn: #f59e0b;
-  --color-ok: #22c55e;
-  --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  --color-well: #141414;
+  --color-bg: #191919;
+  --color-panel: #222222;
+  --color-panel-2: #272727;
+  --color-raised: #313131;
+  --color-line: #363636;
+  --color-line-strong: #4d4d4d;
+  --color-fg: #f4f4f4;
+  --color-muted: #c2c2c2;
+  --color-faint: #a3a3a3;
+  --color-lamp: #1c28c8;
+  --color-lamp-deep: #131a80;
+  --color-lamp-line: #3440b8;
+  --color-lamp-ink: #cfd4ff;
+  --color-accent: #ffa047;
+  --color-accent-strong: #ffb970;
+  --color-on-accent: #221000;
+  --color-blue: #93a5ff;
+  --color-danger: #ff7585;
+  --color-warn: #f2d94e;
+  --color-ok: #5fd68b;
+  --font-sans: "IBM Plex Sans Variable", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Big Shoulders Variable", "Bahnschrift Condensed", "Arial Narrow", sans-serif;
+  --font-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
 }
 
 html,
@@ -37,6 +52,20 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* One focus ring everywhere; fields draw their own. */
+:where(a, button, summary, [tabindex], input[type="range"], input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+:where(input[type="range"], input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--color-accent);
+}
+
+table {
+  font-variant-numeric: tabular-nums;
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-line-strong) transparent;
@@ -51,7 +80,7 @@ body {
     @apply inline-flex items-center justify-center gap-2 rounded-md border border-line-strong bg-raised px-3 h-8 text-[13px] font-medium text-fg transition-colors hover:bg-line-strong disabled:opacity-45 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1;
   }
   .btn-primary {
-    @apply border-transparent bg-accent text-[#05201c] hover:bg-accent-strong;
+    @apply border-transparent bg-accent text-on-accent hover:bg-accent-strong;
   }
   .btn-ghost {
     @apply border-transparent bg-transparent text-muted hover:bg-raised hover:text-fg;
@@ -59,11 +88,47 @@ body {
   .btn-danger {
     @apply border-danger/40 bg-danger/10 text-danger hover:bg-danger/20;
   }
+  .btn-lamp {
+    @apply border-lamp-ink/45 bg-lamp-deep/70 text-fg hover:bg-lamp-deep;
+  }
+  .markdown {
+    @apply text-[13px] leading-relaxed text-muted;
+  }
+  .markdown h1 {
+    @apply font-display mb-3 text-[30px] leading-none font-extrabold text-fg;
+  }
+  .markdown :is(h2, h3) {
+    @apply mt-6 mb-2 text-[15px] font-semibold text-fg;
+  }
+  .markdown :is(p, ul, ol, table) {
+    @apply mb-3;
+  }
+  .markdown ul {
+    @apply list-disc pl-5;
+  }
+  .markdown strong {
+    @apply font-semibold text-fg;
+  }
+  .markdown :is(th, td) {
+    @apply border-b border-line py-1.5 pr-6 text-left align-top;
+  }
+  .markdown th {
+    @apply font-medium text-faint;
+  }
+  .markdown code {
+    @apply font-mono text-xs break-all;
+  }
+  .btn-lg {
+    @apply h-10 px-4 text-[14px];
+  }
   .btn-sm {
     @apply h-7 px-2 text-xs;
   }
   .input {
     @apply h-8 w-full rounded-md border border-line-strong bg-bg px-2.5 text-[13px] text-fg placeholder:text-faint outline-none focus:border-accent/70 focus:ring-2 focus:ring-accent/20;
+  }
+  .title {
+    @apply font-display font-extrabold leading-none text-fg;
   }
   .label {
     @apply mb-1 block text-xs font-medium text-muted;
@@ -73,6 +138,9 @@ body {
   }
   .mono {
     @apply font-mono text-[12px];
+  }
+  .kbd {
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded border border-line-strong bg-raised px-1.5 text-[11px] font-medium text-fg;
   }
   .chip {
     @apply inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium;
@@ -94,4 +162,51 @@ body {
 .board-note ol {
   list-style: decimal;
   padding-inline-start: 1.4em;
+}
+
+/* Home: the lamp. Two copies of the same ridges; the glowing one is only visible inside the beam. */
+@property --lamp-x {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 78%;
+}
+@property --lamp-y {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 42%;
+}
+.lamp {
+  background: radial-gradient(circle 34rem at var(--lamp-x) var(--lamp-y), #2f3ce0 0%, transparent 72%), var(--color-lamp);
+  animation: lamp-sweep 1.3s cubic-bezier(0.3, 0, 0.1, 1);
+}
+.lamp[data-held] {
+  animation: none;
+}
+.lamp-glow {
+  -webkit-mask-image: radial-gradient(circle 17rem at var(--lamp-x) var(--lamp-y), #000 0%, rgb(0 0 0 / 0.75) 45%, transparent 100%);
+  mask-image: radial-gradient(circle 17rem at var(--lamp-x) var(--lamp-y), #000 0%, rgb(0 0 0 / 0.75) 45%, transparent 100%);
+}
+/* Ridges fade out under the words, so text always sits on plain blue. */
+.lamp-ridges {
+  -webkit-mask-image: linear-gradient(90deg, transparent 48%, #000 70%);
+  mask-image: linear-gradient(90deg, transparent 48%, #000 70%);
+}
+@keyframes lamp-sweep {
+  from {
+    --lamp-x: 20%;
+    --lamp-y: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+.react-flow .react-flow__attribution a {
+  color: var(--color-muted);
 }

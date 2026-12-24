@@ -54,10 +54,10 @@ test("phase 6 click-through: build a board, undo, group, connect, reload, export
 
   // --- empty state, then files straight from the device
   await expect(page.getByText("The board is empty")).toBeVisible();
-  await expect(page.getByTestId("board-counts")).toHaveText("0 cards – 0 groups – 0 threads");
+  await expect(page.getByTestId("board-counts")).toHaveText("0 cards, 0 groups, 0 threads");
   await shot(page, "p6-01-empty");
   await page.getByTestId("board-file-input").setInputFiles(["scene_day.png", "scene_dusk.png", "house.glb"].map((f) => path.join(fixtures, f)));
-  await expect(page.getByTestId("board-counts")).toHaveText("3 cards – 0 groups – 0 threads", { timeout: 60_000 });
+  await expect(page.getByTestId("board-counts")).toHaveText("3 cards, 0 groups, 0 threads", { timeout: 60_000 });
   await expect(card(page, "scene_day.png").locator("img")).toBeVisible({ timeout: 60_000 });
   await expect(card(page, "scene_day.png")).toContainText("from device");
   await saved(page);
@@ -92,7 +92,7 @@ test("phase 6 click-through: build a board, undo, group, connect, reload, export
 
   await tool(page, "Fit").click();
   await page.waitForTimeout(500);
-  await expect(page.getByTestId("board-counts")).toHaveText("8 cards – 0 groups – 0 threads");
+  await expect(page.getByTestId("board-counts")).toHaveText("8 cards, 0 groups, 0 threads");
   await shot(page, "p6-03-cards");
 
   // --- move + undo / redo
@@ -138,7 +138,7 @@ test("phase 6 click-through: build a board, undo, group, connect, reload, export
   await page.getByTestId("thread-relation").selectOption("contradicts");
   await page.keyboard.press("Escape");
   await tool(page, "Move").click();
-  await expect(page.getByTestId("board-counts")).toHaveText("8 cards – 1 group – 2 threads");
+  await expect(page.getByTestId("board-counts")).toHaveText("8 cards, 1 group, 2 threads");
   await saved(page);
 
   // --- 3D model: open the live viewer, wireframe, keep the view
@@ -157,7 +157,7 @@ test("phase 6 click-through: build a board, undo, group, connect, reload, export
   await page.getByTestId("viewer").getByTestId("send-to-board").click();
   await expect(page.getByText("Added to the board")).toBeVisible();
   await page.getByTestId("viewer").getByRole("button", { name: /^Close/ }).click();
-  await expect(page.getByTestId("board-counts")).toHaveText("9 cards – 1 group – 2 threads");
+  await expect(page.getByTestId("board-counts")).toHaveText("9 cards, 1 group, 2 threads");
 
   // --- search, then delete the found card; undo brings it back; delete again
   await tool(page, "Fit").click();
@@ -166,16 +166,16 @@ test("phase 6 click-through: build a board, undo, group, connect, reload, export
   await shot(page, "p6-05-search");
   await page.getByTestId("board-search").fill("");
   await page.getByTestId("board-inspector").getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByTestId("board-counts")).toHaveText("8 cards – 1 group – 2 threads");
+  await expect(page.getByTestId("board-counts")).toHaveText("8 cards, 1 group, 2 threads");
   await page.getByTestId("board-undo").click();
-  await expect(page.getByTestId("board-counts")).toHaveText("9 cards – 1 group – 2 threads");
+  await expect(page.getByTestId("board-counts")).toHaveText("9 cards, 1 group, 2 threads");
   await page.getByTestId("board-redo").click();
   await saved(page);
 
   // --- everything is still there after a reload
   const kept = await api(page);
   await page.reload();
-  await expect(page.getByTestId("board-counts")).toHaveText("8 cards – 1 group – 2 threads");
+  await expect(page.getByTestId("board-counts")).toHaveText("8 cards, 1 group, 2 threads");
   expect(await api(page)).toEqual(kept);
   expect(kept.edges.map((e) => [e.label, e.relation, e.style]).sort()).toEqual([["Contradicts", "contradicts", "dashed"], ["Shot from here", "place", "solid"]]);
   expect(kept.groups[0].name).toBe("Environmental clues");
@@ -189,9 +189,9 @@ test("phase 6 click-through: build a board, undo, group, connect, reload, export
   await shot(page, "p6-07-multi-select");
   await page.keyboard.press("Control+c");
   await page.keyboard.press("Control+v");
-  await expect(page.getByTestId("board-counts")).toHaveText("16 cards – 2 groups – 4 threads");
+  await expect(page.getByTestId("board-counts")).toHaveText("16 cards, 2 groups, 4 threads");
   await page.keyboard.press("Control+z");
-  await expect(page.getByTestId("board-counts")).toHaveText("8 cards – 1 group – 2 threads");
+  await expect(page.getByTestId("board-counts")).toHaveText("8 cards, 1 group, 2 threads");
 
   // --- exports: PNG is a real picture (many colours), SVG and PDF open
   const files: Record<string, string> = {};
@@ -230,7 +230,7 @@ test("phase 6 click-through: build a board, undo, group, connect, reload, export
   await page.getByTestId("pick-item").first().click();
   await shot(page, "p6-08-library-dialog");
   await page.getByTestId("dialog-add").click();
-  await expect(page.getByTestId("board-counts")).toHaveText("9 cards – 1 group – 2 threads");
+  await expect(page.getByTestId("board-counts")).toHaveText("9 cards, 1 group, 2 threads");
   await saved(page);
 
   expect(errors, errors.join("\n")).toEqual([]);

@@ -3,10 +3,10 @@ import { AlertTriangle, Loader2 } from "lucide-react";
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-10 flex min-h-14 items-center gap-4 border-b border-line bg-bg/90 px-6 py-3 backdrop-blur">
-      <div className="min-w-0 flex-1">
-        <h1 className="text-[17px] font-semibold tracking-tight">{title}</h1>
-        {subtitle && <div className="mt-0.5 truncate text-xs text-muted">{subtitle}</div>}
+    <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line bg-bg px-6 py-4">
+      <div className="min-w-72 flex-1">
+        <h1 className="title text-[34px]">{title}</h1>
+        {subtitle && <div className="mt-1.5 text-[13px] text-pretty text-muted">{subtitle}</div>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </header>
@@ -16,11 +16,11 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 export function Section({ title, actions, children, className = "" }: { title: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={`panel ${className}`}>
-      <div className="flex h-11 items-center gap-3 border-b border-line px-4">
-        <h2 className="flex-1 text-[13px] font-semibold">{title}</h2>
+      <div className="flex min-h-11 items-center gap-3 px-4 pt-1.5">
+        <h2 className="flex-1 text-[15px] font-semibold">{title}</h2>
         {actions}
       </div>
-      <div className="p-4">{children}</div>
+      <div className="px-4 pt-2 pb-4">{children}</div>
     </section>
   );
 }
@@ -63,19 +63,19 @@ export function EmptyState({ icon, title, body, action }: { icon?: ReactNode; ti
   return (
     <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
       {icon && <div className="mb-3 text-faint">{icon}</div>}
-      <div className="text-[15px] font-medium">{title}</div>
-      {body && <div className="mt-1 max-w-md text-[13px] text-muted">{body}</div>}
-      {action && <div className="mt-4">{action}</div>}
+      <div className="title text-[32px]">{title}</div>
+      {body && <div className="mt-2.5 max-w-md text-[14px] leading-relaxed text-muted">{body}</div>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
 
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-line bg-panel px-4 py-3">
-      <div className="text-[11px] font-medium uppercase tracking-wide text-faint">{label}</div>
-      <div className="mt-1 text-xl font-semibold tabular-nums">{value}</div>
-      {hint && <div className="mt-0.5 text-[11px] text-muted">{hint}</div>}
+    <div className="flex min-w-0 flex-col">
+      <div className="font-display text-[34px] leading-none font-bold whitespace-nowrap tabular-nums">{value}</div>
+      <div className="mt-1.5 text-[13px] text-muted">{label}</div>
+      {hint && <div className="mt-0.5 max-w-60 text-xs text-faint">{hint}</div>}
     </div>
   );
 }
@@ -85,7 +85,7 @@ export function Field({ label, children, hint }: { label: string; children: Reac
     <label className="block">
       <span className="label">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-[11px] text-faint">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-faint">{hint}</span>}
     </label>
   );
 }

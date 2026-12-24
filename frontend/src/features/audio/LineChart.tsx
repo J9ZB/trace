@@ -89,7 +89,7 @@ export function LineChart({ x, series, fmtX, fmtY, height = 150, minSpan = 0, lo
   return (
     <div ref={box} className="relative">
       {series.length > 1 && (
-        <div className="mb-1 flex gap-4 text-[11px] text-muted">
+        <div className="mb-1 flex gap-4 text-xs text-muted">
           {series.map((s) => (
             <span key={s.name} className="flex items-center gap-1.5">
               <span className="h-0.5 w-4" style={{ background: s.color }} /> {s.name}
@@ -138,7 +138,7 @@ export function LineChart({ x, series, fmtX, fmtY, height = 150, minSpan = 0, lo
         </svg>
       )}
       {hover !== null && x[hover] !== undefined && (
-        <div className="pointer-events-none absolute top-1 z-10 rounded border border-line-strong bg-bg px-2 py-1 text-[11px] whitespace-nowrap tabular-nums" style={px(x[hover]) > w / 2 ? { right: w - px(x[hover]) + 8 } : { left: px(x[hover]) + 8 }}>
+        <div className="pointer-events-none absolute top-1 z-10 rounded border border-line-strong bg-bg px-2 py-1 text-xs whitespace-nowrap tabular-nums" style={px(x[hover]) > w / 2 ? { right: w - px(x[hover]) + 8 } : { left: px(x[hover]) + 8 }}>
           <div className="text-muted">{fmtX(x[hover])}</div>
           {series.map((s) => (
             <div key={s.name}>

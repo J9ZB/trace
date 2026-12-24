@@ -77,6 +77,8 @@ interface UiState {
   setTzMode: (m: TzMode) => void;
   paletteOpen: boolean;
   setPaletteOpen: (o: boolean) => void;
+  shortcutsOpen: boolean;
+  setShortcutsOpen: (o: boolean) => void;
   /** evidence id shown in the detail drawer */
   openEvidence: number | null;
   setOpenEvidence: (id: number | null) => void;
@@ -115,6 +117,8 @@ export const useUi = create<UiState>((set) => ({
   },
   paletteOpen: false,
   setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
+  shortcutsOpen: false,
+  setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
   openEvidence: null,
   setOpenEvidence: (openEvidence) => set({ openEvidence }),
   openPost: null,

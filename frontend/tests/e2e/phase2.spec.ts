@@ -176,6 +176,7 @@ test("phase 2 click-through: export import → posts → drawers → capture →
     await nav(page, "Library");
     await page.getByRole("tab", { name: /^Captures/ }).click();
     await expect(page.getByTestId("captures-list").getByTestId("capture-card")).toHaveCount(1);
+    await expect(page.getByRole("tab", { name: /^Captures/ })).toContainText("1");
     await shot(page, "p2-08-library-captures");
 
     // --- Session: subject accounts and an examination session

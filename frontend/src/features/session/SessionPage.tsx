@@ -193,7 +193,7 @@ function AccountRowView({ a, onCurrent, busy }: { a: AccountRow; onCurrent: (id:
     <div className="flex items-center gap-3 py-2.5 text-[13px]" data-testid="account-row">
       <UserRound className={`h-4 w-4 shrink-0 ${a.current ? "text-accent" : "text-faint"}`} />
       <div className="min-w-0 flex-1">
-        <div className="truncate"><span className="font-medium">@{a.handle}</span>{a.display_name && <span className="text-muted"> · {a.display_name}</span>} <span className="chip ml-1 bg-raised text-[11px] text-muted">{platformLabel(a.platform)}</span>{a.current && <span className="chip ml-1 bg-accent/12 text-[11px] text-accent">current subject</span>}</div>
+        <div className="truncate"><span className="font-medium">@{a.handle}</span>{a.display_name && <span className="text-muted"> · {a.display_name}</span>} <span className="chip ml-1 bg-raised text-xs text-muted">{platformLabel(a.platform)}</span>{a.current && <span className="chip ml-1 bg-accent/12 text-xs text-accent">current subject</span>}</div>
         <div className="text-xs text-faint">
           <Link className="hover:text-accent" to={`/library?view=posts&account=${a.id}`}>{plural(a.post_count, "post")}</Link> · <Link className="hover:text-accent" to={`/library?account=${a.id}`}>{plural(a.evidence_count, "file")}</Link> · <Link className="hover:text-accent" to={`/library?view=captures&account=${a.id}`}>{plural(a.capture_count, "capture")}</Link>
           {a.profile_url && <> · <a className="mono hover:text-accent" href={a.profile_url} target="_blank" rel="noreferrer noopener">{a.profile_url}</a></>}
