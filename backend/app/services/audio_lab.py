@@ -289,7 +289,7 @@ def _build(ctx: CaseContext, key: str, job: JobContext, fill: Callable[[Path], d
         _building.discard(str(tmp))
     snd = find(ctx, key)
     if snd is None:
-        raise JobError("The decoded sound could not be stored in the case folder")
+        raise JobError("The decoded sound could not be stored in the project folder")
     return snd
 
 

@@ -37,7 +37,7 @@ export function CollectPage() {
   const tab = (TABS.find((t) => t.id === params.get("tab"))?.id ?? "device") as TabId;
   return (
     <>
-      <PageHeader title="Collect" subtitle="Evidence intake. Every file is copied into the case, hashed (SHA-256 + MD5) and logged. Your originals are never modified." />
+      <PageHeader title="Collect" subtitle="Add many files at once, a platform export, a web page or a post. Every file is copied, hashed (SHA-256 and MD5) and logged. Your own files are never changed." />
       <div className="mx-auto max-w-6xl p-6">
         <div className="mb-5 flex gap-1 border-b border-line" role="tablist" aria-label="Collect sources">
           {TABS.map((t) => (
@@ -205,7 +205,7 @@ function Report({ report, onDismiss }: { report: ImportReport; onDismiss: () => 
         <div className="grid gap-3 sm:grid-cols-4">
           <Stat label="Files seen" value={c.total} />
           <Stat label="Imported" value={<span className="text-ok">{c.imported}</span>} />
-          <Stat label="Duplicates (by hash)" value={<span className={c.duplicates ? "text-warn" : ""}>{c.duplicates}</span>} hint="Already in this case — not copied again" />
+          <Stat label="Duplicates (by hash)" value={<span className={c.duplicates ? "text-warn" : ""}>{c.duplicates}</span>} hint="Already here, not copied again" />
           <Stat label="Skipped" value={<span className={c.skipped ? "text-danger" : ""}>{c.skipped}</span>} />
         </div>
         {report.analysis_job && <AnalysisFollowup jobId={report.analysis_job} />}

@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import func, select
 
 from app.api.deps import require_case
@@ -71,7 +72,7 @@ def _summary(path: Path) -> dict[str, Any] | None:
     if not row:
         return None
     return {"path": str(path), "name": row[0], "description": row[1], "created_at": row[2],
-            "examiner_name": row[3], "evidence_count": n}
+            "examiner_name": row[3], "evidence_count": n, "is_workspace": path == case_mod.workspace_path()}
 
 
 def current_payload(ctx: CaseContext) -> dict[str, Any]:
@@ -86,7 +87,8 @@ def current_payload(ctx: CaseContext) -> dict[str, Any]:
         cur = s.get(Account, info.current_account_id) if info.current_account_id else None
     return {**info.model_dump(), "path": str(ctx.root), "evidence_count": n_ev, "log_count": n_log,
             "evidence_by_kind": kinds, "evidence_bytes": total_size, "accounts": accounts, "post_count": n_posts,
-            "current_account": cur.model_dump() if cur else None}
+            "current_account": cur.model_dump() if cur else None,
+            "is_workspace": ctx.root == case_mod.workspace_path()}
 
 
 @router.get("")
@@ -136,6 +138,18 @@ def open_case(body: OpenRequest) -> dict[str, Any]:
     return current_payload(ctx)
 
 
+@router.post("/workspace")
+def open_workspace() -> dict[str, Any]:
+    """Back to the personal workspace."""
+    before = case_mod.current_case()
+    if before is not None and before.root == case_mod.workspace_path():
+        return current_payload(before)
+    try:
+        return current_payload(case_mod.open_workspace())
+    except (CaseError, OSError, SQLAlchemyError) as exc:
+        raise HTTPException(400, f"Your workspace could not be opened: {exc}") from exc
+
+
 @router.post("/close")
 def close_case() -> dict[str, Any]:
     ctx = case_mod.current_case()
@@ -164,7 +178,7 @@ def update_current(body: CaseUpdate, ctx: CaseContext = Depends(require_case)) -
     if "timezone_default" in changes:
         _check_tz(changes["timezone_default"])
     if "name" in changes and not changes["name"].strip():
-        raise HTTPException(400, "Case name is required")
+        raise HTTPException(400, "A project name is required")
     with ctx.session() as s:
         info = ctx.info()
         before = {k: getattr(info, k) for k in changes}

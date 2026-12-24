@@ -104,11 +104,11 @@ export function buildSvg(snap: Snap, info: Record<string, CardInfo>, o: ExportOp
     } else if (c.type === "person") {
       out.push(`<circle cx="${x + 34}" cy="${y + h / 2}" r="20" fill="#313131"/>`);
       const name = cardTitle(c, i);
-      out.push(`<text x="${x + 34}" y="${y + h / 2 + 5}" font-size="15" fill="#ffa047" text-anchor="middle" font-weight="600">${esc([...name][0]?.toUpperCase() ?? "?")}</text>`);
+      out.push(`<text x="${x + 34}" y="${y + h / 2 + 5}" font-size="15" fill="#ff4d4d" text-anchor="middle" font-weight="600">${esc([...name][0]?.toUpperCase() ?? "?")}</text>`);
       const handle = str(c.data.handle) || i?.handle || "";
       one(x + 64, y + h / 2 - 28, w - 74, name, 13, "#e6e9ee", true);
       if (handle) one(x + 64, y + h / 2 - 9, w - 74, `@${handle.replace(/^@/, "")}${i?.platform ? ` · ${platformLabel(i.platform)}` : ""}`, 11, "#c2c2c2");
-      if (str(c.data.role)) one(x + 64, y + h / 2 + 8, w - 74, str(c.data.role), 11, "#ffa047");
+      if (str(c.data.role)) one(x + 64, y + h / 2 + 8, w - 74, str(c.data.role), 11, "#ff4d4d");
     } else if (c.type === "post") {
       one(x + 10, y + 8, w - 20, i?.author || "Unknown author", 12, "#e6e9ee", true);
       one(x + 10, y + 25, w - 20, `${platformLabel(i?.platform ?? "")}${i?.posted_at_utc ? ` · ${o.formatDate(i.posted_at_utc)}` : " · no date"}`, 10, "#c2c2c2");

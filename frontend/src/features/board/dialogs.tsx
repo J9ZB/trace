@@ -148,7 +148,7 @@ export function PersonDialog({ onClose, onAdd }: P) {
     <Modal title="Add a person" onClose={onClose} width={460}>
       <form className="space-y-3" onSubmit={submit}>
         {!!accounts?.length && (
-          <label className="block"><span className="label">Account in this case (optional)</span>
+          <label className="block"><span className="label">Account you saved (optional)</span>
             <select className="input" value={ref} onChange={(e) => setRef(e.target.value)}>
               <option value="">None, type the details</option>
               {accounts.map((a) => <option key={a.id} value={a.id}>{platformLabel(a.platform)} · @{a.handle}{a.display_name && ` (${a.display_name})`}</option>)}

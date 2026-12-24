@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { caseChanged, caseTag, caseUrl } from "./caseSwitch";
+import { caseChanged, caseTag, caseUrl, fetchCurrentCase } from "./caseSwitch";
 import { useUi } from "./stores";
 
 const get = vi.hoisted(() => vi.fn());
@@ -26,6 +26,8 @@ describe("changing case", () => {
     expect(caseUrl("/x")).toBe("/x");
   });
 
+  it("gives the tag the server expects", () => expect(caseTag(A)).toBe("9htb1c")); // same value in test_workspace.py
+
   it("closes the viewer and drawers and forgets the old case's data", async () => {
     const qc = new QueryClient();
     qc.setQueryData(["evidence", "latest", 3], { items: ["old"] });
@@ -35,5 +37,19 @@ describe("changing case", () => {
     expect(useUi.getState()).toMatchObject({ viewer: null, openEvidence: null, openPost: null });
     expect(qc.getQueryData(["evidence", "latest", 3])).toBeUndefined();
     expect(qc.getQueryData(["case", "current"])).toEqual(B);
+  });
+
+  it("forgets the old data before the new project is announced, however the change is noticed", async () => {
+    const qc = new QueryClient();
+    get.mockResolvedValue(A);
+    await caseChanged(qc);
+    qc.setQueryData(["evidence", "latest", 3], { items: ["old"] });
+    let left: unknown = "never announced";
+    qc.getQueryCache().subscribe((e) => {
+      if (e.type === "updated" && e.action.type === "success" && e.query.queryKey[0] === "case") left = qc.getQueryData(["evidence", "latest", 3]);
+    });
+    get.mockResolvedValue(B);
+    await qc.fetchQuery({ queryKey: ["case", "current"], queryFn: fetchCurrentCase, staleTime: 0 }); // no caseChanged: a job switched it
+    expect(left).toBeUndefined();
   });
 });

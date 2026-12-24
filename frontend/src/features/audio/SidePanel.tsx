@@ -170,7 +170,7 @@ export function InfoPanel({ item, sound }: { item: AudioItem; sound: SoundInfo }
 }
 
 export function ExportsPanel({ list }: { list: Exported[] }) {
-  if (!list.length) return <p className="text-[12.5px] text-muted">Files you save here appear in this list. They go to the case’s exports folder, with their hash in the audit log.</p>;
+  if (!list.length) return <p className="text-[12.5px] text-muted">Files you save here appear in this list. They go to the exports folder, with their hash in the log.</p>;
   return (
     <ul data-testid="audio-exports">
       {list.map((e) => (

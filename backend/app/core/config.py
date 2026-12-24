@@ -44,6 +44,7 @@ class ToolPaths(BaseModel):
 
 
 class AppSettings(BaseModel):
+    workspace: str = ""  # folder of the personal workspace that is always there
     cases_root: str = Field(default_factory=lambda: str(default_cases_root()))
     examiner_name: str = ""
     default_timezone: str = "UTC"

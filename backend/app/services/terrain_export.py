@@ -119,7 +119,7 @@ def report(ctx: CaseContext, ids: list[int], ev: Evidence | None, frame: int | N
         raise tr.TerrainError("The viewpoints changed after this comparison. Compare again first.")
     rows = _ready(ctx, [p["id"] for p in sky["result"]["viewpoints"]] if sky else ids)
     case = ctx.info()
-    facts: list[list[Any]] = [["Case", case.name], ["Examiner", ctx.examiner()],
+    facts: list[list[Any]] = [["Project", case.name], ["Made by", ctx.examiner()],
                               ["Report made", f"{datetime.now(UTC):%Y-%m-%d %H:%M:%S} UTC"],
                               ["Software", f"{config.APP_NAME} {config.APP_VERSION}"],
                               ["Elevation data", tr.ATTRIBUTION]]
@@ -147,7 +147,7 @@ def report(ctx: CaseContext, ids: list[int], ev: Evidence | None, frame: int | N
             ["Picture", ev.original_name + (f", frame {sky['frame']}" if sky["frame"] is not None else "")],
             ["Evidence number", ev.id], ["SHA-256", ev.sha256],
             ["Horizontal field of view", f"{sky['fov_deg']:g}° ("
-             + {"exif": "from the file", "manual": "entered by the examiner"}.get(sky["fov_source"], "a guess") + ")"],
+             + {"exif": "from the file", "manual": "entered by hand"}.get(sky["fov_source"], "a guess") + ")"],
             ["Search", "all directions" if r["heading"] is None else f"{r['heading']:g}° ± {r['tolerance']:g}°"],
             ["Skyline", f"{r['span_deg']:g}° of view, {r['relief_deg']:.2f}° away from a straight line; drawn: "
                         f"{sky['trace_source'] or 'hand'}"], ["Compared", r["created_at"]]]

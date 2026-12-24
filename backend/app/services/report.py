@@ -90,9 +90,9 @@ def summary_markdown(ctx: CaseContext, data: list[dict[str, Any]], csv_sha: str)
 
     L = [f"# Analysis summary — {case.name}", "",
          f"- Generated: {utcnow_iso()} (UTC)",
-         f"- Examiner: {case.examiner_name or '—'}",
-         f"- Case timezone: {case.timezone_default}",
-         f"- Evidence items: {len(data)} ({', '.join(f'{n} {k}' for k, n in kinds.most_common()) or 'none'})",
+         f"- Made by: {case.examiner_name or '—'}",
+         f"- Timezone: {case.timezone_default}",
+         f"- Items: {len(data)} ({', '.join(f'{n} {k}' for k, n in kinds.most_common()) or 'none'})",
          f"- Analysed: {len(analysed)} of {len(data)}",
          f"- Tools: ExifTool {tool_versions['exiftool']}, ffprobe {tool_versions['ffprobe']}",
          f"- report.csv SHA-256: `{csv_sha}`", "",

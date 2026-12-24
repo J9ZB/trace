@@ -65,14 +65,14 @@ def _apply(ctx: CaseContext, revision: int, upsert: dict[str, Any], remove: dict
 @router.post("/changes")
 def save_changes(body: Changes, ctx: CaseContext = Depends(require_case)) -> dict[str, Any]:
     if body.case != str(ctx.root):
-        raise HTTPException(409, "Another case is open now")
+        raise HTTPException(409, "Another project is open now")
     return _apply(ctx, body.revision, body.upsert.model_dump(), body.remove.model_dump())
 
 
 class SendIn(BaseModel):
     case: str  # the case the sending screen shows: its item numbers mean other items in another case
     type: str
-    ref_id: int
+    ref_id: int | None = None
     data: dict[str, Any] = Field(default_factory=dict)
     w: float = 240
     h: float = 210
@@ -82,7 +82,7 @@ class SendIn(BaseModel):
 def send(body: SendIn, ctx: CaseContext = Depends(require_case)) -> dict[str, Any]:
     """Add one card from another screen (viewer, drawers, timeline); the server picks a free place."""
     if body.case != str(ctx.root):
-        raise HTTPException(409, "Another case is open now")
+        raise HTTPException(409, "Another project is open now")
     with board._write_lock:
         with ctx.session() as s:
             rev = board._revision(s)

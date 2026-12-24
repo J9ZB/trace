@@ -5,7 +5,7 @@ import { breaks, ridges } from "./ridges";
 const RINGS = 34;
 const GAP = 19;
 
-/** The blue field at the top of home. The lamp follows the pointer, and ridges glow where it shines. */
+/** The dark red field at the top of home. The lamp follows the pointer, and ridges glow where it shines. */
 export function Lamp({ seed, children }: { seed: string; children: ReactNode }) {
   const root = useRef<HTMLElement>(null);
   const lines = useMemo(() => {
@@ -35,7 +35,7 @@ export function Lamp({ seed, children }: { seed: string; children: ReactNode }) 
       }}
     >
       <div className="lamp-ridges pointer-events-none absolute inset-0 -z-10">
-        {ridgeLayer("stroke-[#2c3ae0]")}
+        {ridgeLayer("stroke-[#6b0f1a]")}
         {ridgeLayer("lamp-glow stroke-accent")}
       </div>
       {children}

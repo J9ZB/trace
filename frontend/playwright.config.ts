@@ -31,7 +31,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `"${python}" -m uvicorn app.main:app --host 127.0.0.1 --port ${BACKEND}`,
+      command: `node "${path.join(__dirname, "tests", "e2e", "clean.mjs")}" "${e2eDir}" && "${python}" -m uvicorn app.main:app --host 127.0.0.1 --port ${BACKEND}`,
       cwd: path.join(root, "backend"),
       url: `http://127.0.0.1:${BACKEND}/api/system/health`,
       reuseExistingServer: false,
@@ -39,7 +39,8 @@ export default defineConfig({
         TRACE_HOME: path.join(e2eDir, "home"),
         TRACE_CASES_ROOT: path.join(e2eDir, "cases"),
         TRACE_FRONTEND_DIST: path.join(e2eDir, "no-dist"),
-        TRACE_TERRAIN_URL: `http://127.0.0.1:${TERRAIN}/{z}/{x}/{y}.png`,
+        TRACE_BROWSER_HEADLESS: "1", TRACE_TERRAIN_URL: `http://127.0.0.1:${TERRAIN}/{z}/{x}/{y}.png`,
+        TRACE_GEOCODER_URL: `http://127.0.0.1:${TERRAIN}/search`,
       },
     },
     {

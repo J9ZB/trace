@@ -1,25 +1,23 @@
-import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
-import { Briefcase } from "lucide-react";
+import { useEffect, type ReactNode } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { post, type CaseInfo } from "@/lib/api";
+import { caseChanged } from "@/lib/caseSwitch";
 import { useCurrentCase } from "@/lib/queries";
-import { EmptyState, ErrorState, Loading } from "./ui";
+import { ErrorState, Loading } from "./ui";
 
+/** Every screen works straight away: when nothing is open, the personal workspace is opened. */
 export function RequireCase({ children }: { children: ReactNode }) {
+  const qc = useQueryClient();
   const { data, isLoading, error, refetch } = useCurrentCase();
+  const open = useMutation({ mutationFn: () => post<CaseInfo>("/api/cases/workspace"), onSuccess: () => caseChanged(qc) });
+  const { mutate, isIdle } = open;
+  const nothing = !isLoading && !error && !data;
+  useEffect(() => {
+    if (nothing && isIdle) mutate();
+  }, [nothing, isIdle, mutate]);
   if (isLoading) return <Loading />;
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
-  if (!data)
-    return (
-      <EmptyState
-        icon={<Briefcase className="h-9 w-9" strokeWidth={1.4} />}
-        title="No case is open"
-        body="Everything in Trace belongs to a case. Create a new case or open an existing one first."
-        action={
-          <Link to="/cases" className="btn btn-primary">
-            Go to Cases
-          </Link>
-        }
-      />
-    );
-  return <>{children}</>;
+  if (data) return <>{children}</>;
+  if (open.error) return <ErrorState error={open.error} onRetry={() => mutate()} />;
+  return <Loading />;
 }

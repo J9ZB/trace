@@ -192,7 +192,7 @@ def create_manual_post(body: ManualPost, ctx: CaseContext = Depends(require_case
         .hexdigest()[:40]
     post = Post(account_id=acc.id, platform=body.platform, kind="manual", post_url=body.post_url.strip(), text=text,
                 posted_at_utc=posted_utc,
-                posted_time_source=f"Entered by examiner ({body.posted_tz})" if posted_utc else "",
+                posted_time_source=f"Entered by hand ({body.posted_tz})" if posted_utc else "",
                 posted_time_input=typed, hashtags_json=json.dumps(hashtags(text), ensure_ascii=False),
                 mentions_json=json.dumps(mentions(text), ensure_ascii=False),
                 links_json=json.dumps(urls(text), ensure_ascii=False), source="manual",

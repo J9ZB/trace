@@ -52,13 +52,13 @@ test("phase 7 click-through: view, play, measure, draw, edit, analyse, compare, 
   page.on("response", (r) => r.status() >= 400 && r.url().includes("/api/audio") && errors.push(`${r.status()} ${r.url()}`));
 
   await page.goto("/cases");
-  await page.getByRole("button", { name: "New case" }).click();
-  await page.getByLabel("Case name *").fill("E2E Phase 7");
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Project name *").fill("E2E Phase 7");
   await page.getByRole("button", { name: "Create and open" }).click();
   await expect(page).toHaveURL(/\/collect$/);
   const main = page.getByRole("navigation", { name: "Main" });
   await main.getByRole("link", { name: /^Audio Lab/ }).click();
-  await expect(page.getByText("No sound in this case yet")).toBeVisible();
+  await expect(page.getByText("No sound yet")).toBeVisible();
   await page.screenshot({ path: path.join(e2e, "screens", "p7-01-empty.png") });
   await page.getByRole("button", { name: "Import files" }).click();
   await page.locator('input[type="file"]').first().setInputFiles(FILES.map((f) => path.join(fixtures, f)));

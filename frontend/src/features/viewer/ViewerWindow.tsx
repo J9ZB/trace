@@ -28,6 +28,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { LandmarkButton, ReverseButton } from "@/features/evidence/placeButtons";
 import { SendToBoard } from "@/features/board/send";
 import { get, post } from "@/lib/api";
 import { toast, useUi, type ViewerTarget } from "@/lib/stores";
@@ -270,7 +271,7 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
   const exportView = useMutation({
     mutationFn: () => post<{ name: string; url: string; sha256: string }>(`/api/viewer/${id}/export`, { recipe: fullRecipe, frame: isVideo ? frame : null }),
     onSuccess: (r) => {
-      toast.success("Exported", `${r.name} saved in the case's exports folder`);
+      toast.success("Exported", `${r.name} saved in the exports folder`);
       const a = document.createElement("a");
       a.href = `${r.url}?download=true`;
       a.download = r.name;
@@ -347,14 +348,16 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
           className="btn btn-sm btn-primary"
           disabled={save.isPending || !fullRecipe.length || playing}
           onClick={() => save.mutate({ recipe: fullRecipe, frame: isVideo ? frame : null })}
-          title={fullRecipe.length ? "Save the processed image as a derived version with its recipe" : "Add an adjustment or forensic view first"}
+          title={fullRecipe.length ? "Save the processed image as a derived version with its recipe" : "Add an adjustment or an editing check first"}
         >
           {save.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Save version
         </button>
-        <button className="btn btn-sm" disabled={exportView.isPending || playing || !ev} onClick={() => exportView.mutate()} title="Export what you see (processed, full resolution) as PNG to the case's exports folder">
+        <button className="btn btn-sm" disabled={exportView.isPending || playing || !ev} onClick={() => exportView.mutate()} title="Export what you see (processed, full resolution) as PNG to the exports folder">
           <Download className="h-3.5 w-3.5" /> Export PNG
         </button>
         <SendToBoard type="media" refId={id} disabled={!ev || playing} data={isVideo ? { frame, frame_ms: Math.round((vid?.times ? vid.times[frame] ?? 0 : frame / Math.max(vid?.fps ?? 1, 1e-9)) * 1000) } : {}} />
+        <LandmarkButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
+        <ReverseButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <button className="btn btn-sm" disabled={!ev} onClick={() => reveal({ evidence_id: id })} title="Show the stored original in Windows Explorer">
           <FolderOpen className="h-3.5 w-3.5" /> File location
         </button>
@@ -707,7 +710,7 @@ function ProcessPanel(props: {
           )}
         </div>
         {steps.length === 0 ? (
-          <div className="rounded-md border border-dashed border-line p-3 text-xs text-muted">No steps: the original pixels are shown. Add adjustments or forensic views below. Nothing is changed in the original file.</div>
+          <div className="rounded-md border border-dashed border-line p-3 text-xs text-muted">No steps: the original pixels are shown. Add adjustments or editing checks below. Nothing is changed in the original file.</div>
         ) : (
           <ol className="space-y-1.5" data-testid="recipe-steps">
             {steps.map((s, i) => {
@@ -756,13 +759,13 @@ function ProcessPanel(props: {
         )}
         {hasForensic && (
           <p className="mt-2 flex gap-1.5 text-xs leading-relaxed text-warn">
-            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" /> Forensic views are indicators that need interpretation, not proof of editing. Note the method and settings with any finding.
+            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" /> Editing checks are indicators that need interpretation, not proof of editing. Note the method and settings with any finding.
           </p>
         )}
       </div>
       {(["adjust", "geometry", "forensic"] as const).map((g) => (
         <div key={g}>
-          <div className="label">{g === "adjust" ? "Add adjustment" : g === "geometry" ? "Add geometry" : "Add forensic view"}</div>
+          <div className="label">{g === "adjust" ? "Add adjustment" : g === "geometry" ? "Add geometry" : "Add an editing check"}</div>
           <div className="grid grid-cols-2 gap-1.5">
             {ops
               .filter((o) => o.group === g)
@@ -881,7 +884,7 @@ function VersionsPanel({ info, onLoad, onReveal }: { info: ViewerInfo; onLoad: (
   const exportOne = async (d: DerivedRecord) => {
     try {
       const r = await post<{ name: string }>(`/api/viewer/derived/${d.id}/export`);
-      toast.success("Exported", `${r.name} saved in the case's exports folder`);
+      toast.success("Exported", `${r.name} saved in the exports folder`);
     } catch (e) {
       toast.error("Export failed", errorMessage(e));
     }

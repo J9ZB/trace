@@ -141,7 +141,7 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
   return (
     <>
       <div className="flex items-center gap-3 px-6 pt-4 text-xs text-muted">
-        <span className="flex-1">{query.data ? `${total.toLocaleString("en-US")} item${total === 1 ? "" : "s"}${filtered ? " match the filters" : ""} · times in ${zone}` : "All evidence in this case"}</span>
+        <span className="flex-1">{query.data ? `${total.toLocaleString("en-US")} item${total === 1 ? "" : "s"}${filtered ? " match the filters" : ""}, times in ${zone}` : "Everything you put in"}</span>
         <div className="flex rounded-md border border-line-strong p-0.5">
           <button className={`rounded px-2 py-1 ${view === "grid" ? "bg-raised text-accent" : "text-faint"}`} onClick={() => setView("grid")} aria-label="Grid view" aria-pressed={view === "grid"}>
             <LayoutGrid className="h-4 w-4" />
@@ -212,7 +212,7 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
                 <button
                   className="absolute top-1.5 left-1/2 z-10 -translate-x-1/2 rounded bg-black/75 px-2 py-0.5 text-xs text-fg opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
                   onClick={() => openViewer({ id: it.id })}
-                  title="Open in the viewer (zoom, filters, forensic views)"
+                  title="Open in the viewer (zoom, filters, editing checks)"
                 >
                   <ScanEye className="mr-1 inline h-3 w-3" />View
                 </button>

@@ -1,6 +1,7 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileDown, Loader2, MapPin, Mountain, Pencil, Plus, Trash2 } from "lucide-react";
+import { FileDown, Loader2, MapPin, Mountain, Pencil, Plus, Satellite, Trash2 } from "lucide-react";
 import { JobProgress } from "@/components/JobProgress";
 import { Modal } from "@/components/Modal";
 import { EmptyState, ErrorState, Field, Loading, PageHeader, Section, Stat } from "@/components/ui";
@@ -47,6 +48,15 @@ export function TerrainPage() {
   const [photo, setPhoto] = useState<number | null>(null);
   const [frame, setFrame] = useState(0);
   const [files, setFiles] = useState<Exported[]>([]);
+
+  // a pin sent here from the Landmark map opens the form with its place filled in
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const [lat, lon] = [params.get("lat"), params.get("lon")];
+    if (!lat || !lon) return;
+    setForm({ ...BLANK, name: params.get("name") ?? "", lat, lon });
+    setParams({}, { replace: true });
+  }, [params, setParams]);
 
   if (list.error) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
   if (!list.data) return <Loading />;
@@ -96,7 +106,7 @@ export function TerrainPage() {
     const ready = !!sky?.result && !sky.stale; // only a finished comparison belongs in the report
     const made = kind === "csv" ? [await post<Exported>("/api/terrain/export/csv", { ids })] : await post<Exported[]>("/api/terrain/export/report", { ids, evidence_id: ready ? photo : null, frame: ready ? n : null });
     setFiles((f) => [...made, ...f]);
-    toast.success(`${plural(made.length, "file")} saved to the case’s exports folder`);
+    toast.success(`${plural(made.length, "file")} saved to the exports folder`);
     if (sky && !ready) toast.info("The picture is not in the report", "It has no comparison with the viewpoints as they are now. Compare it, then make the report again.");
     else if (sky && photo !== null && hasDraft(photo, n)) toast.info("The report has the last saved skyline", "Your newer changes to the line or camera are not compared yet.");
   });
@@ -132,6 +142,7 @@ export function TerrainPage() {
                       <span className="block truncate text-xs text-muted tabular-nums">{v.lat.toFixed(5)}, {v.lon.toFixed(5)}</span>
                     </span>
                   </button>
+                  <Link className="btn btn-ghost btn-sm" aria-label={`Show ${titleOf(v)} on the Landmark map`} title="Show on the Landmark map" to={`/landmark?${new URLSearchParams({ lat: String(v.lat), lon: String(v.lon), label: v.name || `Viewpoint ${v.label}`, how: `Viewpoint ${v.label} from Terrain` })}`}><Satellite className="h-3.5 w-3.5" /></Link>
                   <button className="btn btn-ghost btn-sm" aria-label={`Edit ${titleOf(v)}`} title="Edit" onClick={() => edit(v)}><Pencil className="h-3.5 w-3.5" /></button>
                   <button className="btn btn-ghost btn-sm" aria-label={`Delete ${titleOf(v)}`} title="Delete" onClick={() => setRemoving(v)}><Trash2 className="h-3.5 w-3.5" /></button>
                 </li>

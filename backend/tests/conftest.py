@@ -18,6 +18,7 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[No
     monkeypatch.setenv("TRACE_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("TRACE_CASES_ROOT", str(tmp_path / "cases"))
     monkeypatch.setenv("TRACE_NO_AUTOSCAN", "1")  # tests start OCR / object scans explicitly
+    monkeypatch.setenv("TRACE_NO_WORKSPACE", "1")  # each test opens what it needs
     yield
     from app.core import case
 

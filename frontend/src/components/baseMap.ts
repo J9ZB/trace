@@ -8,6 +8,17 @@ export const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/World_
 export const ESRI_CREDIT = "Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community";
 export const TERRAIN_CREDIT = "Terrain: Mapzen / AWS Terrain Tiles (SRTM, NED, GMTED, ETOPO1) © OpenStreetMap contributors";
 
+const PLACES = "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
+
+/** Names of towns, areas and borders over satellite pictures. Loaded the first time it is switched on. */
+export function showPlaces(m: MlMap, on: boolean, below?: string) {
+  if (on && !m.getSource("places")) {
+    m.addSource("places", { type: "raster", tiles: [PLACES], tileSize: 256, maxzoom: 19, attribution: "Place names: Esri and contributors" });
+    m.addLayer({ id: "places", type: "raster", source: "places" }, below);
+  }
+  if (m.getLayer("places")) m.setLayoutProperty("places", "visibility", on ? "visible" : "none");
+}
+
 /** Streets, relief from the same elevation data the horizon uses, and satellite pictures. One is visible at a time. */
 export function baseStyle(): StyleSpecification {
   return {

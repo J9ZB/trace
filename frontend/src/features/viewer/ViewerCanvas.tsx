@@ -58,7 +58,7 @@ interface Props {
 }
 
 const BG = "#141414";
-const ACCENT = "#2dd4bf";
+const ACCENT = "#ff4d4d";
 
 export function renderUrl(id: number, recipe: StepValues[], frame: number | null): string {
   const q = new URLSearchParams();
@@ -588,7 +588,7 @@ function drawTool(ctx: CanvasRenderingContext2D, t: Tool, v: View, iw: number, i
     ctx.beginPath();
     pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     ctx.closePath();
-    ctx.fillStyle = "rgba(45,212,191,0.12)";
+    ctx.fillStyle = "rgba(255,77,77,0.12)";
     ctx.fill();
     ctx.stroke();
     const names = ["TL", "TR", "BR", "BL"];
@@ -607,7 +607,7 @@ function drawBoxes(ctx: CanvasRenderingContext2D, boxes: OverlayBox[], v: View) 
   for (const b of boxes) {
     const [x0, y0] = toScreen(v, b.x, b.y);
     const [x1, y1] = toScreen(v, b.x + b.w, b.y + b.h);
-    ctx.strokeStyle = b.hit ? "#facc15" : "rgba(45,212,191,0.9)";
+    ctx.strokeStyle = b.hit ? "#facc15" : "rgba(255,77,77,0.9)";
     ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
     if (b.label) tag(ctx, b.label, x0, y0 >= 20 ? y0 - 19 : y0 + 2, b.hit ? "#facc15" : ACCENT);
   }

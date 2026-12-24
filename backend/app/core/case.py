@@ -6,16 +6,20 @@ import re
 import sqlite3
 import threading
 import unicodedata
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager, suppress
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
+import tzlocal
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, event
+from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session, create_engine, select
 
 from app.core import config
+from app.core.ws import hub
 from app.models import Case
 
 MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "migrations"
@@ -75,7 +79,7 @@ class CaseContext:
         self.root = root.resolve()
         self.db_path = self.root / DB_NAME
         if not self.db_path.exists():
-            raise CaseError(f"Not a Trace case folder (no {DB_NAME}): {self.root}")
+            raise CaseError(f"Not a Trace project folder (no {DB_NAME}): {self.root}")
         for sub in SUBDIRS:
             (self.root / sub).mkdir(parents=True, exist_ok=True)
         self.engine = _engine_for(self.db_path)
@@ -115,14 +119,14 @@ class CaseContext:
         with self.session() as s:
             case = s.exec(select(Case)).first()
             if case is None:
-                raise CaseError("Case database has no case record")
+                raise CaseError("The project database has no project record")
             return case
 
     def examiner(self) -> str:
         try:
-            return self.info().examiner_name or "examiner"
+            return self.info().examiner_name or "you"
         except CaseError:
-            return "examiner"
+            return "you"
 
     def checkpoint(self) -> None:
         with self.engine.connect() as conn:
@@ -155,7 +159,7 @@ def create_case_folder(
 ) -> Path:
     name = name.strip()
     if not name:
-        raise CaseError("Case name is required")
+        raise CaseError("A project name is required")
     base = Path(root) if root else Path(config.load_settings().cases_root)
     base.mkdir(parents=True, exist_ok=True)
     slug = slugify(name)
@@ -179,28 +183,81 @@ def create_case_folder(
 
 _current: CaseContext | None = None
 _current_lock = threading.Lock()
+before_close: list[Callable[[], None]] = []  # things that belong to the open case and must end with it
+
+
+def _end_case_things() -> None:
+    for fn in before_close:
+        with suppress(Exception):  # closing must always work
+            fn()
+
+
+def _switch(to: CaseContext | None) -> None:
+    """The new project is current before the old one's things end, so nothing can start for the old one in between."""
+    global _current
+    with _current_lock:
+        old, _current = _current, to
+    _end_case_things()
+    if old is not None:
+        old.close()
+    hub.broadcast({"type": "case"})
 
 
 def open_case(path: Path) -> CaseContext:
-    global _current
     path = Path(path)
     if not path.is_dir():
         raise CaseError(f"Folder not found: {path}")
     ctx = CaseContext(path)
-    with _current_lock:
-        if _current is not None:
-            _current.close()
-        _current = ctx
+    _switch(ctx)
     config.remember_recent_case(ctx.root)
     return ctx
 
 
 def close_case() -> None:
-    global _current
-    with _current_lock:
-        if _current is not None:
-            _current.close()
-        _current = None
+    _switch(None)
+
+
+def workspace_path() -> Path | None:
+    p = config.load_settings().workspace
+    return Path(p) if p else None
+
+
+def open_workspace() -> CaseContext:
+    """Opens the personal workspace: a normal case folder that is made on first use, so there is always one."""
+    ws = workspace_path()
+    made = ws is None or not (ws / DB_NAME).exists()
+    if ws is None or made:
+        ws = create_case_folder("My workspace", timezone_default=local_timezone())
+        s = config.load_settings()
+        s.workspace = str(ws.resolve())
+        config.save_settings(s)
+    ctx = open_case(ws)
+    about = {"path": str(ctx.root), "workspace": True}
+    if made:
+        ctx.audit.log("case.create", "case", ctx.info().id or "", about)
+    ctx.audit.log("case.open", "case", ctx.info().id or "", about)
+    return ctx
+
+
+def open_last() -> CaseContext:
+    """What was open last time. On the first start, or when that one no longer opens, the workspace."""
+    recent = config.load_settings().recent_cases
+    ws = workspace_path()
+    if ws is not None and recent and Path(recent[0]) != ws:
+        with suppress(CaseError, OSError, SQLAlchemyError):
+            ctx = open_case(Path(recent[0]))
+            ctx.audit.log("case.open", "case", ctx.info().id or "", {"path": str(ctx.root), "on_start": True})
+            return ctx
+    return open_workspace()
+
+
+def local_timezone() -> str:
+    try:
+        name = tzlocal.get_localzone_name()
+        ZoneInfo(name)
+        return name
+    except Exception:  # an unusual Windows setting must not stop the start
+        return "UTC"
 
 
 def current_case() -> CaseContext | None:

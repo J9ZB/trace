@@ -79,7 +79,9 @@ class JobManager:
         self._case_root: dict[str, Path | None] = {}
         self._lock = threading.Lock()
 
-    def submit(self, job_type: str, fn: JobFn, case_root: Path | None = None, message: str = "") -> Job:
+    def submit(self, job_type: str, fn: JobFn, case_root: Path | None = None, message: str = "",
+               never_ran: Callable[[], None] | None = None) -> Job:
+        """``never_ran`` is called instead of ``fn`` when the job is cancelled while it still waits."""
         job = Job(id=uuid.uuid4().hex[:12], type=job_type, status="queued", message=message or "Queued")
         ctx = JobContext(self, job)
         with self._lock:
@@ -87,13 +89,15 @@ class JobManager:
             self._ctx[job.id] = ctx
             self._case_root[job.id] = case_root
         self.publish(job)
-        self._pool.submit(self._run, ctx, fn)
+        self._pool.submit(self._run, ctx, fn, never_ran)
         return job
 
-    def _run(self, ctx: JobContext, fn: JobFn) -> None:
+    def _run(self, ctx: JobContext, fn: JobFn, never_ran: Callable[[], None] | None) -> None:
         job = ctx.job
         if ctx.cancelled:
             job.status = "cancelled"
+            if never_ran:
+                never_ran()
             self._finish(job)
             return
         job.status = "running"

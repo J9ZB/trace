@@ -37,7 +37,7 @@ interface BoardStore {
   flush: () => Promise<boolean>;
   refreshInfo: () => Promise<void>;
   /** add a card from another screen; waits its turn behind saves, and saves wait for it */
-  send: (casePath: string, type: CardType, refId: number, data: Record<string, unknown>) => Promise<void>;
+  send: (casePath: string, type: CardType, refId: number | null, data: Record<string, unknown>) => Promise<void>;
 }
 
 const HISTORY = 200;

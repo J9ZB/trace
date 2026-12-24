@@ -127,7 +127,7 @@ def resolve_capture_time(exif: dict[str, Any], probe: dict[str, Any] | None, sou
                     "capture_time_source": "EXIF DateTimeOriginal + OffsetTimeOriginal", "capture_time_weak": False}
         local = dto.replace(tzinfo=ZoneInfo(case_tz))
         return {"capture_time_utc": iso_utc(local), "tz_offset": None, "capture_time_weak": False,
-                "capture_time_source": f"EXIF DateTimeOriginal (no offset in file — case timezone {case_tz} assumed)"}
+                "capture_time_source": f"EXIF DateTimeOriginal (no offset in file, project timezone {case_tz} assumed)"}
     # 2. QuickTime com.apple.quicktime.creationdate
     qt, qt_off = parse_exif_datetime(tag(exif, "CreationDate", ("Keys", "ItemList", "UserData")))
     if qt and qt_off:

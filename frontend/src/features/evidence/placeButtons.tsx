@@ -1,0 +1,54 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Loader2, Satellite, ScanSearch } from "lucide-react";
+import { get, type EvidenceDetail } from "@/lib/api";
+import { errorMessage } from "@/lib/format";
+import { OWN_WINDOW } from "@/lib/ownWindow";
+import { toast, useUi } from "@/lib/stores";
+
+interface Props {
+  id: number;
+  /** frame of a video; null for a picture */
+  frame: number | null;
+  disabled?: boolean;
+}
+
+/** Takes the file to the map: to its own coordinates if it has some, otherwise it is placed by hand. */
+export function LandmarkButton({ id, frame, disabled }: Props) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      const { evidence: ev, metadata: md } = await get<EvidenceDetail>(`/api/evidence/${id}/detail`);
+      const q = new URLSearchParams({ evidence: String(id), label: ev.original_name });
+      if (frame !== null) q.set("frame", String(frame));
+      if (md?.gps_lat != null && md.gps_lon != null) {
+        q.set("lat", String(md.gps_lat));
+        q.set("lon", String(md.gps_lon));
+        q.set("how", `Location stored in ${ev.original_name}${md.gps_source ? ` (${md.gps_source})` : ""}`);
+      }
+      const ui = useUi.getState();
+      ui.closeViewer();
+      ui.setOpenEvidence(null);
+      navigate(`/landmark?${OWN_WINDOW ? "window=1&" : ""}${q}`);
+    } catch (e) {
+      toast.error("Could not open the map", errorMessage(e));
+    }
+    setBusy(false);
+  };
+  return (
+    <button className="btn btn-sm" onClick={() => void run()} disabled={busy || disabled} title="Put this on the Landmark map">
+      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Satellite className="h-3.5 w-3.5" />} Landmark
+    </button>
+  );
+}
+
+export function ReverseButton({ id, frame, disabled }: Props) {
+  const setReverse = useUi((s) => s.setReverse);
+  return (
+    <button className="btn btn-sm" onClick={() => setReverse({ id, frame })} disabled={disabled} title="Search the web for this picture">
+      <ScanSearch className="h-3.5 w-3.5" /> Reverse search
+    </button>
+  );
+}

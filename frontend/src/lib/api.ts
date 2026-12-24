@@ -6,6 +6,13 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Which project this window shows. It goes along with every change, and the server refuses it when another project is open.
+ * Reads go without it: after a switch everything read before is dropped and read again (see caseSwitch.ts).
+ */
+export const project = { tag: "" };
+const PROJECT_HEADER = "X-Trace-Project";
+
 async function parse(res: Response): Promise<unknown> {
   const text = await res.text();
   let body: unknown = null;
@@ -26,9 +33,12 @@ async function parse(res: Response): Promise<unknown> {
 
 export async function api<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const { json, ...rest } = init ?? {};
+  const headers = new Headers(rest.headers);
+  if (project.tag && (rest.method ?? "GET") !== "GET") headers.set(PROJECT_HEADER, project.tag);
+  if (json !== undefined) headers.set("Content-Type", "application/json");
   const res = await fetch(path, {
     ...rest,
-    headers: json !== undefined ? { "Content-Type": "application/json", ...rest.headers } : rest.headers,
+    headers,
     body: json !== undefined ? JSON.stringify(json) : rest.body,
   });
   return (await parse(res)) as T;
@@ -49,6 +59,7 @@ export function uploadWithProgress<T>(
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
+    if (project.tag) xhr.setRequestHeader(PROJECT_HEADER, project.tag);
     xhr.upload.onprogress = (e) => onProgress(e.loaded, e.total);
     xhr.onload = () => {
       let body: unknown = null;
@@ -110,6 +121,7 @@ export interface CaseInfo {
   post_count: number;
   current_account_id: number | null;
   current_account: Account | null;
+  is_workspace: boolean;
 }
 
 export interface CaseSummary {
@@ -119,6 +131,7 @@ export interface CaseSummary {
   created_at?: string;
   examiner_name?: string;
   evidence_count?: number;
+  is_workspace?: boolean;
   error?: string;
 }
 
@@ -300,6 +313,7 @@ export interface CaptureRecord {
   account_id: number | null;
   post_id: number | null;
   notes: string;
+  highlights: { id: number; text: string; note: string; created_at: string }[];
 }
 
 export interface CaptureResult {

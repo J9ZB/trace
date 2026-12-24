@@ -6,31 +6,33 @@
 @import "tailwindcss";
 
 /*
- * "Blue light": examiners shine a blue lamp and look through an orange filter, so traces glow orange.
- *  - lamp:   the frame around the work (menu, status bar, home). Never behind evidence.
- *  - accent: the glow. Whatever is live, selected or the main action.
- *  - greys:  pure neutral, so they do not shift how the colours in a photo are judged.
+ * Black, blood red and bone, the colours of the user's own start page.
+ *  - lamp:   the frame around the work (menu, status bar, home). Never behind a picture.
+ *  - accent: the glow. Whatever is live, selected or the main action. "blood" is the same red, deep enough for white words.
+ *  - danger: orange, because red already means "live" here.
+ *  - well:   pure neutral, for the ground behind pictures, so it does not shift how their colours are judged.
  */
 @theme {
   --color-well: #141414;
-  --color-bg: #191919;
-  --color-panel: #222222;
-  --color-panel-2: #272727;
-  --color-raised: #313131;
-  --color-line: #363636;
-  --color-line-strong: #4d4d4d;
-  --color-fg: #f4f4f4;
-  --color-muted: #c2c2c2;
-  --color-faint: #a3a3a3;
-  --color-lamp: #1c28c8;
-  --color-lamp-deep: #131a80;
-  --color-lamp-line: #3440b8;
-  --color-lamp-ink: #cfd4ff;
-  --color-accent: #ffa047;
-  --color-accent-strong: #ffb970;
-  --color-on-accent: #221000;
-  --color-blue: #93a5ff;
-  --color-danger: #ff7585;
+  --color-bg: #0b0909;
+  --color-panel: #171213;
+  --color-panel-2: #1e1718;
+  --color-raised: #2c2122;
+  --color-line: #382a2c;
+  --color-line-strong: #574244;
+  --color-fg: #f3ece4;
+  --color-muted: #cbbcb8;
+  --color-faint: #ad9a98;
+  --color-lamp: #5c0a12;
+  --color-lamp-deep: #1d0408;
+  --color-lamp-line: #7a1220;
+  --color-lamp-ink: #e4cfcb;
+  --color-blood: #d7192a;
+  --color-accent: #ff4d4d;
+  --color-accent-strong: #ff7a75;
+  --color-on-accent: #1a0003;
+  --color-blue: #a9bfdc;
+  --color-danger: #ff9d52;
   --color-warn: #f2d94e;
   --color-ok: #5fd68b;
   --font-sans: "IBM Plex Sans Variable", "Segoe UI", system-ui, sans-serif;
@@ -80,7 +82,7 @@ table {
     @apply inline-flex items-center justify-center gap-2 rounded-md border border-line-strong bg-raised px-3 h-8 text-[13px] font-medium text-fg transition-colors hover:bg-line-strong disabled:opacity-45 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1;
   }
   .btn-primary {
-    @apply border-transparent bg-accent text-on-accent hover:bg-accent-strong;
+    @apply border-transparent bg-blood text-white hover:bg-[#e62a3a];
   }
   .btn-ghost {
     @apply border-transparent bg-transparent text-muted hover:bg-raised hover:text-fg;
@@ -176,7 +178,7 @@ table {
   initial-value: 42%;
 }
 .lamp {
-  background: radial-gradient(circle 34rem at var(--lamp-x) var(--lamp-y), #2f3ce0 0%, transparent 72%), var(--color-lamp);
+  background: radial-gradient(circle 34rem at var(--lamp-x) var(--lamp-y), #6d0c17 0%, transparent 74%), #120306;
   animation: lamp-sweep 1.3s cubic-bezier(0.3, 0, 0.1, 1);
 }
 .lamp[data-held] {
@@ -186,7 +188,7 @@ table {
   -webkit-mask-image: radial-gradient(circle 17rem at var(--lamp-x) var(--lamp-y), #000 0%, rgb(0 0 0 / 0.75) 45%, transparent 100%);
   mask-image: radial-gradient(circle 17rem at var(--lamp-x) var(--lamp-y), #000 0%, rgb(0 0 0 / 0.75) 45%, transparent 100%);
 }
-/* Ridges fade out under the words, so text always sits on plain blue. */
+/* Ridges fade out under the words, so text always sits on a plain ground. */
 .lamp-ridges {
   -webkit-mask-image: linear-gradient(90deg, transparent 48%, #000 70%);
   mask-image: linear-gradient(90deg, transparent 48%, #000 70%);
@@ -236,6 +238,128 @@ table {
   background: var(--color-bg);
   color: var(--color-muted);
 }
+/* the buttons of Landmark are in the other corner */
+.map-with-tools .maplibregl-ctrl-bottom-right {
+  max-width: calc(100% - 300px);
+}
 .maplibregl-ctrl-attrib a {
   color: inherit;
+}
+
+/* Landmark: marks that sit on any map, so they carry their own dark edge */
+.map-pin {
+  position: relative;
+  display: block;
+  width: 34px;
+  height: 44px;
+  cursor: pointer;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.45));
+}
+.map-pin-icon {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  width: 16px;
+  height: 16px;
+  color: #141414;
+}
+.map-pin[data-on="true"] svg path:first-child {
+  stroke: #fff;
+}
+.map-pin[data-on="true"] {
+  transform: scale(1.18);
+  transform-origin: 50% 100%;
+}
+.map-pin[data-on="true"] .map-pin-icon path {
+  stroke: currentColor;
+}
+.map-pin-name {
+  position: absolute;
+  top: 5px;
+  left: 37px;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 4px;
+  background: rgb(20 20 20 / 0.86);
+  padding: 2px 7px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.map-length {
+  display: block;
+  border-radius: 4px;
+  background: rgb(20 20 20 / 0.88);
+  padding: 1px 6px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.map-length[data-total="true"] {
+  color: var(--color-accent);
+}
+.map-found {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid var(--color-accent);
+  outline: 2px solid #141414;
+  background: radial-gradient(circle, var(--color-accent) 0 3px, #141414 3px 5px, transparent 5px);
+}
+.map-photo {
+  position: relative;
+  width: 178px;
+  margin: 0;
+  background: #f7f5ef;
+  padding: 8px 8px 0;
+  rotate: -1.6deg;
+  box-shadow:
+    0 0 0 1px rgb(20 20 20 / 0.6),
+    0 10px 22px rgb(0 0 0 / 0.5);
+}
+.map-photo img {
+  display: block;
+  width: 162px;
+  height: 122px;
+  object-fit: cover;
+  background: #2a2a2a;
+}
+.map-photo figcaption {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 6px 2px 8px;
+  color: #141414;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+.map-photo-close {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #f7f5ef;
+  background: #141414;
+  color: #fff;
+}
+.map-photo-close:hover {
+  background: var(--color-accent);
+  color: #141414;
+}
+.map-tool {
+  border-color: var(--color-line-strong);
+  background: var(--color-panel);
 }

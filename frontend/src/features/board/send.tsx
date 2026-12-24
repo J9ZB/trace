@@ -22,7 +22,7 @@ export function SendToBoard({ type, refId, data, className = "btn btn-sm", disab
     }
   };
   return (
-    <button className={className} onClick={() => void run()} disabled={busy || disabled} title="Put this on the investigation board" data-testid="send-to-board">
+    <button className={className} onClick={() => void run()} disabled={busy || disabled} title="Put this on the board" data-testid="send-to-board">
       {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Network className="h-3.5 w-3.5" />} Send to board
     </button>
   );

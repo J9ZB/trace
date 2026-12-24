@@ -89,6 +89,9 @@ interface UiState {
   viewer: ViewerTarget | null;
   openViewer: (t: ViewerTarget) => void;
   closeViewer: () => void;
+  /** picture (or video frame) in the reverse image search dialog (Phase 9) */
+  reverse: { id: number; frame: number | null } | null;
+  setReverse: (t: { id: number; frame: number | null } | null) => void;
 }
 
 export interface ViewerTarget {
@@ -127,4 +130,6 @@ export const useUi = create<UiState>((set) => ({
   // the evidence / post drawers are modal, so they close when the viewer opens
   openViewer: (t) => set({ viewer: { ...t, nonce: viewerNonce++ }, openEvidence: null, openPost: null }),
   closeViewer: () => set({ viewer: null }),
+  reverse: null,
+  setReverse: (reverse) => set(reverse ? { reverse, openEvidence: null, openPost: null } : { reverse })
 }));

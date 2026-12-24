@@ -124,7 +124,7 @@ def import_case_archive(archive: Path, dest_root: Path | None = None,
         except KeyError as exc:
             raise CaseError("Archive has no manifest.json") from exc
         if manifest.get("format") != FORMAT:
-            raise CaseError("Archive is not a Trace case export")
+            raise CaseError("This archive is not a Trace project")
         if int(manifest.get("format_version", 0)) > FORMAT_VERSION:
             raise CaseError("Archive was made by a newer version of Trace")
         names = [n for n in zf.namelist() if n != "manifest.json" and not n.endswith("/")]
@@ -159,7 +159,7 @@ def import_case_archive(archive: Path, dest_root: Path | None = None,
                 if n not in expected:
                     problems.append({"path": n, "problem": "not_in_manifest"})
             if not (folder / DB_NAME).exists():
-                raise CaseError("Archive has no case.db")
+                raise CaseError("The archive has no project database (case.db)")
 
             # 2. every evidence row's original matches its recorded sha256
             engine = create_engine(f"sqlite:///{(folder / DB_NAME).as_posix()}")

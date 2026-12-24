@@ -140,7 +140,7 @@ def build_items(ctx: CaseContext, account_id: int | None = None, include_hidden:
         items.append({
             "key": f"event:{e.id}", "lane": "external", "kind": e.kind, "event_id": e.id,
             "title": e.title, "text": e.description, "time_utc": e.time_utc, "time_end_utc": e.time_end_utc,
-            "time_source": f"Entered by examiner ({e.time_input})" if e.time_input else "Entered by examiner",
+            "time_source": f"Entered by hand ({e.time_input})" if e.time_input else "Entered by hand",
             "weak": False, "color": e.color or EVENT_COLORS.get(e.kind, EVENT_COLORS["external"]),
             "evidence_id": e.evidence_id, "post_id": e.post_id, "source": e.source, "hidden": False,
         })

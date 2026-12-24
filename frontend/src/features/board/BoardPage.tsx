@@ -316,7 +316,7 @@ function Board() {
       a.href = `${r.url}${r.url.includes("?") ? "&" : "?"}download=true`;
       a.download = r.name;
       a.click();
-      toast.success("Board exported", `${r.name} is in the case's exports folder${failed ? `. ${plural(failed, "picture")} could not be loaded and ${failed === 1 ? "is" : "are"} marked “No preview”` : ""}.`);
+      toast.success("Board exported", `${r.name} is in the exports folder${failed ? `. ${plural(failed, "picture")} could not be loaded and ${failed === 1 ? "is" : "are"} marked “No preview”` : ""}.`);
     } catch (e) {
       toast.error("Export failed", errorMessage(e));
     } finally {
@@ -394,7 +394,7 @@ function Board() {
       <div className="flex h-full flex-col">
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 pt-3 pb-2">
           <div className="min-w-0">
-            <h1 className="title text-[24px]">Investigation board</h1>
+            <h1 className="title text-[24px]">Board</h1>
             <div className="mt-0.5 text-xs text-muted" data-testid="board-counts">{counts(snap)}</div>
           </div>
           <SaveBadge />
@@ -464,7 +464,7 @@ function Board() {
               }}
               onPaneClick={() => setFrom(null)}
               connectionMode={ConnectionMode.Loose}
-              connectionLineStyle={{ stroke: "#ffa047", strokeWidth: 2 }}
+              connectionLineStyle={{ stroke: "#ff4d4d", strokeWidth: 2 }}
               colorMode="dark"
               style={{ background: "#141414" }}
               minZoom={0.05}
@@ -485,7 +485,7 @@ function Board() {
             >
               <Background variant={BackgroundVariant.Dots} gap={GRID} size={1} color="#363636" />
               <Controls showInteractive={false} position="bottom-left" />
-              {!empty && <MiniMap pannable zoomable position="top-right" nodeColor={(n) => ((n as BoardNode).type === "group-frame" ? "transparent" : (n as BoardNode).selected ? "#ffa047" : "#4d4d4d")} nodeStrokeColor={(n) => { const b = n as BoardNode; return b.type === "group-frame" ? b.data.group.color : "transparent"; }} nodeStrokeWidth={6} maskColor="rgba(20,20,20,.6)" bgColor="#222222" />}
+              {!empty && <MiniMap pannable zoomable position="top-right" nodeColor={(n) => ((n as BoardNode).type === "group-frame" ? "transparent" : (n as BoardNode).selected ? "#ff4d4d" : "#4d4d4d")} nodeStrokeColor={(n) => { const b = n as BoardNode; return b.type === "group-frame" ? b.data.group.color : "transparent"; }} nodeStrokeWidth={6} maskColor="rgba(20,20,20,.6)" bgColor="#222222" />}
             </ReactFlow>
             {empty && !upload && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -717,7 +717,7 @@ function CardForm({ card, onEdit }: { card: Card; onEdit: (id: string) => void }
       return (
         <>
           <button className="btn btn-sm" onClick={() => onEdit(card.id)}>Edit text</button>
-          <label><span className="label">Size: {size}</span><input type="range" min={12} max={72} value={size} className="w-full accent-[#ffa047]" onChange={(e) => patchCard(card.id, { size: Number(e.target.value) }, `size:${card.id}`)} /></label>
+          <label><span className="label">Size: {size}</span><input type="range" min={12} max={72} value={size} className="w-full accent-[#ff4d4d]" onChange={(e) => patchCard(card.id, { size: Number(e.target.value) }, `size:${card.id}`)} /></label>
           <div><span className="label">Colour</span><Swatches value={str(card.data.color) || "#e6e9ee"} onPick={(color) => patchCard(card.id, { color }, `tcol:${card.id}`)} /></div>
         </>
       );

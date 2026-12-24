@@ -136,7 +136,7 @@ function Notes({ id, notes }: { id: number; notes: string }) {
   });
   return (
     <div>
-      <div className="label">Examiner notes</div>
+      <div className="label">Your notes</div>
       <textarea className="input h-auto min-h-[70px] py-2" value={v} onChange={(e) => setV(e.target.value)} aria-label="Post notes" />
       <div className="mt-2 flex justify-end">
         <button className="btn btn-sm" disabled={v === notes || save.isPending} onClick={() => save.mutate()}>

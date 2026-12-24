@@ -366,11 +366,11 @@ def report(ctx: CaseContext, ev: Evidence, result_ids: list[int], picture: bytes
     case = ctx.info()
     facts: list[list[Any]] = [["File", ev.original_name], ["Evidence number", ev.id], ["SHA-256", ev.sha256],
                               ["Size", f"{ev.size:,} bytes"],
-                              ["Case", case.name], ["Examiner", ctx.examiner()],
+                              ["Project", case.name], ["Made by", ctx.examiner()],
              ["Report made", f"{datetime.now(UTC):%Y-%m-%d %H:%M:%S} UTC"],
              ["Software", ", ".join(f"{k} {v}" for k, v in dsp.tool_versions().items())]]
     summary: Table = (["", ""], facts)
-    intro = ("Results marked with a confidence are indicators for an examiner to weigh. They are not proof. "
+    intro = ("Results marked with a confidence are indicators for you to weigh. They are not proof. "
              "The original file was read only and has not been changed.")
     md = ["# Audio report", "", intro, "", *_md_table(summary)]
     h = [f"<h1>Audio report</h1><p>{html.escape(intro)}</p>", _html_table(summary)]

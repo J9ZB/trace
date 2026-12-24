@@ -73,8 +73,8 @@ export function CaptureTab() {
               </span>
             </label>
             <label className="block">
-              <span className="label">Link to subject account (optional)</span>
-              <select className="input" value={accountId} onChange={(e) => setAccountId(e.target.value)} disabled={busy} aria-label="Subject account">
+              <span className="label">Link to an account (optional)</span>
+              <select className="input" value={accountId} onChange={(e) => setAccountId(e.target.value)} disabled={busy} aria-label="Account">
                 <option value="">None</option>
                 {(accounts ?? []).map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
               </select>
@@ -136,7 +136,7 @@ export function CaptureCard({ c, compact = false }: { c: CaptureRecord; compact?
           <dd className="mono">{formatTime(c.captured_at, zone)}</dd>
           {acc && (
             <>
-              <dt className="text-muted">Subject</dt>
+              <dt className="text-muted">Account</dt>
               <dd className="truncate">{accountLabel(acc)}</dd>
             </>
           )}

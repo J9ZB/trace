@@ -1,11 +1,12 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { Job } from "./api";
+import { caseMayHaveChanged } from "./caseSwitch";
 import { useJobs } from "./stores";
 
 const JOB_LABEL: Record<string, string> = {
   "evidence.import": "Import",
-  "case.export": "Case export",
-  "case.import": "Case import",
+  "case.export": "Project export",
+  "case.import": "Project import",
   "platform.import": "Platform export import",
   "url.capture": "Page capture",
   "analysis.run": "Metadata analysis",
@@ -15,6 +16,7 @@ const JOB_LABEL: Record<string, string> = {
   "audio.analyse": "Audio analysis",
   "terrain.horizon": "Horizon",
   "terrain.compare": "Skyline comparison",
+  "browser.record": "Recording a page",
 };
 
 export function jobLabel(type: string): string {
@@ -61,6 +63,11 @@ export function connectJobsSocket(qc: QueryClient): () => void {
       }
       if (msg.type === "job" && msg.job) {
         useJobs.getState().upsert(msg.job);
+      }
+      if (msg.type === "case" || msg.type === "hello") void caseMayHaveChanged(qc);
+      if (msg.type === "browser") {
+        void qc.invalidateQueries({ queryKey: ["browser"] });
+        void qc.invalidateQueries({ queryKey: ["browser-highlights"] });
       }
     };
     ws.onclose = () => {

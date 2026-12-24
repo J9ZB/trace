@@ -14,13 +14,16 @@ import hashlib
 import json
 import re
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlsplit
 
+from sqlmodel import col, select
+
 from app.core.case import CaseContext
 from app.core.jobs import JobCancelled, JobContext
-from app.models import Capture, Evidence, utcnow_iso
+from app.models import Capture, Evidence, Highlight, utcnow_iso
 from app.services import tools
 from app.services.importer import ImportItem, import_items, remove_tree
 from app.services.platforms.common import sha256_file
@@ -201,7 +204,10 @@ def _download_media(url: str, dest: Path, job: JobContext | None) -> tuple[list[
 
 
 def capture(ctx: CaseContext, url: str, job: JobContext | None = None, download_media: bool = False,
-            account_id: int | None = None, post_id: int | None = None) -> dict[str, Any]:
+            account_id: int | None = None, post_id: int | None = None,
+            load: Callable[[str, Path, JobContext | None], dict[str, Any]] | None = None,
+            highlight_ids: list[int] | None = None) -> dict[str, Any]:
+    """``load`` saves the page into a folder; the capture browser passes its own, for the page as it stands there."""
     url = validate_url(url)
     cap = Capture(url=url, account_id=account_id, post_id=post_id)
     with ctx.session() as s:
@@ -213,7 +219,7 @@ def capture(ctx: CaseContext, url: str, job: JobContext | None = None, download_
     work.mkdir(parents=True)
     try:
         try:
-            info = _load_page(url, work, job)
+            info = (load or _load_page)(url, work, job)
         except BaseException as exc:
             with ctx.session() as s:
                 row = s.get(Capture, cid)
@@ -233,13 +239,17 @@ def capture(ctx: CaseContext, url: str, job: JobContext | None = None, download_
                 job.update(0.6, "Looking for downloadable media (yt-dlp)…", force=True)
             media, infos, media_status, media_summary = _download_media(url, work / "media", job)
 
+        with ctx.session() as s:
+            marked = [highlight_dict(h) for h in s.exec(
+                select(Highlight).where(col(Highlight.id).in_(highlight_ids or [])).order_by(col(Highlight.id)))]
         host = _slug(urlsplit(info.get("final_url") or url).hostname or "page")
         base = f"capture{cid}_{host}"
         page_files = {"png": work / "page.png", "html": work / "page.html", "mhtml": work / "page.mhtml"}
         hashes = {role: sha256_file(p) for role, p in page_files.items()}
         record = {
             "tool": "Trace URL capture", "capture_id": cid, "requested_url": url, **info,
-            "html_note": "page.html is the rendered DOM after load and scrolling (page.content()).",
+            "html_note": "page.html is the rendered DOM at the moment of capture (page.content()).",
+            "highlights": marked,
             "files": {role: {"name": f"{base}_page.{p.suffix[1:]}", "sha256": hashes[role],
                              "size": p.stat().st_size} for role, p in page_files.items()},
             "media": {"requested": download_media, "status": media_status, **media_summary,
@@ -287,6 +297,10 @@ def capture(ctx: CaseContext, url: str, job: JobContext | None = None, download_
             row.sha256s_json = json.dumps(sha)
             row.browser = info.get("browser", "")
             row.media_status = media_status
+            row.highlights_json = json.dumps(marked, ensure_ascii=False)
+            for h in s.exec(select(Highlight).where(col(Highlight.id).in_([m["id"] for m in marked]))):
+                h.capture_id = cid
+                s.add(h)
             s.add(row)
             if account_id or post_id:
                 for eid in all_ids:
@@ -302,6 +316,7 @@ def capture(ctx: CaseContext, url: str, job: JobContext | None = None, download_
             "captured_at": row.captured_at, "browser": row.browser, "favicon": info.get("favicon"),
             "evidence_ids": ids, "sha256": sha,
             "redirects": info.get("redirects", []), "media_status": media_status,
+            "highlights": [m["id"] for m in marked],
             "account_id": account_id, "post_id": post_id})
         if job:
             job.update(1.0, f"Captured {row.final_url or url}", force=True)
@@ -311,8 +326,13 @@ def capture(ctx: CaseContext, url: str, job: JobContext | None = None, download_
         remove_tree(work)
 
 
+def highlight_dict(h: Highlight) -> dict[str, Any]:
+    return h.model_dump()
+
+
 def capture_dict(c: Capture) -> dict[str, Any]:
     d = c.model_dump(exclude={"headers_json", "redirects_json", "evidence_ids_json", "sha256s_json", "highlights_json"})
     d.update({"headers": json.loads(c.headers_json or "{}"), "redirects": json.loads(c.redirects_json or "[]"),
-              "evidence_ids": json.loads(c.evidence_ids_json or "{}"), "sha256": json.loads(c.sha256s_json or "{}")})
+              "evidence_ids": json.loads(c.evidence_ids_json or "{}"), "sha256": json.loads(c.sha256s_json or "{}"),
+              "highlights": json.loads(c.highlights_json or "[]")})
     return d

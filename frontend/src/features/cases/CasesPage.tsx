@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, Download, FolderOpen, Images, Loader2, Plus, ShieldCheck, Upload, X } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Archive, AudioWaveform, Clock, Download, FileSearch, Images, Loader2, type LucideIcon, MapPin, Mountain, Network, Plus, ScanSearch, ShieldCheck, Upload, Wand2, X } from "lucide-react";
 import {
   get,
   post,
@@ -14,13 +14,17 @@ import {
   type Job,
   type LibraryItem,
 } from "@/lib/api";
+import { filesFromInput } from "@/features/collect/collectFiles";
+import { fullUrl } from "@/features/browser/types";
+import { openTaken, takeIn } from "@/lib/intake";
+import { toWorkspace } from "@/lib/workspace";
 import { settleBoard } from "@/features/board/store";
 import { useCurrentCase, useDisplayZone } from "@/lib/queries";
 import { waitForJob } from "@/lib/ws";
 import { toast, useUi } from "@/lib/stores";
 import { errorMessage, formatBytes, plural, shortHash } from "@/lib/format";
 import { formatTime, localTimeZone } from "@/lib/time";
-import { EmptyState, ErrorState, Field, Loading, ProgressBar, Section } from "@/components/ui";
+import { ErrorState, Field, Loading, ProgressBar, Section } from "@/components/ui";
 import { JobProgress } from "@/components/JobProgress";
 import { Thumb } from "@/components/evidence";
 import { CaseMark, Lamp } from "./Lamp";
@@ -29,7 +33,7 @@ import { caseChanged } from "@/lib/caseSwitch";
 export function CasesPage() {
   const [params, setParams] = useSearchParams();
   const [showNew, setShowNew] = useState(params.get("new") === "1");
-  const { data: current, isLoading, error, refetch } = useCurrentCase();
+  const { data: current } = useCurrentCase();
 
   useEffect(() => {
     if (params.get("new") === "1") {
@@ -38,38 +42,142 @@ export function CasesPage() {
     }
   }, [params, setParams]);
 
+  if (!current) return null; // RequireCase opens the workspace first
   return (
     <>
-      <Lamp seed={current?.path ?? "trace"}>
-        <div className="flex min-h-[25rem] flex-col justify-end px-8 pt-8 pb-7">
-          {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => refetch()} /> : current ? <CurrentCase c={current} onNew={() => setShowNew(true)} /> : <NoCase onNew={() => setShowNew(true)} />}
+      <Lamp seed={current.path}>
+        <div className="flex min-h-[24rem] flex-col justify-end px-8 pt-8 pb-7">
+          <Start c={current} />
         </div>
       </Lamp>
-      <div className="space-y-6 p-8">
-        {showNew && <NewCaseForm onClose={() => setShowNew(false)} />}
-        {current && <CaseFacts c={current} />}
-        <div className="grid items-start gap-6 xl:grid-cols-[3fr_2fr]">
-          <OpenCase />
-          <ImportArchive />
-        </div>
+      <div className="space-y-12 p-8">
+        <Questions />
+        <Contents c={current} />
+        <section aria-labelledby="projects">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="projects" className="title text-[34px]">Projects</h2>
+              <p className="mt-1 max-w-2xl text-[13px] text-muted">You never need one. Make a project when you want the files, notes and maps of one subject kept apart.</p>
+            </div>
+            {!showNew && <button className="btn" onClick={() => setShowNew(true)}><Plus className="h-4 w-4" /> New project</button>}
+          </div>
+          {showNew && <div className="mb-6"><NewCaseForm onClose={() => setShowNew(false)} /></div>}
+          <div className="grid items-start gap-6 xl:grid-cols-[3fr_2fr]">
+            <OpenCase />
+            <ImportArchive />
+          </div>
+        </section>
       </div>
     </>
   );
 }
 
-function NoCase({ onNew }: { onNew: () => void }) {
+const LINK = /^(https?:\/\/\S+|(?=\S*[a-z])[\w-]+(\.[\w-]+)*\.[a-z]{2,}(:\d+)?([/?#]\S*)?)$/i;
+
+/** One box for everything: a place, a link, or files. */
+function Start({ c }: { c: CaseInfo }) {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const input = useRef<HTMLInputElement>(null);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [words, setWords] = useState("");
+  const [problem, setProblem] = useState("");
+
+  const go = async () => {
+    const t = text.trim();
+    if (!t || busy) return;
+    setBusy(true);
+    setWords("");
+    try {
+      const [p] = await post<{ lat: number; lon: number; name: string; how: string; size_m: number | null }[]>("/api/landmark/search", { text: t, near: null });
+      navigate(`/landmark?${new URLSearchParams({ lat: String(p.lat), lon: String(p.lon), label: p.name, how: p.how, ...(p.size_m ? { size: String(p.size_m) } : {}) })}`);
+    } catch (e) {
+      if (!LINK.test(t)) {
+        setWords(t);
+        setProblem(errorMessage(e));
+      } else
+        try {
+          qc.setQueryData(["browser"], await post("/api/browser/open", { urls: [fullUrl(t)], tab: null }));
+          navigate("/browser");
+        } catch (e) {
+          toast.error("The page could not be opened", errorMessage(e));
+        }
+    }
+    setBusy(false);
+  };
+
   return (
-    <>
-      <h1 className="title max-w-3xl text-[clamp(56px,8vw,112px)] !leading-[0.88]">Find what the picture gives away</h1>
-      <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-lamp-ink">
-        Photos, video, audio and posts go in as copies, get hashed, and stay on this PC. Start a case, or open one below.
-      </p>
-      <div className="mt-6">
-        <button className="btn btn-primary btn-lg" onClick={onNew}>
-          <Plus className="h-4.5 w-4.5" /> New case
-        </button>
+    <div data-testid="current-case">
+      <h1 dir="auto" className="title line-clamp-3 max-w-5xl pb-[0.12em] text-[clamp(56px,8vw,112px)] !leading-[0.88] break-words" title={c.name}>{c.is_workspace ? "Drop it in, find out" : c.name}</h1>
+      {c.description && <p dir="auto" className="mt-4 line-clamp-2 max-w-2xl text-[16px] leading-relaxed text-lamp-ink">{c.description}</p>}
+      <form className="mt-5 flex max-w-3xl flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void go(); }}>
+        <input className="h-13 min-w-0 flex-[1_1_20rem] rounded-md border border-lamp-ink/45 bg-lamp-deep/80 px-4 text-[16px] text-fg outline-none placeholder:text-lamp-ink focus:border-accent" dir="auto" value={text} onChange={(e) => { setText(e.target.value); setWords(""); }} placeholder="Paste a link, coordinates or the name of a place" aria-label="Link, coordinates or place name" spellCheck={false} />
+        {text.trim() ? (
+          <button className="btn btn-primary btn-lg !h-13" disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} Open</button>
+        ) : (
+          <button className="btn btn-primary btn-lg !h-13" type="button" onClick={() => input.current?.click()}><Upload className="h-4.5 w-4.5" /> Choose files</button>
+        )}
+        <input ref={input} type="file" multiple hidden data-testid="home-files" onChange={(e) => { void takeIn(filesFromInput(e.target.files), (items) => void (items.length === 1 && openTaken(items[0], navigate))); e.target.value = ""; }} />
+      </form>
+      {words ? (
+        <p className="mt-3 max-w-3xl text-[14px] text-lamp-ink" role="alert">
+          {problem} You can also look on{" "}
+          <a className="font-semibold text-fg underline" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(words)}`}>OpenStreetMap</a> or{" "}
+          <a className="font-semibold text-fg underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(words)}`}>Google Maps</a>, then paste its address here.
+        </p>
+      ) : (
+        <p className="mt-3 text-[14px] text-lamp-ink">You can also drop files on any screen, or paste a screenshot with Ctrl+V. Your files stay on this PC.</p>
+      )}
+      {c.evidence_count > 0 && <Latest count={c.evidence_count} />}
+    </div>
+  );
+}
+
+const PICTURES = "image/*,video/*";
+
+/** Starts from what you want to know, not from the name of a tool. */
+function Questions() {
+  const navigate = useNavigate();
+  const input = useRef<HTMLInputElement>(null);
+  const then = useRef<(id: number) => void>(() => undefined);
+  const { openViewer, setReverse, setOpenEvidence } = useUi();
+  const list: [string, string, LucideIcon, string, (id: number) => void][] = [
+    ["Where else is it online?", "Reverse search with Google, Yandex, Bing and TinEye", ScanSearch, PICTURES, (id) => setReverse({ id, frame: null })],
+    ["Was it edited?", "Error levels, noise, copied areas, sharper detail", Wand2, PICTURES, (id) => openViewer({ id })],
+    ["What is hiding in the file?", "Camera, time, position and every other tag", FileSearch, "", (id) => setOpenEvidence(id)],
+    ["What can I hear?", "Spectrogram, power hum, cuts and quiet sounds", AudioWaveform, "audio/*,video/*", (id) => navigate(`/audio?id=${id}`)],
+  ];
+  const places: [string, string, LucideIcon, string][] = [
+    ["Where is this place?", "Pins, photos, distances and areas on satellite maps", MapPin, "/landmark"],
+    ["Which hills are those?", "The skyline from any point on Earth, next to your photo", Mountain, "/terrain"],
+    ["How does it fit together?", "People, posts, photos and maps on one wall", Network, "/board"],
+    ["When did it happen?", "Everything with a time, in order", Clock, "/timeline"],
+  ];
+  const row = (title: string, sub: string, Icon: LucideIcon, onClick: () => void) => (
+    <li key={title}>
+      <button className="group flex w-full items-center gap-5 border-t border-line py-4 text-left transition-colors hover:border-accent" onClick={onClick}>
+        <Icon className="h-7 w-7 shrink-0 text-accent transition-colors group-hover:text-accent" strokeWidth={1.6} aria-hidden />
+        <span className="min-w-0">
+          <span className="title block text-[clamp(26px,2.6vw,38px)] !leading-none transition-colors group-hover:text-accent">{title}</span>
+          <span className="mt-1.5 block text-[13px] text-muted">{sub}</span>
+        </span>
+      </button>
+    </li>
+  );
+  return (
+    <section aria-label="What do you want to know?" data-testid="questions">
+      <input ref={input} type="file" hidden data-testid="question-file" onChange={(e) => { void takeIn(filesFromInput(e.target.files), (items) => then.current(items[0].id)); e.target.value = ""; }} />
+      <div className="grid gap-x-14 lg:grid-cols-2">
+        <ul>{list.map(([t, s, I, accept, open]) => row(t, s, I, () => {
+          then.current = open;
+          if (!input.current) return;
+          input.current.accept = accept;
+          input.current.click();
+        }))}</ul>
+        <ul>{places.map(([t, s, I, to]) => row(t, s, I, () => navigate(to)))}</ul>
       </div>
-    </>
+    </section>
   );
 }
 
@@ -87,17 +195,17 @@ function NewCaseForm({ onClose }: { onClose: () => void }) {
     mutationFn: () => post<CaseInfo>("/api/cases", { name, description, timezone_default: tz, examiner_name: examiner }),
     onSuccess: async (c) => {
       await caseChanged(qc);
-      toast.success("Case created", c.path);
+      toast.success("Project made", c.path);
       onClose();
       navigate("/collect");
     },
-    onError: (e) => toast.error("Could not create case", errorMessage(e)),
+    onError: (e) => toast.error("The project could not be made", errorMessage(e)),
   });
   const tzValid = !zones || zones.includes(tz);
 
   return (
     <Section
-      title="New case"
+      title="New project"
       actions={
         <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
           <X className="h-4 w-4" />
@@ -111,18 +219,18 @@ function NewCaseForm({ onClose }: { onClose: () => void }) {
           create.mutate();
         }}
       >
-        <Field label="Case name *">
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus required placeholder="e.g. Coursework case 01" />
+        <Field label="Project name *">
+          <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus required placeholder="e.g. The photo from the harbour" />
         </Field>
-        <Field label="Examiner name" hint="Recorded as the actor on every audit log entry.">
-          <input className="input" value={examiner} onChange={(e) => setExaminer(e.target.value)} placeholder="Your name" />
+        <Field label="Your name" hint="Optional. Written next to every step in the log.">
+          <input className="input" value={examiner} onChange={(e) => setExaminer(e.target.value)} placeholder="Name or nickname" />
         </Field>
-        <Field label="Case timezone" hint={tzValid ? "Used when showing times in “Case” mode." : "Unknown timezone — pick one from the list."}>
+        <Field label="Timezone" hint={tzValid ? "Used to show times when the clock below is set to “Project”." : "This timezone is not known. Pick one from the list."}>
           <input className={`input ${tzValid ? "" : "border-danger"}`} list="tz-list" value={tz} onChange={(e) => setTz(e.target.value)} />
           <datalist id="tz-list">{zones?.map((z) => <option key={z} value={z} />)}</datalist>
         </Field>
         <Field label="Description">
-          <input className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Scope, request, notes" />
+          <input className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What it is about" />
         </Field>
         <div className="flex items-center gap-2 md:col-span-2">
           <button className="btn btn-primary" type="submit" disabled={!name.trim() || !tzValid || create.isPending}>
@@ -139,80 +247,17 @@ function NewCaseForm({ onClose }: { onClose: () => void }) {
 
 // ---------------------------------------------------------------------------------------
 
-function CurrentCase({ c, onNew }: { c: CaseInfo; onNew: () => void }) {
-  const qc = useQueryClient();
-  const navigate = useNavigate();
-  const zone = useDisplayZone();
-  const [exporting, setExporting] = useState<Job | null>(null);
-
-  const close = async () => {
-    if (!(await settleBoard())) return;
-    await post("/api/cases/close");
-    await caseChanged(qc);
-    toast.info("Case closed", c.name);
-  };
-
-  const doExport = async () => {
-    try {
-      const job = await post<Job>("/api/cases/current/export");
-      setExporting(job);
-      const done = await waitForJob<ExportResult>(job.id);
-      setExporting(null);
-      if (done.status === "done" && done.result) {
-        toast.success("Case exported", `${done.result.archive} · SHA-256 ${shortHash(done.result.sha256)}`);
-        void qc.invalidateQueries({ queryKey: ["exports"] });
-      } else if (done.status === "failed") toast.error("Export failed", done.error ?? "");
-    } catch (e) {
-      setExporting(null);
-      toast.error("Export failed", errorMessage(e));
-    }
-  };
-
-  return (
-    <div data-testid="current-case">
-      <h1 dir="auto" className="title line-clamp-3 max-w-5xl text-[clamp(56px,8vw,112px)] !leading-[0.9] break-words" title={c.name}>{c.name}</h1>
-      {c.description && <p dir="auto" className="mt-4 line-clamp-3 max-w-2xl text-[16px] leading-relaxed text-lamp-ink">{c.description}</p>}
-      <dl className="mt-4 flex max-w-[62%] flex-wrap gap-x-8 gap-y-1 text-[13px] text-lamp-ink [&_dd]:font-medium [&_dd]:text-fg [&>div]:flex [&>div]:gap-2">
-        <div><dt>Evidence</dt><dd>{plural(c.evidence_count, "item")}, {formatBytes(c.evidence_bytes)}</dd></div>
-        {c.examiner_name && <div><dt>Examiner</dt><dd>{c.examiner_name}</dd></div>}
-        <div><dt>Timezone</dt><dd>{c.timezone_default}</dd></div>
-        <div><dt>Created</dt><dd className="tabular-nums">{formatTime(c.created_at, zone, { seconds: false })}</dd></div>
-      </dl>
-      <div className="mt-6 flex flex-wrap gap-2">
-        {c.evidence_count === 0 ? (
-          <button className="btn btn-primary btn-lg" onClick={() => navigate("/collect")}>
-            <Upload className="h-4.5 w-4.5" /> Import files
-          </button>
-        ) : (
-          <>
-            <button className="btn btn-primary btn-lg" onClick={() => navigate("/library")}>
-              <Images className="h-4.5 w-4.5" /> Open library
-            </button>
-            <button className="btn btn-lamp btn-lg" onClick={() => navigate("/collect")}>Import files</button>
-          </>
-        )}
-        <button className="btn btn-lamp btn-lg" onClick={doExport} disabled={!!exporting}>
-          {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />} Export
-        </button>
-        <button className="btn btn-lamp btn-lg" onClick={() => navigate("/session")}>Edit info</button>
-        <button className="btn btn-lamp btn-lg" onClick={close}>Close case</button>
-        <button className="btn btn-lamp btn-lg" onClick={onNew}><Plus className="h-4 w-4" /> New case</button>
-      </div>
-      {c.evidence_count > 0 && <Latest count={c.evidence_count} />}
-    </div>
-  );
-}
-
 /** The newest evidence, straight from the library. A click opens the item. */
 function Latest({ count }: { count: number }) {
   const setOpenEvidence = useUi((s) => s.setOpenEvidence);
   const { data } = useQuery({
     queryKey: ["evidence", "latest", count], // more items, same case: keep the old strip until the new one is here
     queryFn: () => get<{ items: LibraryItem[] }>("/api/evidence?limit=16&desc=true"),
-    placeholderData: keepPreviousData,
+    // never after a reset: then the project changed, and these numbers mean other files
+    placeholderData: (before, q) => (q?.queryKey[2] === count ? undefined : before),
   });
   return (
-    <ul className="mt-7 flex h-24 gap-2 overflow-hidden" aria-label="Newest evidence">
+    <ul className="mt-7 flex h-24 gap-2 overflow-hidden" aria-label="Newest files">
       {data?.items.map((it) => (
         <li key={it.id} className="shrink-0">
           <button className="block h-24 w-32 overflow-hidden rounded-md focus-visible:-outline-offset-2" onClick={() => setOpenEvidence(it.id)} aria-label={`Open ${it.original_name}`} title={it.original_name}>
@@ -234,7 +279,27 @@ const KIND_NAMES: Record<string, [string, string]> = {
   other: ["other file", "other files"],
 };
 
-function CaseFacts({ c }: { c: CaseInfo }) {
+function Contents({ c }: { c: CaseInfo }) {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const zone = useDisplayZone();
+  const [exporting, setExporting] = useState<Job | null>(null);
+  const doExport = async () => {
+    try {
+      const job = await post<Job>("/api/cases/current/export");
+      setExporting(job);
+      const done = await waitForJob<ExportResult>(job.id);
+      setExporting(null);
+      if (done.status === "done" && done.result) {
+        toast.success("Project exported", `${done.result.archive}, SHA-256 ${shortHash(done.result.sha256)}`);
+        void qc.invalidateQueries({ queryKey: ["exports"] });
+      } else if (done.status === "failed") toast.error("Export failed", done.error ?? "");
+    } catch (e) {
+      setExporting(null);
+      toast.error("Export failed", errorMessage(e));
+    }
+  };
+
   const { data: exports } = useQuery({ queryKey: ["exports", c.path], queryFn: () => get<{ name: string; size: number }[]>("/api/cases/current/exports") });
   const kinds = Object.entries(c.evidence_by_kind).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0));
   const fact = (key: string, n: number, what: string) => (
@@ -244,11 +309,23 @@ function CaseFacts({ c }: { c: CaseInfo }) {
     </div>
   );
   return (
-    <section aria-label="Case contents">
+    <section aria-labelledby="inside" data-testid="contents">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="inside" dir="auto" className="title truncate text-[34px]">{c.is_workspace ? "In your workspace" : `In ${c.name}`}</h2>
+          <p className="mt-1 text-[13px] text-muted">{formatBytes(c.evidence_bytes)} since {formatTime(c.created_at, zone, { seconds: false })}, times in {c.timezone_default}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn" onClick={() => navigate("/library")}><Images className="h-4 w-4" /> Open library</button>
+          <button className="btn" onClick={() => navigate("/session")}>Edit info</button>
+          <button className="btn" onClick={doExport} disabled={!!exporting}>{exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />} Export</button>
+          {!c.is_workspace && <button className="btn" onClick={() => void toWorkspace(qc)}>Back to my workspace</button>}
+        </div>
+      </div>
       <dl className="flex flex-wrap gap-x-12 gap-y-5">
         {kinds.map(([k, n]) => fact(k, n ?? 0, (KIND_NAMES[k] ?? KIND_NAMES.other)[n === 1 ? 0 : 1]))}
         {fact("posts", c.post_count, c.post_count === 1 ? "post" : "posts")}
-        {fact("log", c.log_count, "log entries, hash-chained")}
+        {fact("log", c.log_count, c.log_count === 1 ? "step in the log" : "steps in the log")}
       </dl>
       <div className="mono mt-4 truncate text-faint" title={c.path}>{c.path}</div>
       {exports && exports.length > 0 && (
@@ -281,27 +358,27 @@ function OpenCase() {
   const [path, setPath] = useState("");
   const open = useMutation({
     mutationFn: async (p: string) => {
-      if (!(await settleBoard())) throw new Error("The board of the current case has unsaved edits");
+      if (!(await settleBoard())) throw new Error("The board of the current project has unsaved edits");
       return post<CaseInfo>("/api/cases/open", { path: p });
     },
     onSuccess: async (c) => {
       await caseChanged(qc);
-      toast.success("Case opened", c.name);
+      toast.success("Project opened", c.name);
       navigate(c.evidence_count ? "/library" : "/collect");
     },
-    onError: (e) => toast.error("Could not open case", errorMessage(e)),
+    onError: (e) => toast.error("The project could not be opened", errorMessage(e)),
   });
 
   const all: CaseSummary[] = [...(data?.recent ?? []), ...(data?.in_root ?? [])];
 
   return (
-    <Section title="Open a case" className="flex flex-col">
+    <Section title="Open a project" className="flex flex-col">
       {isLoading ? (
         <Loading />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : all.length === 0 ? (
-        <EmptyState icon={<FolderOpen className="h-8 w-8" strokeWidth={1.4} />} title="No cases yet" body={<>New cases are created in <span className="mono">{data?.cases_root}</span></>} />
+        <p className="text-[13px] text-muted">New projects are kept in <span className="mono">{data?.cases_root}</span></p>
       ) : (
         <ul className="-mx-2 max-h-[26rem] space-y-0.5 overflow-y-auto" data-testid="case-list">
           {all.map((c) => {
@@ -315,7 +392,7 @@ function OpenCase() {
                 >
                   <CaseMark path={c.path} on={isCurrent} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[15px] font-semibold">{c.name}</div>
+                    <div className="truncate text-[15px] font-semibold">{c.name}{c.is_workspace && c.name !== "My workspace" && <span className="font-normal text-muted"> (your workspace)</span>}</div>
                     {/* truncate from the left so the distinguishing folder name stays visible */}
                     <div className="mono truncate text-left text-faint [direction:rtl]" title={c.path}>
                       <bdi>{c.path}</bdi>
@@ -337,7 +414,7 @@ function OpenCase() {
           if (path.trim()) open.mutate(path.trim().replace(/^"|"$/g, ""));
         }}
       >
-        <input className="input" placeholder="Or paste a case folder path…" value={path} onChange={(e) => setPath(e.target.value)} />
+        <input className="input" placeholder="Or paste the path of a project folder" value={path} onChange={(e) => setPath(e.target.value)} />
         <button className="btn" type="submit" disabled={!path.trim() || open.isPending}>Open</button>
       </form>
     </Section>
@@ -384,21 +461,21 @@ function ImportArchive() {
 
   const openImported = useMutation({
     mutationFn: async (p: string) => {
-      if (!(await settleBoard())) throw new Error("The board of the current case has unsaved edits");
+      if (!(await settleBoard())) throw new Error("The board of the current project has unsaved edits");
       return post<CaseInfo>("/api/cases/open", { path: p });
     },
     onSuccess: async (c) => {
       await caseChanged(qc);
-      toast.success("Case opened", c.name);
+      toast.success("Project opened", c.name);
       setResult(null);
     },
-    onError: (e) => toast.error("Could not open case", errorMessage(e)),
+    onError: (e) => toast.error("The project could not be opened", errorMessage(e)),
   });
 
   return (
-    <Section title="Import a case archive (.tracecase)">
+    <Section title="Bring one back from an archive (.tracecase)">
       <p className="mb-4 text-[13px] text-muted">
-        Every file is checked against the archive manifest and every evidence item against its recorded SHA-256. If anything does not match, nothing is imported.
+        Every file is checked against the list and the hashes inside the archive. If anything does not match, nothing is imported.
       </p>
       <div className="flex flex-wrap gap-2">
         <input ref={fileRef} type="file" accept=".tracecase,.zip" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
@@ -413,7 +490,7 @@ function ImportArchive() {
           if (path.trim()) void run(() => post<Job>("/api/cases/import-path", { path: path.trim().replace(/^"|"$/g, "") }));
         }}
       >
-        <input className="input" placeholder="Or paste the archive's path on this PC…" value={path} onChange={(e) => setPath(e.target.value)} />
+        <input className="input" placeholder="Or paste the path of the archive" value={path} onChange={(e) => setPath(e.target.value)} />
         <button className="btn" type="submit" disabled={!path.trim() || busy}>Import</button>
       </form>
       {upload !== null && (
@@ -430,12 +507,12 @@ function ImportArchive() {
           </div>
           <ul className="mt-2 space-y-0.5 text-xs text-muted">
             <li>{plural(result.r.files_verified, "file")} matched the manifest</li>
-            <li>{plural(result.r.evidence_verified, "evidence item")} matched recorded SHA-256</li>
-            <li>Audit chain: {result.r.audit_chain_ok ? "intact" : <span className="text-danger">BROKEN — inspect the Log after opening</span>}</li>
+            <li>{plural(result.r.evidence_verified, "item")} matched the recorded SHA-256</li>
+            <li>Log chain: {result.r.audit_chain_ok ? "intact" : <span className="text-danger">broken, look at the Log after opening</span>}</li>
             <li className="mono truncate">Archive SHA-256 {result.r.archive_sha256}</li>
             <li className="mono truncate">{result.r.path}</li>
           </ul>
-          <button className="btn btn-primary btn-sm mt-3" onClick={() => openImported.mutate(result.r.path)}>Open imported case</button>
+          <button className="btn btn-primary btn-sm mt-3" onClick={() => openImported.mutate(result.r.path)}>Open imported project</button>
         </div>
       )}
       {result?.ok === false && (

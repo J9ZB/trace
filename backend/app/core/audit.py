@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from sqlalchemy import event
 from sqlmodel import Session, col, select
 
 from app.core.hashing import canonical_json, sha256_text
@@ -62,7 +63,12 @@ class AuditLogger:
         """A session plus an `append` that commits the session's changes and their log entry in ONE transaction,
         so a change can never be saved without its entry. The lock is taken before the first write."""
         with self._lock, self.ctx.session() as s:
+            unsaved: list[bool] = []
+            event.listen(s, "after_flush", lambda *_: unsaved.append(True))
+            event.listen(s, "after_commit", lambda *_: unsaved.clear())
             yield s, partial(self._append, s)
+            if unsaved or s.new or s.dirty or s.deleted:
+                raise RuntimeError("A change was made after its log entry and would be lost: change first, then append")
 
     def _append(
         self,

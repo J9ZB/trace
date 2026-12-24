@@ -188,7 +188,7 @@ def _text(v: Any, what: str, limit: int = 300) -> str:
 def _check_ref(s: Session, ctx: CaseContext, typ: str, ref: int | None, data: dict[str, Any]) -> None:
     if ref is None:
         if typ in NEEDS_REF:
-            raise BoardError(f"A {typ} card must point at an item in the case")
+            raise BoardError(f"A {typ} card must point at an item that exists")
     elif typ in ("media", "model"):
         ev = s.get(Evidence, ref)
         if not ev:

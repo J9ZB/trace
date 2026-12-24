@@ -10,6 +10,7 @@ import { useCurrentCase } from "@/lib/queries";
 import { get, post, type CaseInfo, type CaseList, type Job } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
 import { caseChanged } from "@/lib/caseSwitch";
+import { toWorkspace } from "@/lib/workspace";
 
 interface Cmd {
   id: string;
@@ -35,7 +36,7 @@ export function CommandPalette() {
       .filter((n) => n.phase <= BUILT_PHASE && (!n.needsCase || current))
       .map((n) => ({ id: `go${n.path}`, label: `Go to ${n.label}`, hint: n.description, key: digitFor(n.path) ?? undefined, run: () => navigate(n.path) }));
     const actions: Cmd[] = [
-      { id: "new-case", label: "New case…", hint: "Create a case folder", run: () => navigate("/cases?new=1") },
+      { id: "new-case", label: "New project…", hint: "Keep one subject apart", run: () => navigate("/cases?new=1") },
     ];
     if (current) {
       actions.push(
@@ -48,46 +49,36 @@ export function CommandPalette() {
         },
         {
           id: "export",
-          label: "Export case (.tracecase)",
+          label: "Export project (.tracecase)",
           hint: "Zip with manifest and hashes",
           run: async () => {
             try {
               await post<Job>("/api/cases/current/export");
-              toast.info("Case export started", "Progress is shown in the bar below.");
+              toast.info("Export started", "Progress is shown in the bar below.");
             } catch (e) {
               toast.error("Export failed", errorMessage(e));
             }
           },
         },
-        {
-          id: "close",
-          label: "Close case",
-          hint: current.name,
-          run: async () => {
-            if (!(await settleBoard())) return;
-            await post("/api/cases/close");
-            await caseChanged(qc);
-            navigate("/cases");
-          },
-        },
       );
+      if (!current.is_workspace) actions.push({ id: "workspace", label: "Back to my workspace", hint: `Leaves ${current.name}`, run: () => toWorkspace(qc) });
     }
     actions.push({ id: "keys", label: "Keyboard shortcuts", hint: "Every key Trace listens to", key: "?", run: () => setShortcutsOpen(true) });
     const others: Cmd[] = [...(cases?.recent ?? []), ...(cases?.in_root ?? [])]
       .filter((c) => !c.error && c.path !== cases?.current)
       .map((c) => ({
         id: `case${c.path}`,
-        label: `Open case ${c.name}`,
+        label: `Open ${c.is_workspace ? "my workspace" : `project ${c.name}`}`,
         hint: c.path,
         run: async () => {
           if (!(await settleBoard())) return;
           try {
             const opened = await post<CaseInfo>("/api/cases/open", { path: c.path });
             await caseChanged(qc);
-            toast.success("Case opened", opened.name);
+            toast.success("Project opened", opened.name);
             navigate("/cases");
           } catch (e) {
-            toast.error("Could not open case", errorMessage(e));
+            toast.error("The project could not be opened", errorMessage(e));
           }
         },
       }));

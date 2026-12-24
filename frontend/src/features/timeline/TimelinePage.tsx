@@ -132,7 +132,7 @@ export function TimelinePage() {
       if (format === "png") {
         const v = canvas.current!.view();
         const header = [
-          `${c?.name ?? "Case"} — timeline`,
+          `${c?.name ?? "Trace"} — timeline`,
           `${prepared.length} items · view ${formatTime(iso(v.start), zone)} → ${formatTime(iso(v.end), zone)} · placed by ${mode === "capture" ? "capture" : "post"} time${until !== null ? ` · until ${formatTime(iso(until), zone)}` : ""}`,
         ];
         r = await post<{ name: string; sha256: string; size: number; url: string }>("/api/timeline/export/png", {
@@ -144,7 +144,7 @@ export function TimelinePage() {
         });
       }
       setExported(r);
-      toast.success(`Exported ${r.name}`, `Saved in the case's exports folder · SHA-256 ${r.sha256.slice(0, 12)}…`);
+      toast.success(`Exported ${r.name}`, `Saved in the exports folder · SHA-256 ${r.sha256.slice(0, 12)}…`);
     } catch (e) {
       toast.error("Export failed", errorMessage(e));
     }

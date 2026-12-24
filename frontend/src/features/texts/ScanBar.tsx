@@ -63,7 +63,7 @@ export function ScanBar({ kind, status, detail }: { kind: "ocr" | "objects"; sta
           <CheckCircle2 className="h-3.5 w-3.5" /> All {c.total} images and videos {noun}
         </span>
       ) : c.total === 0 ? (
-        <span className="text-muted">No images or videos in this case yet</span>
+        <span className="text-muted">No images or videos yet</span>
       ) : (
         <span className="text-warn">
           {c.scanned} of {c.total} {noun}

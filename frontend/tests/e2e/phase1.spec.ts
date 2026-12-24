@@ -26,9 +26,9 @@ test("phase 1 click-through: import → auto-analysis → library → drawer →
 
   // --- new case
   await page.goto("/cases");
-  await page.getByRole("button", { name: "New case" }).click();
-  await page.getByLabel("Case name *").fill("E2E Phase 1");
-  await page.getByLabel("Case timezone").fill("Asia/Riyadh");
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Project name *").fill("E2E Phase 1");
+  await page.getByLabel(/^Timezone/).fill("Asia/Riyadh");
   await page.getByRole("button", { name: "Create and open" }).click();
   await expect(page).toHaveURL(/\/collect$/);
 

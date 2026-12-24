@@ -102,8 +102,8 @@ export function PlatformExportTab({ platforms }: { platforms: string[] }) {
         <p className="mb-4 text-[13px] leading-relaxed text-muted">{HOWTO[platform]}</p>
         <div className="grid gap-4 md:grid-cols-[1fr_1fr]">
           <label className="block">
-            <span className="label">Subject account</span>
-            <select className="input" value={accountId} onChange={(e) => setAccountId(e.target.value)} disabled={busy} aria-label="Subject account">
+            <span className="label">Account</span>
+            <select className="input" value={accountId} onChange={(e) => setAccountId(e.target.value)} disabled={busy} aria-label="Account">
               <option value="">Detect from the export's profile information</option>
               {mine.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -187,9 +187,9 @@ function ExportReport({ r, onDismiss }: { r: PlatformImportResult; onDismiss: ()
     <Section title={`${r.label} import report`} actions={<button className="btn btn-ghost btn-sm" onClick={onDismiss}>Dismiss</button>}>
       <div className="space-y-4" data-testid="export-report">
         <div className="grid gap-3 sm:grid-cols-5">
-          <Stat label="New posts" value={<span className="text-ok">{c.posts_new}</span>} hint={c.posts_existing ? `${c.posts_existing} already in the case` : `${c.posts_found} found`} />
+          <Stat label="New posts" value={<span className="text-ok">{c.posts_new}</span>} hint={c.posts_existing ? `${c.posts_existing} already here` : `${c.posts_found} found`} />
           <Stat label="Media imported" value={c.media_imported} hint={`${c.media_files} file(s) referenced`} />
-          <Stat label="Already in case" value={c.media_duplicates} hint="Same SHA-256 — linked, not copied" />
+          <Stat label="Already here" value={c.media_duplicates} hint="Same SHA-256, so linked and not copied" />
           <Stat label="Missing media" value={<span className={c.media_missing ? "text-warn" : ""}>{c.media_missing}</span>} hint="Listed in the JSON, file not in the export" />
           <Stat label="JSON files read" value={c.source_files} hint="Kept as evidence" />
         </div>

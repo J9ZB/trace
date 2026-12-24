@@ -6,21 +6,19 @@ import { StatusBar } from "./StatusBar";
 import { DIGIT_NAV } from "./nav";
 import { Toaster } from "@/components/Toaster";
 import { CommandPalette } from "@/components/CommandPalette";
+import { DropAnywhere } from "@/components/DropAnywhere";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { EvidenceDrawer } from "@/features/evidence/EvidenceDrawer";
 import { PostDrawer } from "@/features/posts/PostDrawer";
+import { ReverseSearch } from "@/features/browser/ReverseSearch";
 import { ViewerWindow } from "@/features/viewer/ViewerWindow";
 import { connectJobsSocket } from "@/lib/ws";
 import { useUi } from "@/lib/stores";
+import { OWN_WINDOW } from "@/lib/ownWindow";
+import { keysAreTaken } from "@/lib/keys";
 import { useCurrentCase } from "@/lib/queries";
 import { caseTag } from "@/lib/caseSwitch";
 import { Loading } from "@/components/ui";
-
-/** Typing, choosing in a list, or anything open on top: single keys belong to that, not to the menu. */
-function keysAreTaken(target: EventTarget | null): boolean {
-  if (document.querySelector('[role="dialog"]')) return true;
-  return target instanceof Element && !!target.closest("input:not([type=range]):not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable=true]");
-}
 
 export function Layout() {
   const qc = useQueryClient();
@@ -44,7 +42,7 @@ export function Layout() {
         setShortcutsOpen(true);
         return;
       }
-      const screen = /^[1-9]$/.test(e.key) ? DIGIT_NAV[Number(e.key) - 1] : undefined;
+      const screen = !OWN_WINDOW && /^[1-9]$/.test(e.key) ? DIGIT_NAV[Number(e.key) - 1] : undefined;
       if (screen) {
         e.preventDefault();
         navigate(screen.path);
@@ -56,10 +54,10 @@ export function Layout() {
 
   return (
     <div className="flex h-full">
-      <Rail />
+      {!OWN_WINDOW && <Rail />}
       <div className="flex min-w-0 flex-1 flex-col">
         <main className="min-h-0 flex-1 overflow-y-auto">
-          {/* a new key per case: every screen starts empty when the case changes */}
+          {/* a new key per project: every screen starts empty when the project changes */}
           {isPending ? <Loading /> : <Outlet key={caseTag(current)} />}
         </main>
         <StatusBar />
@@ -70,6 +68,8 @@ export function Layout() {
       <PostDrawer />
       <EvidenceDrawer />
       <ViewerWindow />
+      <ReverseSearch />
+      <DropAnywhere />
     </div>
   );
 }

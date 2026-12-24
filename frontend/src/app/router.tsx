@@ -14,12 +14,14 @@ import { TextsPage } from "@/features/texts/TextsPage";
 import { ObjectsPage } from "@/features/objects/ObjectsPage";
 import { AudioLabPage } from "@/features/audio/AudioLabPage";
 import { TerrainPage } from "@/features/terrain/TerrainPage";
+import { LandmarkPage } from "@/features/landmark/LandmarkPage";
+import { BrowserPage } from "@/features/browser/BrowserPage";
 import { ComingInPhase } from "@/components/ComingInPhase";
 import { ScreenError } from "@/components/ScreenError";
 import { RequireCase } from "@/components/RequireCase";
 
 const built: Record<string, JSX.Element> = {
-  "/cases": <CasesPage />,
+  "/cases": <RequireCase><CasesPage /></RequireCase>,
   "/collect": <RequireCase><CollectPage /></RequireCase>,
   "/library": <RequireCase><LibraryPage /></RequireCase>,
   "/analysis": <RequireCase><AnalysisPage /></RequireCase>,
@@ -29,6 +31,8 @@ const built: Record<string, JSX.Element> = {
   "/objects": <RequireCase><ObjectsPage /></RequireCase>,
   "/audio": <RequireCase><AudioLabPage /></RequireCase>,
   "/terrain": <RequireCase><TerrainPage /></RequireCase>,
+  "/landmark": <RequireCase><LandmarkPage /></RequireCase>,
+  "/browser": <RequireCase><BrowserPage /></RequireCase>,
   "/log": <RequireCase><LogPage /></RequireCase>,
   "/session": <RequireCase><SessionPage /></RequireCase>,
   "/settings": <SettingsPage />,

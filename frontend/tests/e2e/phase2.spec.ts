@@ -51,12 +51,12 @@ test("phase 2 click-through: export import → posts → drawers → capture →
   try {
     // --- new case
     await page.goto("/cases");
-    await page.getByRole("button", { name: "New case" }).click();
-    await page.getByLabel("Case name *").fill("E2E Phase 2");
-    await page.getByLabel("Case timezone").fill("Asia/Qatar");
+    await page.getByRole("button", { name: "New project" }).click();
+    await page.getByLabel("Project name *").fill("E2E Phase 2");
+    await page.getByLabel(/^Timezone/).fill("Asia/Qatar");
     await page.getByRole("button", { name: "Create and open" }).click();
     await expect(page).toHaveURL(/\/collect$/);
-    await expect(page.getByTestId("subject-card")).toContainText("No subject account");
+    await expect(page.getByTestId("subject-card")).toHaveCount(0);
 
     // --- Facebook export zip
     await page.getByRole("tab", { name: "Facebook export" }).click();
@@ -138,7 +138,7 @@ test("phase 2 click-through: export import → posts → drawers → capture →
     // --- URL capture of the local fixture site through a redirect, with media download
     await page.getByRole("tab", { name: "URL capture" }).click();
     await page.getByLabel("URL", { exact: true }).fill(`${site.url}/go`);
-    await page.getByLabel("Subject account").selectOption({ label: "Facebook · @trace.fixture.remi (Trace Fixture Rémi)" });
+    await page.getByLabel("Account", { exact: true }).selectOption({ label: "Facebook · @trace.fixture.remi (Trace Fixture Rémi)" });
     await page.getByRole("button", { name: "Capture", exact: true }).click();
     const card = page.getByTestId("capture-card").first();
     await expect(card).toBeVisible({ timeout: 90_000 });
@@ -186,7 +186,7 @@ test("phase 2 click-through: export import → posts → drawers → capture →
     await expect(rows.filter({ hasText: "@trace.fixture.remi" })).toContainText("10 posts");
     await expect(rows.filter({ hasText: "@trace.fixture.remi" })).toContainText("1 capture");
     await rows.filter({ hasText: "@trace.fixture.remi" }).getByRole("button", { name: "Set as current" }).click();
-    await expect(rows.filter({ hasText: "@trace.fixture.remi" })).toContainText("current subject");
+    await expect(rows.filter({ hasText: "@trace.fixture.remi" })).toContainText("looking at now");
     await expect(page.getByTestId("subject-card")).toContainText("@trace.fixture.remi");
 
     await page.getByRole("button", { name: "Add account" }).click();

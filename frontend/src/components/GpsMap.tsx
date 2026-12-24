@@ -44,14 +44,14 @@ export function GpsMap({ points, onSelect, focus, className = "" }: { points: Gp
     map.current = m;
     m.on("load", () => {
       m.addSource("pts", { type: "geojson", data: { type: "FeatureCollection", features: [] }, cluster: true, clusterRadius: 40, clusterMaxZoom: 14 });
-      m.addLayer({ id: "clusters", type: "circle", source: "pts", filter: ["has", "point_count"], paint: { "circle-color": "#ffa047", "circle-opacity": 0.85, "circle-radius": ["step", ["get", "point_count"], 14, 10, 18, 50, 24], "circle-stroke-width": 2, "circle-stroke-color": "#141414" } });
+      m.addLayer({ id: "clusters", type: "circle", source: "pts", filter: ["has", "point_count"], paint: { "circle-color": "#ff4d4d", "circle-opacity": 0.85, "circle-radius": ["step", ["get", "point_count"], 14, 10, 18, 50, 24], "circle-stroke-width": 2, "circle-stroke-color": "#141414" } });
       m.addLayer({ id: "cluster-count", type: "symbol", source: "pts", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 12 }, paint: { "text-color": "#221000" } });
-      m.addLayer({ id: "point", type: "circle", source: "pts", filter: ["!", ["has", "point_count"]], paint: { "circle-color": ["match", ["get", "kind"], "video", "#ffa047", "#93a5ff"], "circle-radius": 7, "circle-stroke-width": 2, "circle-stroke-color": "#141414" } });
+      m.addLayer({ id: "point", type: "circle", source: "pts", filter: ["!", ["has", "point_count"]], paint: { "circle-color": ["match", ["get", "kind"], "video", "#ff4d4d", "#a9bfdc"], "circle-radius": 7, "circle-stroke-width": 2, "circle-stroke-color": "#141414" } });
       m.on("click", "clusters", async (e: MapLayerMouseEvent) => {
         const f = e.features?.[0];
         if (!f) return;
         const zoom = await (m.getSource("pts") as GeoJSONSource).getClusterExpansionZoom(f.properties.cluster_id as number);
-        m.easeTo({ center: (f.geometry as { coordinates: [number, number] }).coordinates, zoom });
+        m.easeTo({ center: (f.geometry as unknown as { coordinates: [number, number] }).coordinates, zoom });
       });
       m.on("click", "point", (e: MapLayerMouseEvent) => {
         const f = e.features?.[0];

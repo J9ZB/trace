@@ -46,8 +46,8 @@ test("phase 8 click-through: viewpoints, horizon, map, 3D, skyline comparison, e
   await page.route(/arcgisonline\.com|openfreemap\.org/, (r) => r.abort());
 
   await page.goto("/cases");
-  await page.getByRole("button", { name: "New case" }).click();
-  await page.getByLabel("Case name *").fill("E2E Phase 8");
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Project name *").fill("E2E Phase 8");
   await page.getByRole("button", { name: "Create and open" }).click();
   await expect(page).toHaveURL(/\/collect$/);
   await page.locator('input[type="file"]').first().setInputFiles(photo);

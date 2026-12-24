@@ -3,26 +3,31 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from starlette.datastructures import MutableHeaders
+from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from starlette.websockets import WebSocketClose
 
 from app.api import (
     accounts,
     analysis,
     audio,
     board,
+    browser,
     cases,
     collect,
     evidence,
     jobs,
+    landmark,
     log,
     objects,
     posts,
@@ -37,6 +42,7 @@ from app.core import case as case_mod
 from app.core.config import APP_NAME, APP_VERSION
 from app.core.ws import hub
 
+log_start = logging.getLogger("trace")
 FRONTEND_DIST = Path(os.environ.get("TRACE_FRONTEND_DIST",
                                     Path(__file__).resolve().parents[2] / "frontend" / "dist"))
 
@@ -44,6 +50,11 @@ FRONTEND_DIST = Path(os.environ.get("TRACE_FRONTEND_DIST",
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     hub.bind_loop(asyncio.get_running_loop())
+    if not os.environ.get("TRACE_NO_WORKSPACE"):
+        try:
+            await asyncio.to_thread(case_mod.open_last)
+        except Exception:  # the app must start; Home shows the reason and offers to try again
+            log_start.exception("The workspace could not be opened")
     yield
     case_mod.close_case()
 
@@ -52,7 +63,8 @@ app = FastAPI(title=APP_NAME, version=APP_VERSION, lifespan=lifespan)
 
 for r in (system.router, cases.router, evidence.router, analysis.router, log.router, jobs.router, accounts.router,
           posts.router, collect.router, session.router, timeline.router, viewer.router, texts.router, objects.router,
-          board.router, audio.router, terrain.router):
+          board.router, audio.router, terrain.router, landmark.router,
+          browser.router):
     app.include_router(r)
 
 
@@ -75,6 +87,35 @@ class AskAgain:
 
 
 app.add_middleware(AskAgain)
+
+
+class OnlyThisPc:
+    """Trace answers only its own page. Without this, any website open on this PC could send it orders."""
+
+    HOSTS = {"localhost", "127.0.0.1", "::1", "testserver"}
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] in ("http", "websocket"):
+            h = Headers(scope=scope)
+            asked = [f"//{h.get('host', '')}"] + ([h["origin"]] if "origin" in h else [])
+            if any(_host(a) not in self.HOSTS for a in asked):
+                if scope["type"] == "websocket":
+                    return await WebSocketClose(1008)(scope, receive, send)
+                return await JSONResponse({"detail": "Only Trace's own page may do this"}, 403)(scope, receive, send)
+        await self.app(scope, receive, send)
+
+
+def _host(address: str) -> str:
+    try:
+        return (urlsplit(address).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+app.add_middleware(OnlyThisPc)
 
 
 @app.exception_handler(case_mod.CaseError)

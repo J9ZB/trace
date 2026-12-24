@@ -67,8 +67,8 @@ test("phase 4 click-through: viewer, interpolation, filters, forensic views, ver
 
   // --- case + fixtures
   await page.goto("/cases");
-  await page.getByRole("button", { name: "New case" }).click();
-  await page.getByLabel("Case name *").fill("E2E Phase 4");
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Project name *").fill("E2E Phase 4");
   await page.getByRole("button", { name: "Create and open" }).click();
   await expect(page).toHaveURL(/\/collect$/);
   await page.getByTestId("file-input").setInputFiles(["spliced.jpg", "clone.png", "filters_base.png", "frames.mp4"].map((f) => path.join(fixtures, f)));
@@ -111,7 +111,7 @@ test("phase 4 click-through: viewer, interpolation, filters, forensic views, ver
   await viewer.getByRole("button", { name: "Error level analysis" }).click();
   await settled(page);
   await expect(page.getByTestId("step-report")).toContainText("mean error");
-  await expect(viewer).toContainText("Forensic views are indicators");
+  await expect(viewer).toContainText("Editing checks are indicators");
   await shot(page, "p4-04-ela");
 
   // --- swipe compare: drag the divider

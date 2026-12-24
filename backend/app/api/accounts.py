@@ -56,7 +56,7 @@ def create_account(body: AccountIn, ctx: CaseContext = Depends(require_case)) ->
     if not accounts.normalise_handle(body.handle):
         raise HTTPException(400, "Handle is required")
     if accounts.find(ctx, body.platform, body.handle):
-        raise HTTPException(409, f"{body.platform} account {body.handle!r} already exists in this case")
+        raise HTTPException(409, f"{body.platform} account {body.handle!r} already exists")
     acc = accounts.create(ctx, body.platform, body.handle, body.display_name, body.profile_url, notes=body.notes)
     return acc.model_dump()
 
@@ -75,7 +75,7 @@ def patch_account(account_id: int, body: AccountPatch, ctx: CaseContext = Depend
         if "handle" in changes:
             other = accounts.find(ctx, acc.platform, changes["handle"])
             if other and other.id != account_id:
-                raise HTTPException(409, "Another account in this case already has that handle")
+                raise HTTPException(409, "Another account already has that handle")
         diff = {k: {"from": getattr(acc, k), "to": v} for k, v in changes.items() if getattr(acc, k) != v}
         for k, v in changes.items():
             setattr(acc, k, v)

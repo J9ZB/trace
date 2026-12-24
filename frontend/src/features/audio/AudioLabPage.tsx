@@ -54,7 +54,7 @@ export function AudioLabPage() {
           </ul>
         </div>
       ) : (
-        <EmptyState icon={<AudioWaveform className="h-10 w-10" />} title="No sound in this case yet" body="Import an audio file or a video with sound. Videos show up here once their metadata has been read." action={<button className="btn btn-primary" onClick={() => navigate("/collect")}>Import files</button>} />
+        <EmptyState icon={<AudioWaveform className="h-10 w-10" />} title="No sound yet" body="Import an audio file or a video with sound. Videos show up here once their metadata has been read." action={<button className="btn btn-primary" onClick={() => navigate("/collect")}>Import files</button>} />
       )}
     </>
   );
@@ -505,7 +505,7 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
         {tab === "Compare" && (
           <>
             <Group label="Second recording">
-              <Pick label="B" width="w-56" value={bId ?? 0} options={[{ v: 0, l: others.length ? "Pick a recording" : "No other recording in this case" }, ...others.map((i) => ({ v: i.id, l: i.name }))]} onChange={(v) => { setB(v || null); setMode(v ? (mode === "off" ? "both" : mode) : "off"); setListen("A"); }} />
+              <Pick label="B" width="w-56" value={bId ?? 0} options={[{ v: 0, l: others.length ? "Pick a recording" : "No other recording" }, ...others.map((i) => ({ v: i.id, l: i.name }))]} onChange={(v) => { setB(v || null); setMode(v ? (mode === "off" ? "both" : mode) : "off"); setListen("A"); }} />
               <label className="flex items-center gap-1.5 text-[12px] text-muted" title="Which moment of B lines up with 0:00 of A">
                 B starts at
                 <input className="input h-7 w-20 tabular-nums" inputMode="decimal" value={offsetText} onChange={(e) => setOffset(e.target.value)} />s

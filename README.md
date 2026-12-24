@@ -1,7 +1,7 @@
 # Trace
 
-Local, offline-first workbench for collecting, analysing and presenting evidence from social media
-posts and media files (IT7530 Digital Forensics coursework). Runs on Windows; all data stays on this PC.
+A personal, offline-first toolbox for finding things out from pictures, video, sound, posts and maps.
+Drop something in and look. Runs on Windows; all data stays on this PC.
 
 Full specification: [SPEC.md](SPEC.md) · build status: [PROGRESS.md](PROGRESS.md)
 

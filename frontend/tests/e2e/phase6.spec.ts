@@ -46,8 +46,8 @@ test("phase 6 click-through: build a board, undo, group, connect, reload, export
   await page.route("https://tile.openstreetmap.org/**", (r) => r.fulfill({ body: tile, contentType: "image/png", headers: { "access-control-allow-origin": "*" } }));
 
   await page.goto("/cases");
-  await page.getByRole("button", { name: "New case" }).click();
-  await page.getByLabel("Case name *").fill("E2E Phase 6");
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Project name *").fill("E2E Phase 6");
   await page.getByRole("button", { name: "Create and open" }).click();
   await expect(page).toHaveURL(/\/collect$/);
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /^Board/ }).click();
@@ -258,8 +258,8 @@ test("phase 6 offline: a 3D file cannot contact other servers, map cards say whe
   page.on("request", (r) => r.url().includes("outside.example") && outside.push(r.url()));
   await page.route("https://tile.openstreetmap.org/**", (r) => r.abort());
   await page.goto("/cases");
-  await page.getByRole("button", { name: "New case" }).click();
-  await page.getByLabel("Case name *").fill("E2E Phase 6 offline");
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Project name *").fill("E2E Phase 6 offline");
   await page.getByRole("button", { name: "Create and open" }).click();
   await expect(page).toHaveURL(/\/collect$/);
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /^Board/ }).click();

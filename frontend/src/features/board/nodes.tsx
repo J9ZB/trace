@@ -1,5 +1,6 @@
 import { createContext, lazy, memo, Suspense, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { BaseEdge, EdgeLabelRenderer, Handle, NodeResizer, Position, useInternalNode, useStore, type Edge, type EdgeProps, type InternalNode, type Node, type NodeProps } from "@xyflow/react";
+import { useNavigate } from "react-router-dom";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Bold, Box, ExternalLink, Heading2, Italic, Link2, List, MapPin, Play } from "lucide-react";
@@ -180,9 +181,17 @@ function MapCard({ card }: { card: Card }) {
   const lat = Number(card.data.lat);
   const lon = Number(card.data.lon);
   const snap = str(card.data.snapshot);
+  const navigate = useNavigate();
+  const open = useOpen(() => {
+    const [map, pin] = [num(card.data.map_id), num(card.data.pin_id)];
+    const q = new URLSearchParams({ lat: String(lat), lon: String(lon), label: cardTitle(card), how: "From a map card on the board" });
+    if (map !== null) q.set("map", String(map));
+    if (pin !== null) q.set("pin", String(pin));
+    navigate(`/landmark?${q}`);
+  });
   return (
     <div className="flex h-full flex-col">
-      <div className="min-h-0 flex-1"><Picture src={snap ? `/api/board/assets/${snap}` : null} alt="Map" fit="cover" fallback={<MapPin className="h-7 w-7" />} /></div>
+      <button className="min-h-0 flex-1" onClick={open} title="Open on the Landmark map" data-testid="map-open"><Picture src={snap ? `/api/board/assets/${snap}` : null} alt="Map" fit="cover" fallback={<MapPin className="h-7 w-7" />} /></button>
       <Foot title={cardTitle(card)} sub={<>{lat.toFixed(6)}, {lon.toFixed(6)}{card.data.tiles === false && " · no map tiles (offline)"}</>} icon={<MapPin className="h-4 w-4 shrink-0 text-danger" />} />
     </div>
   );

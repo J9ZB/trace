@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Briefcase, Keyboard, Search, UserRound, WifiOff } from "lucide-react";
+import { House, Keyboard, Search, UserRound, WifiOff } from "lucide-react";
 import { AnalysisStatus } from "@/components/AnalysisStatus";
 import { JobTray } from "@/components/JobTray";
 import { TzToggle } from "@/components/TzToggle";
@@ -10,7 +10,7 @@ import { useJobs, useUi } from "@/lib/stores";
 
 const item = "flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-left text-xs text-lamp-ink transition-colors hover:bg-lamp hover:text-fg";
 
-/** One bar for everything that is true on every screen: which case, whose account, what is running, which clock. */
+/** One bar for everything that is true on every screen: which project, whose account, what is running, which clock. */
 export function StatusBar() {
   const { data: current } = useCurrentCase();
   const navigate = useNavigate();
@@ -20,10 +20,10 @@ export function StatusBar() {
 
   return (
     <footer className="relative z-30 flex h-11 shrink-0 items-center gap-1 bg-lamp-deep px-2">
-      <button onClick={() => navigate("/cases")} className={`${item} max-w-64 shrink`} data-testid="current-case-button" title={current ? `${current.name}, ${plural(current.evidence_count, "evidence item")}` : "Open or create a case"}>
-        <Briefcase className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden />
-        <span className="truncate font-semibold text-fg">{current ? current.name : "No case open"}</span>
-        {current && <span className="hidden shrink-0 xl:inline">{plural(current.evidence_count, "evidence item")}</span>}
+      <button onClick={() => navigate("/cases")} className={`${item} max-w-64 shrink`} data-testid="current-case-button" title={current ? `${current.name}, ${plural(current.evidence_count, "item")}` : "Home"}>
+        <House className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden />
+        <span className="truncate font-semibold text-fg">{current ? current.name : "Home"}</span>
+        {current && <span className="hidden shrink-0 xl:inline">{plural(current.evidence_count, "item")}</span>}
       </button>
       {current && <Subject />}
       {current && <AnalysisStatus />}
@@ -45,17 +45,18 @@ export function StatusBar() {
   );
 }
 
-/** The subject account under examination and whether an examination session is running. */
+/** The account you look at, and whether a work session is running. Not shown when there is neither. */
 function Subject() {
   const { data: c } = useCurrentCase();
   const { data: sess } = useExamSession();
   const navigate = useNavigate();
   const a = c?.current_account;
+  if (!a && !sess?.active) return null;
   return (
-    <button onClick={() => navigate("/session")} className={`${item} max-w-56 shrink`} data-testid="subject-card" title={a ? `Subject account on ${platformLabel(a.platform)}` : "Choose the subject account on Session"}>
+    <button onClick={() => navigate("/session")} className={`${item} max-w-56 shrink`} data-testid="subject-card" title={a ? `Account on ${platformLabel(a.platform)}` : "Work session"}>
       <UserRound className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden />
-      <span className="truncate">{a ? `@${a.handle}` : "No subject account"}</span>
-      {sess?.active && <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-ok" role="img" aria-label="Examination session running" title="Examination session running" />}
+      <span className="truncate">{a ? `@${a.handle}` : "Work session"}</span>
+      {sess?.active && <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-ok" role="img" aria-label="Work session running" title="Work session running" />}
     </button>
   );
 }

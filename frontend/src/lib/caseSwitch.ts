@@ -1,8 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { get, type CaseInfo } from "./api";
+import { get, project, type CaseInfo } from "./api";
 import { useUi } from "./stores";
-
-let tag = "";
 
 /** A short name for the open case, different for every case folder. */
 export function caseTag(c: Pick<CaseInfo, "path" | "created_at"> | null | undefined): string {
@@ -17,23 +15,40 @@ export function caseTag(c: Pick<CaseInfo, "path" | "created_at"> | null | undefi
  * tag the browser could show a stored picture of one case as the evidence of another.
  */
 export function caseUrl(path: string): string {
-  return tag ? `${path}${path.includes("?") ? "&" : "?"}case=${tag}` : path;
+  return project.tag ? `${path}${path.includes("?") ? "&" : "?"}case=${project.tag}` : path;
 }
 
-export async function fetchCurrentCase(): Promise<CaseInfo | null> {
+/** Empties everything read from a project; what is on screen is read again. */
+function forget(qc: QueryClient): void {
+  const predicate = (q: { queryKey: readonly unknown[] }) => q.queryKey[0] !== "case" && q.queryKey[0] !== "cases";
+  void qc.cancelQueries({ predicate });
+  void qc.resetQueries({ predicate });
+}
+
+/**
+ * Asks which project is open. If it is another one than before, the old project's data goes in the same step as
+ * the new tag comes in: a list drawn in between would show the old project's items as files of the new one.
+ */
+export async function fetchCurrentCase({ client }: { client: QueryClient }): Promise<CaseInfo | null> {
   const c = await get<CaseInfo | null>("/api/cases/current");
-  tag = caseTag(c);
+  const before = project.tag;
+  project.tag = caseTag(c);
+  if (before && before !== project.tag) forget(client);
   return c;
 }
 
 /** Call after opening, creating or closing a case: nothing from the previous one may stay on screen. */
 export async function caseChanged(qc: QueryClient): Promise<void> {
-  useUi.setState({ viewer: null, openEvidence: null, openPost: null });
-  const caseData = (key: unknown) => key !== "case" && key !== "cases";
+  useUi.setState({ viewer: null, openEvidence: null, openPost: null, reverse: null });
+  const before = project.tag;
   await qc.cancelQueries();
   await qc.fetchQuery({ queryKey: ["case", "current"], queryFn: fetchCurrentCase, staleTime: 0 });
-  await Promise.all([
-    qc.resetQueries({ predicate: (q) => caseData(q.queryKey[0]) }),
-    qc.invalidateQueries({ queryKey: ["cases"] }),
-  ]);
+  if (!before || before === project.tag) forget(qc);
+  await qc.invalidateQueries({ queryKey: ["cases"] });
+}
+
+/** The server says a project was opened or closed, maybe by another window of Trace. */
+export async function caseMayHaveChanged(qc: QueryClient): Promise<void> {
+  const c = await get<CaseInfo | null>("/api/cases/current").catch(() => undefined);
+  if (c !== undefined && caseTag(c) !== project.tag) await caseChanged(qc);
 }

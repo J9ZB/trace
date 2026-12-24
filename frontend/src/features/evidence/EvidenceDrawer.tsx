@@ -4,6 +4,7 @@ import * as Tabs from "@radix-ui/react-tabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, AudioWaveform, Copy, Download, ExternalLink, Loader2, MapPin, ScanEye, X } from "lucide-react";
+import { LandmarkButton, ReverseButton } from "./placeButtons";
 import { SendToBoard } from "@/features/board/send";
 import { get, patch, type EvidenceDetail } from "@/lib/api";
 import { useUi, toast } from "@/lib/stores";
@@ -56,7 +57,7 @@ function DrawerBody({ id }: { id: number }) {
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-5 pt-3 pb-4">
         {(ev.kind === "image" || ev.kind === "video") && (
-          <button className="btn btn-sm btn-primary" onClick={() => openViewer({ id: ev.id })} title="Zoom, filters, forensic views, frame stepping">
+          <button className="btn btn-sm btn-primary" onClick={() => openViewer({ id: ev.id })} title="Zoom, filters, editing checks, frame stepping">
             <ScanEye className="h-3.5 w-3.5" /> Open in viewer
           </button>
         )}
@@ -68,6 +69,7 @@ function DrawerBody({ id }: { id: number }) {
           </Dialog.Close>
         )}
         <SendToBoard type={ev.kind === "model3d" ? "model" : "media"} refId={ev.id} />
+        {(ev.kind === "image" || ev.kind === "video") && <><LandmarkButton id={ev.id} frame={null} /><ReverseButton id={ev.id} frame={ev.kind === "video" ? 0 : null} /></>}
         <a className="btn btn-sm" href={`/api/evidence/${ev.id}/file`} target="_blank" rel="noreferrer" title="Open the stored original in a new tab">
           <ExternalLink className="h-3.5 w-3.5" /> Open
         </a>
@@ -296,7 +298,7 @@ function Notes({ id, notes }: { id: number; notes: string }) {
   });
   return (
     <div>
-      <div className="label">Examiner notes (changes are audit-logged)</div>
+      <div className="label">Your notes (changes are logged)</div>
       <textarea className="input h-auto min-h-[70px] py-2" value={value} onChange={(e) => setValue(e.target.value)} />
       <div className="mt-2 flex justify-end">
         <button className="btn btn-sm" disabled={value === notes || save.isPending} onClick={() => save.mutate()}>
@@ -320,7 +322,7 @@ function Provenance({ data }: { data: EvidenceDetail }) {
       <div className="label">Where it came from</div>
       <div className="space-y-2 text-[13px]">
         {account && (
-          <div className="flex gap-3"><span className="w-[140px] shrink-0 text-muted">Subject account</span><span>{platformLabel(account.platform)} · @{account.handle}{account.display_name ? ` (${account.display_name})` : ""}</span></div>
+          <div className="flex gap-3"><span className="w-[140px] shrink-0 text-muted">Account</span><span>{platformLabel(account.platform)} · @{account.handle}{account.display_name ? ` (${account.display_name})` : ""}</span></div>
         )}
         {capture && (
           <div className="flex gap-3">

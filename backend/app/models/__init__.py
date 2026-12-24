@@ -426,6 +426,60 @@ class Skyline(SQLModel, table=True):
     updated_at: str = Field(default_factory=lambda: utcnow_iso())
 
 
+class MapProject(SQLModel, table=True):
+    """A saved Landmark map with its own pins and measurements."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    name: str
+    created_at: str = Field(default_factory=lambda: utcnow_iso())
+
+
+class MapPin(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    project_id: int = Field(foreign_key="mapproject.id", index=True)
+    lat: float
+    lon: float
+    label: str = ""
+    note: str = ""
+    colour: str = "#2dd4bf"
+    icon: str = "pin"
+    evidence_id: int | None = Field(default=None, foreign_key="evidence.id", index=True)
+    frame: int | None = None  # video frame number
+    crop_json: str | None = None  # [x, y, width, height] as parts of the upright picture
+    how: str = ""  # how the place was found
+    created_at: str = Field(default_factory=lambda: utcnow_iso())
+    updated_at: str = Field(default_factory=lambda: utcnow_iso())
+
+
+class MapShape(SQLModel, table=True):
+    """A measured line, an area, or a link between two pins."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    project_id: int = Field(foreign_key="mapproject.id", index=True)
+    kind: str  # distance | area | link
+    label: str = ""
+    colour: str = "#ffa047"
+    points_json: str = "[]"  # [[lon, lat], ...]; empty for links, which follow their pins
+    pin_a: int | None = Field(default=None, foreign_key="mappin.id", index=True)
+    pin_b: int | None = Field(default=None, foreign_key="mappin.id", index=True)
+    created_at: str = Field(default_factory=lambda: utcnow_iso())
+
+
+class Highlight(SQLModel, table=True):
+    """Text marked on a web page in the capture browser."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    url: str
+    title: str = ""
+    text: str
+    before: str = ""
+    after: str = ""
+    note: str = ""
+    sha256: str = ""  # of the text, UTF-8
+    created_at: str = Field(default_factory=lambda: utcnow_iso(), index=True)
+    capture_id: int | None = Field(default=None, foreign_key="capture.id", index=True)
+
+
 class AuditLog(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     ts_utc: str = Field(index=True)

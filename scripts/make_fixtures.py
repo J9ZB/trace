@@ -1111,6 +1111,8 @@ def terrain_server(port: int = 0):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # name fixed by the base class
             self.server.asked.append(self.path)
+            if self.path.startswith("/search?"):
+                return self.names()
             try:
                 z, x, y = (int(v) for v in self.path.removesuffix(".png").strip("/").split("/"))
                 body = terrain_tile(z, x, y)
@@ -1119,6 +1121,20 @@ def terrain_server(port: int = 0):
                 return
             self.send_response(200)
             self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def names(self) -> None:
+            """Answers like the place search of OpenStreetMap: it knows only the made-up market."""
+            hits = [{"lat": str(round(25.2875 + i / 100, 4)), "lon": "51.5333",
+                     "name": "Sample Market", "type": "marketplace",
+                     "display_name": f"Sample Market, Street {i + 1}, Sampletown",
+                     "boundingbox": [str(25.286 + i / 100), str(25.289 + i / 100), "51.531", "51.535"]}
+                    for i in range(2)] if "market" in self.path.lower() else []
+            body = json.dumps(hits).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)

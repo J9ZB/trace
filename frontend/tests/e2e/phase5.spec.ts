@@ -25,8 +25,8 @@ test("phase 5 click-through: OCR runs after import, English + Arabic search, ent
 
   // --- case + fixtures; OCR and object detection start by themselves after analysis
   await page.goto("/cases");
-  await page.getByRole("button", { name: "New case" }).click();
-  await page.getByLabel("Case name *").fill("E2E Phase 5");
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Project name *").fill("E2E Phase 5");
   await page.getByRole("button", { name: "Create and open" }).click();
   await expect(page).toHaveURL(/\/collect$/);
   const files = ["sign_en.png", "sign_ar.png", "poster_mixed.jpg", "notext.png", "sign_clip.mp4", "car.jpg", "cat.jpg"];

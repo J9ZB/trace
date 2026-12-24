@@ -19,7 +19,7 @@ export function SkylinePanel({ viewpoints, photo, frame, onPhoto, onFrame, azimu
   const photos = useQuery({ queryKey: ["terrain-photos"], queryFn: () => get<Photo[]>("/api/terrain/photos") });
   if (photos.error) return <ErrorState error={photos.error} onRetry={() => void photos.refetch()} />;
   if (!photos.data) return <Loading />;
-  if (!photos.data.length) return <EmptyState title="No pictures in this case" body="Import a photo or a video that shows hills or mountains against the sky, then compare its skyline with your viewpoints." />;
+  if (!photos.data.length) return <EmptyState title="No pictures yet" body="Import a photo or a video that shows hills or mountains against the sky, then compare its skyline with your viewpoints." />;
   const item = photos.data.find((p) => p.id === photo);
   return (
     <div className="space-y-4">

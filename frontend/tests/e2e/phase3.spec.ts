@@ -67,12 +67,12 @@ test("phase 3 click-through: timeline lanes, flags, timezone, events, exports, 2
 
   // --- case + two EXIF-dated photos
   await page.goto("/cases");
-  await page.getByRole("button", { name: "New case" }).click();
-  await page.getByLabel("Case name *").fill("E2E Phase 3");
-  await page.getByLabel("Case timezone").fill("Asia/Qatar");
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Project name *").fill("E2E Phase 3");
+  await page.getByLabel(/^Timezone/).fill("Asia/Qatar");
   await page.getByRole("button", { name: "Create and open" }).click();
   await expect(page).toHaveURL(/\/collect$/);
-  await page.getByRole("radio", { name: "Case" }).click();
+  await page.getByRole("radio", { name: "Project" }).click();
   await page.getByTestId("file-input").setInputFiles([path.join(fixtures, "late_capture.jpg"), path.join(fixtures, "early_capture.jpg")]);
   await expect(page.getByTestId("import-analysis")).toContainText("Metadata analysis finished", { timeout: 60_000 });
 
@@ -147,7 +147,7 @@ test("phase 3 click-through: timeline lanes, flags, timezone, events, exports, 2
   await expect.poll(async () => (await page.evaluate(() => window.__timeline!.ticks())).some((t) => /^\d\d:\d\d$/.test(t.label))).toBe(true);
   await tickCheck(0);
   await shot(page, "p3-04-utc-24h");
-  await page.getByRole("radiogroup", { name: "Display timezone" }).getByRole("radio", { name: /^Case/ }).click();
+  await page.getByRole("radiogroup", { name: "Display timezone" }).getByRole("radio", { name: /^Project/ }).click();
   await expect(page.getByTestId("timeline-range")).toContainText("UTC+3");
   await tickCheck(3);
   await page.getByRole("button", { name: "Fit" }).click();

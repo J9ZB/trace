@@ -67,7 +67,7 @@ _renders = _Lru(6)
 def original_path(ctx: CaseContext, ev: Evidence) -> Path:
     p = (ctx.root / ev.stored_path).resolve()
     if not p.is_file():
-        raise ViewerError("The stored original is missing from the case folder")
+        raise ViewerError("The stored original is missing from the project folder")
     return p
 
 
@@ -220,8 +220,8 @@ def save_derived(ctx: CaseContext, ev: Evidence, frame: int | None, recipe_in: A
     img, report, data = render(ctx, ev, frame if ev.kind == "video" else None, recipe_in)
     recipe = enhance.validate_recipe(recipe_in)
     if not recipe and ev.kind == "image":
-        raise ViewerError("Nothing to save: add an adjustment or a forensic view first (the original is already "
-                          "in the case)")
+        raise ViewerError("Nothing to save: add an adjustment or an editing check first (the original is already "
+                          "there)")
     psha = enhance.pixel_sha256(img)
     with ctx.session() as s:
         q = select(Derived).where(Derived.evidence_id == ev.id, Derived.pixel_sha256 == psha)
@@ -280,7 +280,7 @@ def get_derived(ctx: CaseContext, derived_id: int) -> Derived:
 def derived_file(ctx: CaseContext, d: Derived) -> Path:
     p = (ctx.root / d.stored_path).resolve()
     if not p.is_file() or versions_dir(ctx).resolve() not in p.parents:
-        raise ViewerError("The derived file is missing from the case folder")
+        raise ViewerError("The derived file is missing from the project folder")
     return p
 
 

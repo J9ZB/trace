@@ -86,7 +86,7 @@ def test_capture_time_resolution_order(client, analysed):
     # no offset in EXIF → case timezone (Asia/Riyadh, UTC+3) assumed and said so
     md = _detail(client, by["exif_no_offset.jpg"]["id"])["metadata"]
     assert md["capture_time_utc"] == "2024-05-05T17:00:00Z"
-    assert "case timezone Asia/Riyadh assumed" in md["capture_time_source"]
+    assert "project timezone Asia/Riyadh assumed" in md["capture_time_source"]
     # video: ffprobe creation_time
     md = _detail(client, by["video_a.mp4"]["id"])["metadata"]
     assert md["capture_time_utc"] == "2024-05-02T08:30:00Z" and md["capture_time_source"].startswith("ffprobe")

@@ -15,6 +15,7 @@ dependencies = [
     "python-multipart>=0.0.18",
     "pydantic>=2.9",
     "tzdata>=2024.2",
+    "tzlocal>=5.2",
     "pillow>=11.0",
     "pillow-heif>=0.21",
     "numpy>=2.1",
@@ -46,7 +47,7 @@ dev = [
 include = ["app*"]
 
 [tool.setuptools.package-data]
-app = ["migrations/*.ini", "migrations/*.py", "migrations/versions/*.py"]
+app = ["migrations/*.ini", "migrations/*.py", "migrations/versions/*.py", "services/*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

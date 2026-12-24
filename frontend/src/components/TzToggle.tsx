@@ -9,7 +9,7 @@ export function TzToggle() {
   const now = new Date();
   const opts: { mode: TzMode; label: string; zone: string }[] = [
     { mode: "utc", label: "UTC", zone: "UTC" },
-    { mode: "case", label: "Case", zone: data?.timezone_default || "UTC" },
+    { mode: "case", label: "Project", zone: data?.timezone_default || "UTC" },
     { mode: "local", label: "PC", zone: localTimeZone() },
   ];
   const active = opts.find((o) => o.mode === mode) ?? opts[0];

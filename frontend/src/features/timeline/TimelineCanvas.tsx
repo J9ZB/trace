@@ -58,8 +58,8 @@ function palette(): Palette {
     bg: v("--color-bg", "#141414"), panel: v("--color-panel", "#222222"), panel2: v("--color-panel-2", "#272727"),
     raised: v("--color-raised", "#313131"), line: v("--color-line", "#363636"), lineStrong: v("--color-line-strong", "#4d4d4d"),
     fg: v("--color-fg", "#f4f4f4"), muted: v("--color-muted", "#c2c2c2"), faint: v("--color-faint", "#a3a3a3"),
-    accent: v("--color-accent", "#ffa047"), danger: v("--color-danger", "#ff7585"), warn: v("--color-warn", "#f2d94e"),
-    blue: v("--color-blue", "#93a5ff"), purple: "#a855f7",
+    accent: v("--color-accent", "#ff4d4d"), danger: v("--color-danger", "#ff9d52"), warn: v("--color-warn", "#f2d94e"),
+    blue: v("--color-blue", "#a9bfdc"), purple: "#a855f7",
   };
 }
 

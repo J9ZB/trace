@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const e2e = path.resolve(__dirname, "..", "..", ".e2e", process.env.TRACE_E2E_SLOT ?? "");
 const fx = (p: string) => path.join(e2e, "fixtures", p);
-const SCREENS = ["cases", "collect", "library", "analysis", "texts", "objects", "board", "timeline", "audio", "terrain", "session", "settings", "log"];
+const SCREENS = ["cases", "collect", "library", "analysis", "texts", "objects", "board", "timeline", "audio", "terrain", "landmark", "browser", "session", "settings", "log"];
 const SIZES = [{ width: 1440, height: 900 }, { width: 1024, height: 768 }];
 
 test.use({ actionTimeout: 10_000 });
@@ -180,7 +180,7 @@ test("changing case: no window, picture or list of the old case stays", async ({
   await make("Switch second", "phase3/late_capture.jpg");
   await make("Switch first", "phase4/clone.png");
 
-  const strip = page.getByRole("list", { name: "Newest evidence" }).locator("img");
+  const strip = page.getByRole("list", { name: "Newest files" }).locator("img");
   const picture = () => strip.evaluate(async (i: HTMLImageElement) => { await i.decode(); return [i.src, i.naturalWidth, i.naturalHeight]; });
   await page.goto("/cases");
   await expect(strip).toHaveCount(1);
@@ -190,7 +190,7 @@ test("changing case: no window, picture or list of the old case stays", async ({
   await expect(page.getByTestId("viewer")).toBeVisible();
 
   await page.keyboard.press("Control+k");
-  await page.keyboard.type("Open case Switch second");
+  await page.keyboard.type("Open project Switch second");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Switch second" })).toBeVisible();
   await expect(page.getByTestId("viewer")).toBeHidden();

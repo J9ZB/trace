@@ -1,10 +1,11 @@
 import {
   AudioWaveform,
-  Briefcase,
   CircleHelp,
   Clock,
   FileText,
   FolderInput,
+  Globe,
+  House,
   Images,
   type LucideIcon,
   MapPin,
@@ -18,7 +19,7 @@ import {
 } from "lucide-react";
 
 /** Phase that is currently built. Bump at the end of every phase. */
-export const BUILT_PHASE = 8;
+export const BUILT_PHASE = 9;
 
 export interface NavItem {
   path: string;
@@ -31,18 +32,19 @@ export interface NavItem {
 }
 
 export const NAV: NavItem[] = [
-  { path: "/cases", label: "Cases", icon: Briefcase, phase: 0, needsCase: false, description: "Create, open, export and import cases" },
+  { path: "/cases", label: "Home", icon: House, phase: 0, needsCase: false, description: "Start here: files, links, places and projects" },
   { path: "/collect", label: "Collect", icon: FolderInput, phase: 0, needsCase: true, description: "Import files, platform exports, page captures and manual posts" },
-  { path: "/library", label: "Library", icon: Images, phase: 1, needsCase: true, description: "All evidence with filters" },
+  { path: "/library", label: "Library", icon: Images, phase: 1, needsCase: true, description: "Everything you put in, with filters" },
   { path: "/analysis", label: "Analysis", icon: ChartColumn, phase: 1, needsCase: true, description: "Metadata dashboard, duplicates, GPS" },
   { path: "/texts", label: "Texts", icon: FileText, phase: 5, needsCase: true, description: "OCR and post text search" },
   { path: "/objects", label: "Objects", icon: ScanSearch, phase: 5, needsCase: true, description: "Object detection browser" },
-  { path: "/board", label: "Board", icon: Network, phase: 6, needsCase: true, description: "Investigation board" },
+  { path: "/board", label: "Board", icon: Network, phase: 6, needsCase: true, description: "People, posts, photos and maps on one wall" },
   { path: "/timeline", label: "Timeline", icon: Clock, phase: 3, needsCase: true, description: "Capture, post and external-event timeline" },
   { path: "/audio", label: "Audio Lab", icon: AudioWaveform, phase: 7, needsCase: true, description: "Spectrogram and ENF analysis" },
   { path: "/terrain", label: "Terrain", icon: Mountain, phase: 8, needsCase: true, description: "Horizon, 3D ground and skyline comparison" },
-  { path: "/landmark", label: "Landmark", icon: MapPin, phase: 9, needsCase: true, description: "Satellite pin map" },
-  { path: "/session", label: "Session", icon: UserRound, phase: 0, needsCase: true, description: "Examiner, subject accounts and examination sessions" },
+  { path: "/landmark", label: "Landmark", icon: MapPin, phase: 9, needsCase: true, description: "Satellite map with pins, photos and measurements" },
+  { path: "/browser", label: "Browser", icon: Globe, phase: 9, needsCase: true, description: "Browse, highlight and record web pages" },
+  { path: "/session", label: "Session", icon: UserRound, phase: 0, needsCase: true, description: "Your details, the accounts you look at, and work sessions" },
   { path: "/settings", label: "Settings", icon: Settings, phase: 0, needsCase: false, description: "External tools and preferences" },
   { path: "/help", label: "Help", icon: CircleHelp, phase: 10, needsCase: false, description: "In-app documentation" },
   { path: "/log", label: "Log", icon: ScrollText, phase: 0, needsCase: true, description: "Audit log, chain verification, export" },

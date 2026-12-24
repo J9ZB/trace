@@ -135,8 +135,8 @@ export function ManualPostTab() {
               <datalist id="tz-list-manual">{zones?.map((z) => <option key={z} value={z} />)}</datalist>
             </Field>
           </div>
-          <Field label="Examiner notes">
-            <input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} aria-label="Examiner notes" />
+          <Field label="Your notes">
+            <input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} aria-label="Your notes" />
           </Field>
           <div>
             <span className="label">Screenshots</span>
