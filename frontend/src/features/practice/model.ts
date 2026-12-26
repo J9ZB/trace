@@ -28,13 +28,25 @@ export function parsePlace(text: string): { lat: number; lon: number } | null {
   return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
 }
 
+/** "1,234" is one thousand and more for some people and one and a bit for others. */
+export const doubtful = (text: string) => /^\s*[+-]?[1-9]\d{0,2},\d{3}\s*$/.test(text);
+
+/** A typed number: "12.5", "12,5", "1,234.5" and "1,234,567". Null when it is none or could mean two things. */
+export function numberOf(text: string): number | null {
+  const t = text.trim();
+  if (!t || doubtful(t)) return null;
+  const grouped = /^[+-]?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(t);
+  const n = Number(grouped ? t.replaceAll(",", "") : t.replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+}
+
 /** The answer to send, or null while it is not complete. */
 export function valueOf(kind: Kind, d: Draft): Record<string, unknown> | null {
   if (kind === "coordinates") return parsePlace(d.place);
   if (kind === "datetime") return d.date || d.time ? { ...(d.date ? { date: d.date } : {}), ...(d.time ? { time: d.time } : {}) } : null;
   if (kind === "name") return d.text.trim() ? { text: d.text.trim() } : null;
-  const n = Number(d.value.trim().replace(",", "."));
-  return d.value.trim() && Number.isFinite(n) ? { value: n, unit: d.unit } : null;
+  const n = numberOf(d.value);
+  return n === null ? null : { value: n, unit: d.unit };
 }
 
 /** A number means one of Sofia Santos's exercises, an address is a page, anything else is a title. */

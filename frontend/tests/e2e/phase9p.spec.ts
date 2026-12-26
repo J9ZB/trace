@@ -124,6 +124,11 @@ test("the time and the place come back out of a photo of a shadow", async ({ pag
   await expect(found).toHaveText("Inside the red");
   await expect(page.getByTestId("place-fits")).toContainText("fits.");
   await shot(page, "p9p-08-places");
+  const chart = page.locator(".maplibregl-canvas");
+  await chart.hover();
+  for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, -400); await page.waitForTimeout(200); }
+  await page.waitForTimeout(800);
+  await shot(page, "p9p-09-places-close");
 
   // --- a saved check comes back, also after a reload
   await page.reload();

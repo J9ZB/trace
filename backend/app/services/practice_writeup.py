@@ -192,7 +192,8 @@ def _task(ctx: CaseContext, o: _Out, t: dict[str, Any], picture: bytes | None) -
             o.text(f"{i['text']} ({STATUS[i['status']]}{late})", "Idea")
             o.text(sides["for"], "For")
             o.text(sides["against"], "Against")
-            o.text(i["reason"], "Reason")
+            if i["status"] == "rejected":
+                o.text(i["reason"], "Reason")
     if t["hints"]:
         o.text("\n".join(h["text"] for h in t["hints"]), "Hints used")
     o.text(t["lesson"], "What I learned")

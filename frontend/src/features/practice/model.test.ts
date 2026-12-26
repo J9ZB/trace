@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftOf, howFar, median, missText, newExercise, parsePlace, skills, spentText, valueOf } from "./model";
+import { draftOf, doubtful, howFar, median, missText, newExercise, numberOf, parsePlace, skills, spentText, valueOf } from "./model";
 import type { Checked } from "./types";
 
 describe("newExercise", () => {
@@ -35,6 +35,14 @@ describe("answers", () => {
     for (const kind of ["coordinates", "datetime", "height", "name"] as const) expect(valueOf(kind, draftOf(kind, null))).toBeNull();
     expect(valueOf("distance", { ...draftOf("distance", null), value: "12x" })).toBeNull();
     expect(valueOf("distance", { ...draftOf("distance", null), value: "12,5" })).toEqual({ value: 12.5, unit: "m" });
+  });
+});
+
+describe("typed numbers", () => {
+  it("does not guess what 1,234 means", () => {
+    expect(["1,234", " 12,345 "].map(doubtful)).toEqual([true, true]);
+    expect(["0,125", "12,5", "1,234.5", "1,234,567", "1234"].map(doubtful)).not.toContain(true);
+    expect(["1,234", "0,125", "12,5", "1,234.5", "1,234,567", "1234", "-3.5", "", "1,2,3", "12x"].map(numberOf)).toEqual([null, 0.125, 12.5, 1234.5, 1234567, 1234, -3.5, null, null, null]);
   });
 });
 

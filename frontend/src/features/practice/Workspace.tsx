@@ -162,7 +162,8 @@ function Notes({ value, onSave }: { value: string; onSave: (v: string) => void }
   const [v, setV] = useState(value);
   const now = useRef({ v, value, onSave });
   now.current = { v, value, onSave };
-  const save = () => now.current.v !== now.current.value && now.current.onSave(now.current.v);
+  const tag = useRef(project.tag); // after a change of project the same number is another exercise
+  const save = () => project.tag === tag.current && now.current.v !== now.current.value && now.current.onSave(now.current.v);
   // leaving the page while still in the box must not lose it
   useEffect(() => () => void save(), []);
   return <section><h2 className="title mb-2 text-[26px]">Notes</h2><textarea dir="auto" className="input min-h-36" maxLength={20_000} value={v} onChange={(e) => setV(e.target.value)} onBlur={save} placeholder="Anything else" aria-label="Notes" /></section>;

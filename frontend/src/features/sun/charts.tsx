@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { clock, minutesOf, minuteText } from "./model";
+import { clock, dayLine, minutesOf, minuteText } from "./model";
 import type { DayColumn, DayResult, ShadowFacts, Span } from "./types";
 
 const W = 1000;
@@ -14,9 +14,7 @@ export function DayChart({ day, shadow, spans, onTime }: { day: DayResult; shado
   const least = -8;
   const y = (el: number) => top + ((most - Math.max(least, el)) / (most - least)) * (H - top - foot);
   const x = (m: number) => (m / 1440) * W;
-  const pts = day.path.map((p) => [minutesOf(p.local), p.elevation] as const);
-  // the last point belongs to midnight at the end of the day
-  const line = pts.map(([m, el], i) => [i && m < pts[i - 1][0] ? 1440 : m, el] as const);
+  const line = dayLine(day.path);
   const d = line.map(([m, el], i) => `${i ? "L" : "M"}${x(m).toFixed(1)} ${y(el).toFixed(1)}`).join("");
   const now = minutesOf(day.local);
   const at = (e: PointerEvent) => {

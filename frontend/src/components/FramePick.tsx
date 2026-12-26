@@ -11,7 +11,8 @@ export function FramePick({ id, frame, onFrame }: { id: number; frame: number; o
   const go = () => {
     const n = Math.min(last, Math.max(0, Math.round(Number(text) || 0)));
     setText(String(n));
-    onFrame(n);
+    // leaving the box without a new number must not count as a new frame: marks on the picture would be lost
+    if (n !== frame) onFrame(n);
   };
   return (
     <label className="w-44"><span className="label">Frame (0 to {last.toLocaleString("en-US")})</span>

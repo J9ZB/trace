@@ -295,6 +295,12 @@ def _spans(x: Arr, off: Arr) -> list[tuple[float, float]]:
     return out
 
 
+def _closer(x: Arr, off: Arr, reach: float) -> Arr:
+    """Extra samples around the moments that come within ``reach`` degrees of fitting without doing so."""
+    low = np.nonzero((off[1:-1] > 0) & (off[1:-1] < reach) & (off[1:-1] <= off[:-2]) & (off[1:-1] <= off[2:]))[0] + 1
+    return np.concatenate([np.linspace(x[i - 1], x[i + 1], 401) for i in low]) if len(low) else np.empty(0)
+
+
 def times(lat: float, lon: float, s: Shadow, first: date, last: date, tz: str) -> dict[str, Any]:
     """When the sun stood like that at a known place: exact for one day, a calendar for many."""
     check_place(lat, lon)
@@ -305,8 +311,9 @@ def times(lat: float, lon: float, s: Shadow, first: date, last: date, tz: str) -
         raise SunError("Look at one year at a time")
     if n == 1:
         z, start, end = _day(first, tz)
-        # a very small range could fall between two samples: half a minute of sun is 0.13° at most
         t = np.arange(start, end + 1, 10.0)
+        # a very small range could fall between two samples: look closer where the sun comes near it
+        t = np.union1d(t, _closer(t, s.off(*position(t, lat, lon)), 0.05))
         az, el = position(t, lat, lon)
         found = []
         for a, b in _spans(t, s.off(az, el)):
@@ -332,10 +339,17 @@ def times(lat: float, lon: float, s: Shadow, first: date, last: date, tz: str) -
     minute = np.arange(0, 1441, 2.0)
     az, el = position(base[:, None] + minute[None, :] * 60, lat, lon)
     off = s.off(az, el)
+    more = [_closer(minute, row, 0.6) for row in off]  # as for one day
+    owner = np.repeat(np.arange(n), [len(m) for m in more])
+    extra = np.concatenate(more)
+    off_extra = s.off(*position(base[owner] + extra * 60, lat, lon)) if len(extra) else extra
     days = []
     for i, d in enumerate(dates):
+        mine = owner == i
+        at, first_of = np.unique(np.concatenate([minute, extra[mine]]), return_index=True)
+        fit = np.concatenate([off[i], off_extra[mine]])[first_of]
         light = _spans(minute, -(el[i] + 0.2667))  # the upper edge of the sun, seen through the air
-        days.append({"date": d.isoformat(), "spans": [[round(a, 1), round(b, 1)] for a, b in _spans(minute, off[i])],
+        days.append({"date": d.isoformat(), "spans": [[round(a, 1), round(b, 1)] for a, b in _spans(at, fit)],
                      "light": [[round(a, 1), round(b, 1)] for a, b in light]})
     return {"kind": "days", "days": days, "possible": sum(1 for d in days if d["spans"]), "shadow": describe(s),
             "method": METHOD, "caveats": CAVEATS}
@@ -359,6 +373,16 @@ def _away(lat0: float, lon0: float, bearing: Arr, dist: Arr) -> tuple[Arr, Arr]:
     return np.degrees(lat), lon0 + np.degrees(dl)
 
 
+def _steps(a: float, b: float, by_pole: bool) -> Arr:
+    """Bearings from ``a`` to ``b`` in small steps, finer beside north and south on circles that pass a pole."""
+    even = np.linspace(a, b, max(3, int((b - a) / 1.5) + 2))
+    if not by_pole:
+        return even
+    fine = np.geomspace(0.005, 4, 24)
+    close = np.concatenate([p + q * fine for p in (0, 180) for q in (-1, 1)])
+    return np.union1d(even, close[(close > a) & (close < b)])
+
+
 def _ring(lats: Arr, lons: Arr) -> list[list[float]]:
     """A closed outline whose longitudes run on over the date line. Around a pole it follows the edge of the map."""
     lon = np.degrees(np.unwrap(np.radians(np.append(lons, lons[0]))))
@@ -379,35 +403,56 @@ def places(s: Shadow, t: float) -> dict[str, Any]:
     lat0, lon0 = overhead(t)
     near = 90 - _air(s.high if s.high is not None else 90.0)
     far = 90 - _air(s.low if s.low is not None else 0.0)
-    near, far = max(near, 0.0), min(max(far, near + 0.02), 90.7)
+    near, far = max(near, 0.01), min(max(far, near + 0.02), 90.7)
     polygons: list[list[list[list[float]]]] = []
+
+    # The poles lie exactly north (0°) and south (180°) of the place under the sun. No edge of a piece may run
+    # through one, because the longitude jumps there: pieces are cut beside them, and circles pass them at 0.02°.
+    poles = (90 - lat0, 90 + lat0)
+    for pole in poles:
+        near = pole + 0.02 if abs(near - pole) < 0.02 else near
+        far = pole + 0.02 if abs(far - pole) < 0.02 else far
+
+    def cell(d0: float, d1: float, a: tuple[float, float], b: tuple[float, float]) -> None:
+        """One piece between two distances: stretch ``a`` of bearings at ``d0``, stretch ``b`` at ``d1``."""
+        up = np.linspace(0, 1, max(2, int((d1 - d0) / 1.0) + 2))[1:-1]
+        b0, b1 = (_steps(*x, min(abs(d - p) for p in poles) < 4) for x, d in ((a, d0), (b, d1)))
+        b1 = b1[::-1]
+        brg = np.concatenate([b0, a[1] + (b[1] - a[1]) * up, b1, (a[0] + (b[0] - a[0]) * up)[::-1]])
+        dist = np.concatenate([np.full(len(b0), d0), d0 + (d1 - d0) * up, np.full(len(b1), d1),
+                               (d0 + (d1 - d0) * up)[::-1]])
+        polygons.append([_ring(*_away(lat0, lon0, brg, dist))])
+
     if s.direction is None:
-        for a in range(0, 360, 10):
-            b = np.linspace(a, a + 10, 21)
-            brg = np.concatenate([b, b[::-1]])
-            la, lo = _away(lat0, lon0, brg, np.concatenate([np.full(21, near), np.full(21, far)]))
-            polygons.append([_ring(la, lo)])
+        for a in range(-5, 355, 10):
+            cell(near, far, (a, a + 10), (a, a + 10))
     else:
-        rows = max(2, min(181, int((far - near) / 0.5) + 2))
-        dist = np.linspace(max(near, 0.01), far, rows)
-        for pole in (90 - lat0, 90 + lat0):  # beside a pole the compass turns quickly, so the steps get finer there
-            close = pole + np.concatenate([-np.geomspace(3, 0.02, 40), np.geomspace(0.02, 3, 40)])
-            dist = np.union1d(dist, close[(close > dist[0]) & (close < far)])
-        rows = len(dist)
-        brg = np.arange(0, 360.01, 0.1)
+        dist = np.linspace(near, far, max(2, min(181, int((far - near) / 0.5) + 2)))
+        for pole in poles:  # beside a pole the compass turns quickly, so the steps get finer there
+            dist = dist[np.abs(dist - pole) > 0.02]
+            close = pole + np.concatenate([-np.geomspace(3, 0.02, 24), np.geomspace(0.02, 3, 24)])
+            dist = np.union1d(dist, close[(close > near) & (close < far)])
+        fine = np.geomspace(0.001, 3, 120)
+        brg = np.union1d(np.arange(-90, 270.01, 0.1), np.concatenate([-fine, fine, 180 - fine, 180 + fine]))
         edges: list[list[tuple[float, float]]] = []
         for d in dist:
             la, lo = _away(lat0, lon0, brg, np.full(len(brg), d))
             edges.append(_spans(brg, np.abs(turn(_bearing(la, lo, lat0, lon0), s.direction)) - s.spread))
-        for i in range(rows - 1):
-            for a0, a1 in edges[i]:
-                for b0, b1 in edges[i + 1]:
-                    if min(a1, b1) < max(a0, b0) - 2:
+        for i in range(len(dist) - 1):
+            for one in edges[i]:
+                for two in edges[i + 1]:
+                    if min(one[1], two[1]) <= max(one[0], two[0]) - 2:
                         continue
-                    k = max(3, int(max(a1 - a0, b1 - b0) / 2) + 2)
-                    bb = np.concatenate([np.linspace(a0, a1, k), np.linspace(b1, b0, k)])
-                    la, lo = _away(lat0, lon0, bb, np.concatenate([np.full(k, dist[i]), np.full(k, dist[i + 1])]))
-                    polygons.append([_ring(la, lo)])
+                    d0, d1 = float(dist[i]), float(dist[i + 1])
+                    over = next((q for p, q in zip(poles, (0, 180), strict=True) if d0 < p < d1), None)
+                    if over is None:
+                        cell(d0, d1, one, two)
+                        continue
+                    # the pole itself is between the two circles: one piece on each side of it
+                    for b0, b1 in ((-90.0, over - 0.02), (over + 0.02, 270.0)):
+                        cut = [(max(x[0], b0), min(x[1], b1)) for x in (one, two)]
+                        if all(x[0] < x[1] for x in cut):
+                            cell(d0, d1, *cut)
     return {"band": {"type": "MultiPolygon", "coordinates": polygons}, "width_km": round((far - near) * 111.2),
             "radius_km": round((near + far) / 2 * 111.2), "overhead": {"lat": round(lat0, 4), "lon": round(lon0, 4)},
             "utc": datetime.fromtimestamp(t, UTC).isoformat(timespec="seconds"), "shadow": describe(s),

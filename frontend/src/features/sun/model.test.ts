@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { about, checkBody, clock, fresh, minuteText, num, photoBody, reopen, shadowBody, stretches } from "./model";
+import { about, checkBody, clock, dayLine, fresh, minuteText, num, photoBody, reopen, shadowBody, stretches } from "./model";
 import type { Inputs, PhotoMarks } from "./types";
 
 const at = (v: Partial<Inputs>): Inputs => ({ ...fresh(new Date(2025, 2, 20, 8, 5)), lat: 30.0444, lon: 31.2357, tz: "Africa/Cairo", ...v });
@@ -47,5 +47,13 @@ describe("words", () => {
   it("joins days in a row and starts anew after a gap or another number of times", () => {
     const day = (date: string, n: number) => ({ date, spans: Array.from({ length: n }, (): [number, number] => [1, 2]) });
     expect(stretches([day("a", 0), day("b", 1), day("c", 1), day("d", 2), day("e", 0), day("f", 2)]).map((s) => [s.from, s.to])).toEqual([["b", "c"], ["d", "d"], ["f", "f"]]);
+  });
+});
+
+describe("the line over the day", () => {
+  const at = (local: string, elevation: number) => ({ local: `2025-10-26T${local}:00`, elevation });
+  it("ends at midnight and gives the hour that comes twice one height", () => {
+    expect(dayLine([at("00:00", 1), at("02:00", 2), at("02:30", 3), at("02:00", 4), at("02:30", 5), at("03:00", 6), at("00:00", 7)])).toEqual([[0, 1], [120, 2], [150, 3], [180, 6], [1440, 7]]);
+    expect(dayLine([])).toEqual([]);
   });
 });

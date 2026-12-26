@@ -36,8 +36,9 @@ export function SunMap({ place, day, band, base, drawing, onShadow, onPlace, onM
     m.addControl(new ScaleControl({ unit: "metric" }), "bottom-right");
     m.on("load", () => {
       m.addSource("band", { type: "geojson", data: NONE });
-      m.addLayer({ id: "band", type: "fill", source: "band", paint: { "fill-color": "#ff4d4d", "fill-opacity": 0.42 } });
-      m.addLayer({ id: "band-edge", type: "line", source: "band", paint: { "line-color": "#ff7a75", "line-width": 1.5 } });
+      m.addLayer({ id: "band", type: "fill", source: "band", paint: { "fill-color": "#ff4d4d", "fill-opacity": 0.42, "fill-antialias": false } });
+      // keeps a thin band visible on the world map; the band is made of pieces, so up close their edges would be stripes
+      m.addLayer({ id: "band-edge", type: "line", source: "band", maxzoom: 5, paint: { "line-color": "#ff7a75", "line-width": 1.5, "line-opacity": ["interpolate", ["linear"], ["zoom"], 2.5, 1, 4, 0] } });
       m.addSource("draw", { type: "geojson", data: NONE });
       m.addLayer({ id: "draw-case", type: "line", source: "draw", layout: { "line-cap": "round" }, paint: { "line-color": "#f3ece4", "line-width": 7 } });
       m.addLayer({ id: "draw", type: "line", source: "draw", layout: { "line-cap": "round" }, paint: { "line-color": "#0b0909", "line-width": 4 } });

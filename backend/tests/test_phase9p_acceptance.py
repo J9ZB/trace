@@ -19,6 +19,7 @@ from PIL import Image
 from pyproj import Geod
 
 from app.services import practice, sun
+from app.services.audio_export import _md
 
 S = make_fixtures.SHADOW
 
@@ -154,6 +155,49 @@ def test_band_holds_every_place_it_should(utc: str) -> None:
                 assert inside(p["band"], lon, lat), (utc, lat, lon, direction)
 
 
+@pytest.mark.parametrize("day", ["2025-06-21T14:07:00", "2025-12-21T03:30:00"])
+@pytest.mark.parametrize("facts", [
+    {"sun_height": 30, "height_error": 20}, {"sun_height": 60, "height_error": 3},
+    {"shadow_direction": 0, "direction_error": 5}, {"shadow_direction": 120, "direction_error": 90},
+    {"sun_height": 30, "height_error": 20, "shadow_direction": 300, "direction_error": 20}])
+def test_band_holds_only_places_that_fit(day: str, facts: dict) -> None:
+    """Also when a pole lies inside the band: every place drawn fits and every place left out does not."""
+    t = stamp(day)
+    s = sun.shadow_from(facts)
+    band = sun.places(s, t)["band"]
+
+    def fits(lat: float, lon: float) -> bool:
+        az, el = sun.position(t, lat, lon)
+        return bool(np.all(s.off(np.atleast_1d(az), np.atleast_1d(el)) <= 0))
+
+    for lat in range(-85, 86, 17):
+        for lon in range(-175, 180, 25):
+            near = [(lat, lon), *((min(89.9, max(-89.9, lat + a)), lon + b / np.cos(np.radians(lat)))
+                                  for a, b in ((0.7, 0), (-0.7, 0), (0, 0.7), (0, -0.7)))]
+            truth = {fits(*p) for p in near}
+            if len(truth) == 1:  # beside the edge the outline may differ by its step
+                assert inside(band, float(lon), float(lat)) == truth.pop(), (lat, lon)
+
+
+@pytest.mark.parametrize("lat", [0, 30, 52])
+def test_a_narrow_time_is_not_stepped_over(lat: float) -> None:
+    """A height that fits only for seconds lies between two steps of the search; one day and the year must agree."""
+    s = sun.shadow_from({"object": np.tan(np.radians(20)), "shadow": 1, "error_pct": 0.1})
+    year = sun.times(lat, 10, s, date(2025, 1, 1), date(2025, 12, 31), "UTC")
+    assert year["possible"] > 250
+    for d in year["days"][::30]:
+        day = date.fromisoformat(d["date"])
+        assert len(sun.times(lat, 10, s, day, day, "UTC")["times"]) == len(d["spans"]), d["date"]
+
+
+@pytest.mark.parametrize(("typed", "written"), [
+    ("- a", r"\- a"), ("---", r"\---"), ("1. a", r"1\. a"), ("# a", r"\# a"), ("===", r"\==="),
+    ("&lt;b&gt;", r"\&lt;b\&gt;"),
+    ("-5.2", "-5.2"), ("1.5 m", "1.5 m"), ("Tom & Jerry", "Tom & Jerry"), ("+20 1", "+20 1")])
+def test_typed_text_stays_text_in_a_write_up(typed: str, written: str) -> None:
+    assert _md(typed) == written
+
+
 # ---------------------------------------------------------------- distance and speed
 
 def test_route_speed_matches_pyproj(client: Any, open_case: dict) -> None:
@@ -231,7 +275,8 @@ def test_an_exercise_from_new_to_write_up(client: Any, scene: dict) -> None:
     e = ok(client.post(f"{task}/ideas", json={"text": "Cairo", "points": [{"side": "for", "text": "Sun height"}]}))
     idea = e["tasks"][0]["ideas"][0]["id"]
     assert client.patch(f"/api/practice/ideas/{idea}", json={"status": "rejected"}).status_code == 400
-    ok(client.patch(f"/api/practice/ideas/{idea}", json={"status": "likely"}))
+    ok(client.patch(f"/api/practice/ideas/{idea}", json={"status": "rejected", "reason": "Wrong hemisphere"}))
+    ok(client.patch(f"/api/practice/ideas/{idea}", json={"status": "likely"}))  # the reason is hidden
     ok(client.post(f"{task}/hints", json={"text": "Look at the sand"}))
     assert ok(client.post(f"/api/practice/{eid}/time", json={"seconds": 45}))["spent_s"] == 45
     assert client.post(f"/api/practice/{eid}/time", json={"seconds": 4500}).status_code == 422
@@ -250,6 +295,13 @@ def test_an_exercise_from_new_to_write_up(client: Any, scene: dict) -> None:
     r = ok(client.put(f"{task}/solution", json=solution))["tasks"][0]["result"]
     assert abs(r["error"] - Geod(ellps="WGS84").inv(31.24, 30.05, S["lon"], S["lat"])[2]) < 0.1
 
+    # a corrected solution without a lesson keeps the lesson, and the log holds it
+    e = ok(client.put(f"{task}/solution", json={"value": {"lat": S["lat"] + 0.001, "lon": S["lon"]}}))
+    assert e["tasks"][0]["lesson"] == "Measure first"
+    ok(client.put(f"{task}/solution", json=solution))
+    log = [x for x in client.get("/api/log").json()["items"] if x["action"] == "practice.check"]
+    assert len(log) == 3 and all(x["details"]["lesson"] == "Measure first" for x in log)
+
     over = ok(client.get("/api/practice"))
     assert over["exercises"][0]["checked"] == 1 and over["checked"][0]["hints"] == 1
 
@@ -262,6 +314,7 @@ def test_an_exercise_from_new_to_write_up(client: Any, scene: dict) -> None:
     text = client.get(files[1]["url"]).text
     for part in ("Long shadow", "Cairo", "Look at the sand", "Measure first", "after the answer was locked"):
         assert part in text
+    assert "Wrong hemisphere" not in text
     assert all(n in text for n in names[2:])  # every picture is used
     assert client.get("/api/practice/exports/..%2Fcase.db").status_code == 404
 

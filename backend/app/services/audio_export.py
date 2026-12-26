@@ -9,6 +9,7 @@ import hashlib
 import html
 import io
 import math
+import re
 import subprocess
 from datetime import UTC, datetime
 from functools import lru_cache
@@ -345,9 +346,13 @@ def _enf_svg(kind: str, r: dict[str, Any]) -> str:
 
 
 def _md(s: Any) -> str:
+    """Text that stays text in Markdown: no headings, lists or HTML out of what somebody typed."""
     out = str(s)
     for c in "\\`*_[]<>|#":
         out = out.replace(c, "\\" + c)
+    out = re.sub(r"&(?=#?\w+;)", r"\\&", out)
+    out = re.sub(r"(?m)^(\s*)(?=[-+](\s|$)|-{2,}\s*$|=+\s*$|~{3,})", r"\1\\", out)
+    out = re.sub(r"(?m)^(\s*\d+)(?=[.)](\s|$))", r"\1\\", out)
     return out.replace("\n", " ")
 
 

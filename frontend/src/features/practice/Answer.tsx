@@ -3,11 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2, Lock } from "lucide-react";
 import { Field } from "@/components/ui";
 import { pinTitle, shapeTitle, type MapInfo, type Project } from "@/features/landmark/types";
-import { get, post } from "@/lib/api";
+import { get, post, project } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
 import { formatLength, type LonLat } from "@/lib/geo";
 import { formatTime } from "@/lib/time";
-import { draftOf, parsePlace, spentText, valueOf, type Draft } from "./model";
+import { draftOf, doubtful, parsePlace, spentText, valueOf, type Draft } from "./model";
 import { PlaceMap } from "./PlaceMap";
 import { LEVELS, UNITS, VERDICTS, type Exercise, type Kind, type Level, type Task, type Value, type Verdict } from "./types";
 
@@ -62,6 +62,7 @@ function ValueInput({ kind, draft, onChange, onSettle, name }: { kind: Kind; dra
     <div className="grid grid-cols-[1fr_96px] gap-3" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && leave()}>
       <Field label={name}><input className="input tabular-nums" inputMode="decimal" value={draft.value} onChange={(e) => onChange({ ...draft, value: e.target.value })} onKeyDown={enter} /></Field>
       <Field label="Unit"><select className="input" value={draft.unit} onChange={(e) => onChange({ ...draft, unit: e.target.value })}>{UNITS[kind]!.map((u) => <option key={u}>{u}</option>)}</select></Field>
+      {doubtful(draft.value) && <p className="col-span-2 -mt-1 text-[13px] text-warn" role="alert">{draft.value.trim()} can be read in two ways. Write {draft.value.trim().replace(",", "")} or {draft.value.trim().replace(",", ".")}.</p>}
     </div>
   );
 }
@@ -107,7 +108,10 @@ export function Answer({ task, zone, send, storeTime }: { task: Task; zone: stri
   const solved = !!task.solution_at && !editing;
   const mine = valueOf(task.kind, draft);
   const truth = valueOf(task.kind, real);
-  const last = useRef(JSON.stringify(mine));
+  const last = useRef(JSON.stringify([mine, task.sure])); // what the server has
+  const level = useRef(task.sure); // the newest choice, also while an older save is on its way
+  const line = useRef<Promise<boolean>>(Promise.resolve(true));
+  const tag = useRef(project.tag); // after a change of project the same number is another question
 
   const run = async (...a: Parameters<Send>) => {
     setBusy(true);
@@ -115,18 +119,28 @@ export function Answer({ task, zone, send, storeTime }: { task: Task; zone: stri
     setBusy(false);
     return r;
   };
-  const save = async (d: Draft, sure = task.sure) => {
-    const value = valueOf(task.kind, d);
-    if (locked || (!value && Object.values(task.kind === "coordinates" ? { p: d.place } : task.kind === "name" ? { t: d.text } : task.kind === "datetime" ? { d: d.date, t: d.time } : { v: d.value }).some((x) => x.trim()))) return true; // half typed
-    const now = JSON.stringify(value);
-    if (now === last.current && sure === task.sure) return true;
-    const ok = await run("PUT", `/api/practice/tasks/${task.id}/answer`, { value, sure });
-    if (ok) last.current = now;
-    return !!ok;
+  /** One at a time: a slower older save must not overtake a newer one. */
+  const save = (d: Draft, sure = level.current): Promise<boolean> => {
+    let value = valueOf(task.kind, d);
+    if (locked) return Promise.resolve(true);
+    if (!value && Object.values(task.kind === "coordinates" ? { p: d.place } : task.kind === "name" ? { t: d.text } : task.kind === "datetime" ? { d: d.date, t: d.time } : { v: d.value }).some((x) => x.trim())) {
+      if (sure === level.current) return Promise.resolve(true); // half typed
+      value = JSON.parse(last.current)[0];
+    }
+    level.current = sure;
+    const now = JSON.stringify([value, sure]);
+    line.current = line.current.then(async () => {
+      if (now === last.current) return true;
+      const ok = project.tag === tag.current && !!(await run("PUT", `/api/practice/tasks/${task.id}/answer`, { value, sure }));
+      if (ok) last.current = now;
+      else if (level.current === sure) level.current = JSON.parse(last.current)[1];
+      return ok;
+    });
+    return line.current;
   };
   // typed but the page is left before the box was
   const pending = useRef(() => {});
-  pending.current = () => void (mine && save(draft));
+  pending.current = () => void (mine && project.tag === tag.current && save(draft));
   useEffect(() => () => pending.current(), []);
 
   const lock = async () => {

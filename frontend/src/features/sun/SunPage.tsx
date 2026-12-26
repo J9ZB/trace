@@ -49,6 +49,12 @@ function useCheck<T>(kind: Question, body: CheckBody | null) {
   });
 }
 
+const samePhoto = (key: string, now: { evidence_id: number; frame: number | null }) => {
+  if (!key) return false;
+  const then = JSON.parse(key) as { evidence_id: number; frame: number | null };
+  return then.evidence_id === now.evidence_id && then.frame === now.frame;
+};
+
 export function SunPage() {
   // photos of another project have other numbers, so its inputs are dropped before the first look
   useState(() => useSun.getState().tag !== project.tag && useSun.getState().set({}));
@@ -125,8 +131,10 @@ export function SunPage() {
 
   const marks = useMemo(() => photoBody(v.photo), [v.photo]);
   const marksKey = useSettled(marks ? JSON.stringify(marks) : "");
-  const measure = useQuery({ queryKey: ["sun-measure", marksKey], queryFn: () => post<Measured>("/api/sun/measure", JSON.parse(marksKey)), enabled: !!marksKey && !!marks, placeholderData: keepPreviousData, staleTime: Infinity, retry: false });
-  const measured = marks && !measure.error ? measure.data ?? null : null;
+  const measure = useQuery({ queryKey: ["sun-measure", marksKey], queryFn: () => post<Measured>("/api/sun/measure", JSON.parse(marksKey)), enabled: !!marksKey && !!marks, placeholderData: (old, q) => (marks && samePhoto(String(q?.queryKey[1] ?? ""), marks) ? old : undefined), staleTime: Infinity, retry: false });
+  // while a point is dragged the last result stays, but never the result of another photo, and it is not saved
+  const measured = marks && !measure.error && samePhoto(marksKey, marks) ? measure.data ?? null : null;
+  const settled = v.question === "day" || v.how !== "photo" || (!!marks && marksKey === JSON.stringify(marks) && !measure.isPlaceholderData);
 
   const body = checkBody(v, measured);
   const problem = typeof body === "string" ? body : v.how === "photo" && v.question !== "day" && measure.error ? errorMessage(measure.error) : "";
@@ -209,10 +217,10 @@ export function SunPage() {
           {sent && !active.error && (
             <div className="space-y-2 border-t border-line pt-4">
               <div className="flex gap-2">
-                <input className="input min-w-0 flex-1" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="Name of this check" aria-label="Name of this check" onKeyDown={(e) => e.key === "Enter" && !busy && void save()} />
-                <button className="btn" disabled={busy} onClick={() => void save()}><Save className="h-4 w-4" /> Save</button>
+                <input className="input min-w-0 flex-1" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="Name of this check" aria-label="Name of this check" onKeyDown={(e) => e.key === "Enter" && !busy && settled && void save()} />
+                <button className="btn" disabled={busy || !settled} onClick={() => void save()}><Save className="h-4 w-4" /> Save</button>
               </div>
-              <button className="btn btn-sm" disabled={!active.data || active.isPlaceholderData} onClick={() => setDialog("clue")}><Lightbulb className="h-3.5 w-3.5" /> Use as a clue in an exercise</button>
+              <button className="btn btn-sm" disabled={!settled || !active.data || active.isPlaceholderData} onClick={() => setDialog("clue")}><Lightbulb className="h-3.5 w-3.5" /> Use as a clue in an exercise</button>
             </div>
           )}
           {!!saved.data?.length && (

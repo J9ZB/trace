@@ -378,7 +378,8 @@ def lock(ctx: CaseContext, tid: int) -> dict[str, Any]:
     return get_exercise(ctx, eid)
 
 
-def solve(ctx: CaseContext, tid: int, value: dict[str, Any], verdict: str | None, lesson: str) -> dict[str, Any]:
+def solve(ctx: CaseContext, tid: int, value: dict[str, Any], verdict: str | None,
+          lesson: str | None) -> dict[str, Any]:
     """The published solution, only after the answer is locked. A typing mistake in it can be corrected later."""
     with ctx.audit.together() as (s, append):
         t = _load(s, ExerciseTask, tid, "task")
@@ -388,12 +389,13 @@ def solve(ctx: CaseContext, tid: int, value: dict[str, Any], verdict: str | None
         real = clean_answer(t.kind, value)
         result = compare(t.kind, _j(t.answer_json), real, verdict)
         changed = _change(t, {"solution_json": json.dumps(real, ensure_ascii=False),
-                              "result_json": json.dumps(result, ensure_ascii=False), "lesson": lesson.strip()})
+                              "result_json": json.dumps(result, ensure_ascii=False),
+                              "lesson": t.lesson if lesson is None else lesson.strip()})
         if changed:
             t.solution_at = t.solution_at or utcnow_iso()
             s.add(t)
             append("practice.check", "exercise_task", str(tid), {
-                "exercise": eid, "answer": _j(t.answer_json), "solution": real, "result": result})
+                "exercise": eid, "answer": _j(t.answer_json), "solution": real, "result": result, "lesson": t.lesson})
     return get_exercise(ctx, eid)
 
 

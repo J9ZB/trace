@@ -15,6 +15,19 @@ export function fresh(now = new Date()): Inputs {
   };
 }
 
+/**
+ * The sun over the day as minutes and heights. The last point is midnight at the end of the day. When clocks go back,
+ * one hour comes twice; the second one is left out, so that every minute has one height.
+ */
+export function dayLine(path: { local: string; elevation: number }[]): [number, number][] {
+  const out: [number, number][] = [];
+  path.forEach((p, i) => {
+    const m = i && i === path.length - 1 && minutesOf(p.local) < 720 ? 1440 : minutesOf(p.local);
+    if (!out.length || m > out[out.length - 1][0]) out.push([m, p.elevation]);
+  });
+  return out;
+}
+
 /** Stays while other screens are open. A new project starts empty: its photos have other numbers. */
 export const useSun = create<{ tag: string; v: Inputs; set: (v: Partial<Inputs>) => void }>((set) => ({
   tag: "",

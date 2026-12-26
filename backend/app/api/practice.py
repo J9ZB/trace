@@ -72,7 +72,7 @@ class AnswerIn(BaseModel):
 class SolutionIn(BaseModel):
     value: Row
     verdict: Literal["right", "partly", "wrong"] | None = None
-    lesson: str = Text
+    lesson: str | None = Field(None, max_length=5000)
 
 
 class HintIn(BaseModel):
