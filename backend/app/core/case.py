@@ -124,7 +124,7 @@ class CaseContext:
 
     def examiner(self) -> str:
         try:
-            return self.info().examiner_name or "you"
+            return self.info().examiner_name or config.load_settings().examiner_name or "you"
         except CaseError:
             return "you"
 
@@ -227,7 +227,7 @@ def open_workspace() -> CaseContext:
     ws = workspace_path()
     made = ws is None or not (ws / DB_NAME).exists()
     if ws is None or made:
-        ws = create_case_folder("My workspace", timezone_default=local_timezone())
+        ws = create_case_folder("My workspace", timezone_default=new_project_timezone())
         s = config.load_settings()
         s.workspace = str(ws.resolve())
         config.save_settings(s)
@@ -249,6 +249,10 @@ def open_last() -> CaseContext:
             ctx.audit.log("case.open", "case", ctx.info().id or "", {"path": str(ctx.root), "on_start": True})
             return ctx
     return open_workspace()
+
+
+def new_project_timezone() -> str:
+    return config.load_settings().project_timezone or local_timezone()
 
 
 def local_timezone() -> str:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from app.services.chromium import launch
+
 
 class PdfError(RuntimeError):
     pass
@@ -13,7 +15,7 @@ def html_to_pdf(html: str) -> bytes:
 
     try:
         with sync_playwright() as pw:
-            browser = pw.chromium.launch()
+            browser = launch(pw)
             try:
                 page = browser.new_context(java_script_enabled=False, offline=True).new_page()
                 page.set_content(html, wait_until="load")
@@ -26,7 +28,4 @@ def html_to_pdf(html: str) -> bytes:
             finally:
                 browser.close()
     except PlaywrightError as exc:
-        if "Executable doesn't exist" in str(exc):
-            raise PdfError("Making a PDF needs Chromium for Playwright. Install it with: "
-                           ".venv\\Scripts\\python -m playwright install chromium") from exc
         raise PdfError(f"The PDF could not be made: {str(exc).splitlines()[0]}") from exc

@@ -29,6 +29,7 @@ from app.core.jobs import JobCancelled, JobContext, JobError, job_to_dict, manag
 from app.core.ws import hub
 from app.models import Highlight, utcnow_iso
 from app.services import capture as cap
+from app.services import chromium
 
 WORLD = "trace"
 BAR_JS = (Path(__file__).parent / "browser_bar.js").read_text(encoding="utf-8")
@@ -141,8 +142,9 @@ class BrowserWindow:
         from playwright.async_api import async_playwright
 
         self._pw = await async_playwright().start()
-        self._browser = await self._pw.chromium.launch(
-            headless=self.headless, chromium_sandbox=True, args=[] if self.headless else ["--window-size=1320,940"])
+        self._browser = await chromium.launch_async(
+            self._pw, headless=self.headless, chromium_sandbox=True,
+            args=[] if self.headless else ["--window-size=1320,940"])
         self.version = self._browser.version
         size: Any = {"viewport": cap.VIEWPORT} if self.headless else {"no_viewport": True}
         self._context = await self._browser.new_context(locale="en-US", accept_downloads=False, **size)
@@ -413,8 +415,7 @@ def _plain(exc: BaseException) -> str:
                        ("ERR_CONNECTION", "The site did not accept the connection"),
                        ("ERR_CERT", "The security certificate of this site is not valid"),
                        ("Timeout", "The page is still loading after 45 seconds"),
-                       ("Executable doesn't exist", "Chromium for Playwright is not installed: run "
-                                                    ".venv\\Scripts\\python -m playwright install chromium"),
+                       ("needs a browser on this PC", chromium.NONE_HERE),
                        ("has been closed", "The browser window is closed")):
         if sign in str(exc):
             return said

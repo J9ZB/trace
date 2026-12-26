@@ -24,7 +24,7 @@ from sqlmodel import col, select
 from app.core.case import CaseContext
 from app.core.jobs import JobCancelled, JobContext
 from app.models import Capture, Evidence, Highlight, utcnow_iso
-from app.services import tools
+from app.services import chromium, tools
 from app.services.importer import ImportItem, import_items, remove_tree
 from app.services.platforms.common import sha256_file
 
@@ -95,7 +95,7 @@ def _load_page(url: str, work: Path, job: JobContext | None) -> dict[str, Any]:
     try:
         with sync_playwright() as pw:
             step(0.05, "Starting Chromium…")
-            browser = pw.chromium.launch()
+            browser = chromium.launch(pw)
             try:
                 context = browser.new_context(viewport=VIEWPORT, locale="en-US", service_workers="block")
                 page = context.new_page()
@@ -141,8 +141,6 @@ def _load_page(url: str, work: Path, job: JobContext | None) -> dict[str, Any]:
         raise CaptureError(f"The page did not load within {NAV_TIMEOUT_MS // 1000} s: {url}") from exc
     except PlaywrightError as exc:
         msg = str(exc).splitlines()[0]
-        if "Executable doesn't exist" in str(exc):
-            msg = "Chromium for Playwright is not installed: run .venv\\Scripts\\python -m playwright install chromium"
         raise CaptureError(f"Could not capture the page: {msg}") from exc
     return info
 

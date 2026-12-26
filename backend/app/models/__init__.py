@@ -560,6 +560,30 @@ class SunCheck(SQLModel, table=True):
     created_at: str = Field(default_factory=lambda: utcnow_iso())
 
 
+class PinSection(SQLModel, table=True):
+    """A named part of the pinned list. Its text becomes the text of that part in the report."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    name: str
+    text: str = ""
+    position: int = 0
+    created_at: str = Field(default_factory=lambda: utcnow_iso())
+
+
+class Pinned(SQLModel, table=True):
+    """Something the user wants at hand: a pointer to an item, never a copy of it."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    kind: str  # evidence | post | place | audio | horizon | sun
+    ref_id: int
+    frame: int | None = None  # video frame, for evidence
+    title: str = ""  # its name when it was pinned, for when the item itself is deleted later
+    note: str = ""
+    section_id: int | None = Field(default=None, foreign_key="pinsection.id", index=True)
+    position: int = 0
+    created_at: str = Field(default_factory=lambda: utcnow_iso())
+
+
 class AuditLog(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     ts_utc: str = Field(index=True)

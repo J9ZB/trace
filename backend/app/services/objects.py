@@ -14,11 +14,10 @@ from typing import Any
 import cv2
 import numpy as np
 
-from app.core import config
+from app.core import config, paths
 from app.core.hashing import sha256_file
 
 OBJECTS_VERSION = 1
-ROOT = Path(__file__).resolve().parents[3]
 INPUT = 640
 NMS_IOU = 0.45
 
@@ -46,8 +45,12 @@ _lock = threading.Lock()
 def model_path(name: str | None = None) -> Path:
     name = name or config.load_settings().yolo_model
     env = os.environ.get("TRACE_MODELS")
-    base = Path(env) if env else ROOT / "models"
+    base = Path(env) if env else paths.find("models")
     return base / f"{name}.onnx"
+
+
+def installed_models() -> list[str]:
+    return sorted(p.stem for p in model_path("x").parent.glob("yolo*.onnx"))
 
 
 def model_info(name: str | None = None) -> dict[str, Any]:

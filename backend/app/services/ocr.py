@@ -15,11 +15,10 @@ from typing import Any
 import cv2
 import numpy as np
 
-from app.core import config
+from app.core import config, paths
 from app.services import prereqs
 
 OCR_VERSION = 1
-ROOT = Path(__file__).resolve().parents[3]
 _lock = threading.Lock()
 
 
@@ -32,7 +31,7 @@ def tessdata_dirs() -> list[Path]:
     env = os.environ.get("TRACE_TESSDATA")
     if env:
         out.append(Path(env))
-    out.append(ROOT / "tools" / "tessdata")
+    out.append(paths.find("tools/tessdata"))
     exe = prereqs.find_tool("tesseract")
     if exe:
         out.append(Path(exe).parent / "tessdata")

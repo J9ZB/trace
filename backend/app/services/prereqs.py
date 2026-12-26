@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from app.core import config
+from app.core import config, paths
 
 CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
@@ -85,11 +85,22 @@ def test_tool(name: str, path: str | None = None) -> dict[str, Any]:
     return info
 
 
+def _edge() -> str | None:
+    for v in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"):
+        p = Path(os.environ.get(v) or "?") / "Microsoft" / "Edge" / "Application" / "msedge.exe"
+        if p.is_file():
+            return str(p)
+    return None
+
+
 def playwright_chromium() -> dict[str, Any]:
     base = Path(os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or
                 Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "ms-playwright")
     found = sorted(base.glob("chromium-*")) if base.exists() else []
-    return {"name": "playwright-chromium", "purpose": "Web page capture", "needed_from_phase": 2,
+    if not found and (edge := _edge()):
+        return {"name": "playwright-chromium", "purpose": "Web page capture, PDF files", "needed_from_phase": 2,
+                "install": "", "path": edge, "ok": True, "version": "Microsoft Edge", "error": None}
+    return {"name": "playwright-chromium", "purpose": "Web page capture, PDF files", "needed_from_phase": 2,
             "install": ".venv\\Scripts\\python -m playwright install chromium",
             "path": str(found[-1]) if found else None, "ok": bool(found),
             "version": found[-1].name.split("-", 1)[1] if found else None,
@@ -109,6 +120,9 @@ def ytdlp() -> dict[str, Any]:
 
 def check_all() -> dict[str, Any]:
     py_ok = sys.version_info >= (3, 12)
+    if paths.PACKAGED:  # Python and yt-dlp are inside the program: nothing to install or to miss
+        items = [*(test_tool(n) for n in TOOLS), playwright_chromium()]
+        return {"items": items, "all_ok": all(i["ok"] for i in items)}
     items = [{"name": "python", "purpose": "Backend runtime", "needed_from_phase": 0,
               "install": "winget install -e --id Python.Python.3.12", "path": sys.executable, "ok": py_ok,
               "version": ".".join(map(str, sys.version_info[:3])),

@@ -32,8 +32,10 @@ from app.api import (
     log,
     models3d,
     objects,
+    pins,
     posts,
     practice,
+    report,
     session,
     sun,
     system,
@@ -43,13 +45,13 @@ from app.api import (
     viewer,
 )
 from app.core import case as case_mod
+from app.core import paths
 from app.core.config import APP_NAME, APP_VERSION
 from app.core.jobs import manager
 from app.core.ws import hub
 
 log_start = logging.getLogger("trace")
-FRONTEND_DIST = Path(os.environ.get("TRACE_FRONTEND_DIST",
-                                    Path(__file__).resolve().parents[2] / "frontend" / "dist"))
+FRONTEND_DIST = Path(os.environ.get("TRACE_FRONTEND_DIST") or paths.find("frontend/dist"))
 
 
 @asynccontextmanager
@@ -70,7 +72,8 @@ app = FastAPI(title=APP_NAME, version=APP_VERSION, lifespan=lifespan)
 for r in (system.router, cases.router, evidence.router, analysis.router, log.router, jobs.router, accounts.router,
           posts.router, collect.router, session.router, timeline.router, viewer.router, texts.router, objects.router,
           board.router, audio.router, terrain.router, landmark.router,
-          browser.router, models3d.router, compare.router, sun.router, practice.router):
+          browser.router, models3d.router, compare.router, sun.router, practice.router,
+          pins.router, report.router):
     app.include_router(r)
 
 

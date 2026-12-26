@@ -90,7 +90,7 @@ def summary_markdown(ctx: CaseContext, data: list[dict[str, Any]], csv_sha: str)
 
     L = [f"# Analysis summary — {case.name}", "",
          f"- Generated: {utcnow_iso()} (UTC)",
-         f"- Made by: {case.examiner_name or '—'}",
+         f"- Made by: {ctx.examiner()}",
          f"- Timezone: {case.timezone_default}",
          f"- Items: {len(data)} ({', '.join(f'{n} {k}' for k, n in kinds.most_common()) or 'none'})",
          f"- Analysed: {len(analysed)} of {len(data)}",
