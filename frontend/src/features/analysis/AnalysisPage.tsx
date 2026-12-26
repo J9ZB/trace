@@ -3,6 +3,7 @@ import * as Tabs from "@radix-ui/react-tabs";
 import * as Dialog from "@radix-ui/react-dialog";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import Markdown from "react-markdown";
+import { caseUrl } from "@/lib/caseSwitch";
 import remarkGfm from "remark-gfm";
 import { AlertTriangle, Download, FileSpreadsheet, FileText, Loader2, Play, RefreshCw, RotateCcw, Star, X } from "lucide-react";
 import { get, type AnalysisSummary, type DupCluster, type DupResult, type GpsPoint, type StatRow, type ToolStatus } from "@/lib/api";
@@ -50,8 +51,8 @@ export function AnalysisPage() {
             <button className="btn" disabled={!s?.last_analysed_at} onClick={() => setSummaryOpen(true)}>
               <FileText className="h-4 w-4" /> Open summary
             </button>
-            <a className={`btn ${s?.last_analysed_at ? "" : "pointer-events-none opacity-45"}`} href="/api/analysis/files/report.csv" target="_blank" rel="noreferrer">
-              <FileSpreadsheet className="h-4 w-4" /> Open report.csv
+            <a className={`btn ${s?.last_analysed_at ? "" : "pointer-events-none opacity-45"}`} href={caseUrl("/api/analysis/files/report.csv")} download="report.csv">
+              <FileSpreadsheet className="h-4 w-4" /> Save report.csv
             </a>
           </>
         }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -52,11 +52,14 @@ export function LogPage() {
     onError: (e) => toast.error("Verification failed", errorMessage(e)),
   });
 
+  const asked = useRef(false); // the address changes only after a few renders; one wish is one check
   useEffect(() => {
-    if (params.get("verify") === "1") {
+    const wish = params.get("verify") === "1";
+    if (wish && !asked.current) {
       setParams({}, { replace: true });
       runVerify.mutate();
     }
+    asked.current = wish;
   }, [params, setParams, runVerify]);
 
   const broken = new Set(verify?.breaks.map((b) => b.id) ?? []);

@@ -10,6 +10,11 @@ CODE = Path(__file__).resolve().parents[1]  # the "app" folder; the packaged pro
 BUNDLE = Path(getattr(sys, "_MEIPASS", CODE.parents[1]))
 
 
+def places(relative: str) -> list[Path]:
+    """Everywhere that has it. The big models may lie next to the program and the small one inside it."""
+    return [p / relative for p in _places() if (p / relative).exists()]
+
+
 def _places() -> list[Path]:
     if not PACKAGED:
         return [BUNDLE]

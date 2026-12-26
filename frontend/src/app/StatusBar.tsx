@@ -1,7 +1,8 @@
-import { useNavigate } from "react-router-dom";
-import { House, Keyboard, Search, UserRound, WifiOff } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { CircleHelp, House, Keyboard, Search, UserRound, WifiOff } from "lucide-react";
 import { AnalysisStatus } from "@/components/AnalysisStatus";
 import { JobTray } from "@/components/JobTray";
+import { pageFor } from "@/features/help/pages";
 import { TzToggle } from "@/components/TzToggle";
 import { platformLabel, useExamSession } from "@/lib/accounts";
 import { plural } from "@/lib/format";
@@ -14,6 +15,9 @@ const item = "flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-left text
 export function StatusBar() {
   const { data: current } = useCurrentCase();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const help = useUi((s) => s.help);
+  const setHelp = useUi((s) => s.setHelp);
   const connected = useJobs((s) => s.connected);
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
   const setShortcutsOpen = useUi((s) => s.setShortcutsOpen);
@@ -37,6 +41,9 @@ export function StatusBar() {
       <TzToggle />
       <button className={item} onClick={() => setPaletteOpen(true)} title="Commands (Ctrl+K)" aria-label="Commands">
         <Search className="h-4 w-4" aria-hidden />
+      </button>
+      <button className={item} onClick={() => setHelp(help ? null : pageFor(pathname))} aria-pressed={!!help} title="Help for this screen" aria-label="Help for this screen" data-testid="help-button">
+        <CircleHelp className="h-4 w-4" aria-hidden /> <span className="hidden lg:inline">Help</span>
       </button>
       <button className={item} onClick={() => setShortcutsOpen(true)} title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
         <Keyboard className="h-4 w-4" aria-hidden />

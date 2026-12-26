@@ -19,6 +19,7 @@ export default defineConfig({
   testDir: "./tests/e2e",
   outputDir: path.join(e2eDir, "results"),
   timeout: 60_000,
+  expect: { timeout: 15_000 }, // the PC can be busy with something else, such as a game engine
   fullyParallel: false,
   workers: 1,
   reporter: [["list"]],

@@ -27,6 +27,12 @@ def get_timeline(account_id: int | None = None, ctx: CaseContext = Depends(requi
     return tl.build_items(ctx, account_id)
 
 
+@router.get("/count")
+def count(ctx: CaseContext = Depends(require_case)) -> dict[str, int]:
+    """How many things are on the timeline, for the button in the menu."""
+    return {"count": len(tl.build_items(ctx)["items"])}
+
+
 # ---------------------------------------------------------------- user events
 
 class EventIn(BaseModel):

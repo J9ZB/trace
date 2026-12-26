@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Download, Eye, EyeOff, FlaskConical, Globe, Trash2, Upload } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { PinButton } from "@/features/pinned/PinButton";
 import { api, post } from "@/lib/api";
 import { toast } from "@/lib/stores";
 import { errorMessage } from "@/lib/format";
@@ -253,6 +254,7 @@ export function ResultCard({ r, evidenceId, shown, onShow, inReport, onReport, o
             {shown ? <Eye className="h-3.5 w-3.5 text-accent" /> : <EyeOff className="h-3.5 w-3.5" />}
           </button>
         )}
+        <PinButton kind="audio" id={r.id} small />
         <button className="btn btn-ghost btn-sm" disabled={busy} title="Export as CSV" aria-label="Export as CSV" onClick={() => run(async () => onExported(await post<Exported>(`/api/audio/${evidenceId}/export/result/${r.id}`)), "Export failed")}>
           <Download className="h-3.5 w-3.5" />
         </button>

@@ -7,6 +7,7 @@ import { BASES, type Base } from "@/components/baseMap";
 import { Field } from "@/components/ui";
 import { PhotoDialog } from "@/features/landmark/dialogs";
 import { SendClue } from "@/features/practice/SendClue";
+import { PinButton } from "@/features/pinned/PinButton";
 import { api, get, post, project } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
 import { formatDecimal } from "@/lib/geo";
@@ -99,6 +100,14 @@ export function SunPage() {
     // read once for every address
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
+  // opened from the pinned list
+  useEffect(() => {
+    const c = saved.data?.find((x) => x.id === Number(params.get("check")));
+    if (!c || !ready) return;
+    open(c);
+    setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params, saved.data, ready]);
   const zoomOf = (q: Question) => (q === "places" ? 1.6 : 17);
   useEffect(() => {
     if (ready && place) go(place[1], place[0], zoomOf(v.question));
@@ -233,6 +242,7 @@ export function SunPage() {
                       <span className="block truncate text-[13.5px] font-medium">{c.name}</span>
                       <span className="block truncate text-xs text-muted tabular-nums">{shortResult(c)}</span>
                     </button>
+                    <PinButton kind="sun" id={c.id} small />
                     <button className="btn btn-ghost btn-sm" aria-label={`Delete ${c.name}`} title="Delete" onClick={() => void remove(c)}><Trash2 className="h-3.5 w-3.5" /></button>
                   </li>
                 ))}

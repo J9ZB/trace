@@ -5,6 +5,7 @@ import { FileDown, Loader2, MapPin, Mountain, Pencil, Plus, Satellite, Trash2 } 
 import { JobProgress } from "@/components/JobProgress";
 import { Modal } from "@/components/Modal";
 import { EmptyState, ErrorState, Field, Loading, PageHeader, Section, Stat } from "@/components/ui";
+import { PinButton } from "@/features/pinned/PinButton";
 import { api, get, patch, post, type Job } from "@/lib/api";
 import { errorMessage, formatBytes, plural, shortHash } from "@/lib/format";
 import { compass, formatDistance, type LonLat } from "@/lib/geo";
@@ -52,7 +53,11 @@ export function TerrainPage() {
   // a pin sent here from the Landmark map opens the form with its place filled in
   const [params, setParams] = useSearchParams();
   useEffect(() => {
-    const [lat, lon] = [params.get("lat"), params.get("lon")];
+    const [lat, lon, viewpoint] = [params.get("lat"), params.get("lon"), Number(params.get("viewpoint"))];
+    if (viewpoint) {
+      setChosen(viewpoint);
+      setParams({}, { replace: true });
+    }
     if (!lat || !lon) return;
     setForm({ ...BLANK, name: params.get("name") ?? "", lat, lon });
     setParams({}, { replace: true });
@@ -142,6 +147,7 @@ export function TerrainPage() {
                       <span className="block truncate text-xs text-muted tabular-nums">{v.lat.toFixed(5)}, {v.lon.toFixed(5)}</span>
                     </span>
                   </button>
+                  <PinButton kind="horizon" id={v.id} small />
                   <Link className="btn btn-ghost btn-sm" aria-label={`Show ${titleOf(v)} on the Landmark map`} title="Show on the Landmark map" to={`/landmark?${new URLSearchParams({ lat: String(v.lat), lon: String(v.lon), label: v.name || `Viewpoint ${v.label}`, how: `Viewpoint ${v.label} from Terrain` })}`}><Satellite className="h-3.5 w-3.5" /></Link>
                   <button className="btn btn-ghost btn-sm" aria-label={`Edit ${titleOf(v)}`} title="Edit" onClick={() => edit(v)}><Pencil className="h-3.5 w-3.5" /></button>
                   <button className="btn btn-ghost btn-sm" aria-label={`Delete ${titleOf(v)}`} title="Delete" onClick={() => setRemoving(v)}><Trash2 className="h-3.5 w-3.5" /></button>

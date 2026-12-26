@@ -13,6 +13,11 @@ import { PostDrawer } from "@/features/posts/PostDrawer";
 import { CompareWindow } from "@/features/compare/CompareWindow";
 import { MakeModel } from "@/features/model/MakeModel";
 import { ModelWindow } from "@/features/model/ModelWindow";
+import { HelpPanel } from "@/features/help/HelpPanel";
+import { PinnedDrawer } from "@/features/pinned/PinnedDrawer";
+import { ReportWindow } from "@/features/pinned/ReportDialog";
+import { SetupWindow } from "@/features/settings/SetupWindow";
+import { EventWindow } from "@/features/timeline/EventDialog";
 import { ReverseSearch } from "@/features/browser/ReverseSearch";
 import { ViewerWindow } from "@/features/viewer/ViewerWindow";
 import { connectJobsSocket } from "@/lib/ws";
@@ -59,10 +64,14 @@ export function Layout() {
     <div className="flex h-full">
       {!OWN_WINDOW && <Rail />}
       <div className="flex min-w-0 flex-1 flex-col">
-        <main className="min-h-0 flex-1 overflow-y-auto">
-          {/* a new key per project: every screen starts empty when the project changes */}
-          {isPending ? <Loading /> : <Outlet key={caseTag(current)} />}
-        </main>
+        <div className="relative flex min-h-0 flex-1">
+          {!OWN_WINDOW && <PinnedDrawer />}
+          <main className="min-w-0 flex-1 overflow-y-auto">
+            {/* a new key per project: every screen starts empty when the project changes */}
+            {isPending ? <Loading /> : <Outlet key={caseTag(current)} />}
+          </main>
+          <HelpPanel />
+        </div>
         <StatusBar />
       </div>
       <Toaster />
@@ -75,6 +84,9 @@ export function Layout() {
       <ModelWindow />
       <CompareWindow />
       <MakeModel />
+      <ReportWindow />
+      <EventWindow />
+      {!OWN_WINDOW && <SetupWindow />}
       <DropAnywhere />
     </div>
   );

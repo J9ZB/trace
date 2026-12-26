@@ -1,0 +1,32 @@
+# PyInstaller recipe for the Trace program. Run it with scripts\build.ps1.
+from pathlib import Path
+
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy_metadata
+
+ROOT = Path(SPECPATH).parent
+APP = ROOT / "backend" / "app"
+
+datas = [
+    (str(APP / "migrations"), "app/migrations"),
+    (str(APP / "services" / "browser_bar.js"), "app/services"),
+    (str(APP / "workers"), "app/workers"),
+    (str(ROOT / "frontend" / "dist"), "frontend/dist"),
+    (str(ROOT / "scripts" / "trace.ico"), "scripts"),
+]
+for rel in ("tools/tessdata", "models/yolo11n.onnx"):  # from scripts\get-models.ps1
+    p = ROOT / rel
+    if p.exists():
+        datas.append((str(p), rel if p.is_dir() else str(Path(rel).parent)))
+datas += collect_data_files("tzdata") + copy_metadata("imagehash")
+
+a = Analysis(
+    [str(APP / "desktop.py")],
+    pathex=[str(ROOT / "backend")],
+    datas=datas,
+    hiddenimports=collect_submodules("app") + collect_submodules("uvicorn") + collect_submodules("tzdata")
+    + ["logging.config", "webview.platforms.edgechromium", "webview.platforms.winforms"],
+    excludes=["tkinter", "matplotlib", "pytest", "mypy", "IPython", "torch"],
+)
+pyz = PYZ(a.pure)
+exe = EXE(pyz, a.scripts, exclude_binaries=True, name="Trace", console=False, icon=str(ROOT / "scripts" / "trace.ico"))
+COLLECT(exe, a.binaries, a.datas, name="Trace")

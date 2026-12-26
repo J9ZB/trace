@@ -29,6 +29,8 @@ import {
   X,
 } from "lucide-react";
 import { LandmarkButton, CompareButton, Make3dButton, ReverseButton, SunButton } from "@/features/evidence/placeButtons";
+import { reveal } from "@/lib/reveal";
+import { PinButton } from "@/features/pinned/PinButton";
 import { SendToBoard } from "@/features/board/send";
 import { get, post } from "@/lib/api";
 import { toast, useUi, type ViewerTarget } from "@/lib/stores";
@@ -254,14 +256,6 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
     },
     onError: (e) => toast.error("Export failed", errorMessage(e)),
   });
-  const reveal = async (body: { evidence_id?: number; derived_id?: number }) => {
-    try {
-      const r = await post<{ path: string; opened: boolean }>("/api/viewer/reveal", body);
-      toast.info(r.opened ? "Shown in Explorer" : "Stored at", r.path);
-    } catch (e) {
-      toast.error("Could not show the file", errorMessage(e));
-    }
-  };
   const loadVersion = (d: DerivedRecord) => {
     setSteps(d.recipe.map((v) => ({ uid: uidSeq++, enabled: true, values: { ...v } })));
     setEditing(null);
@@ -327,6 +321,7 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
         <button className="btn btn-sm" disabled={exportView.isPending || playing || !ev} onClick={() => exportView.mutate()} title="Export what you see (processed, full resolution) as PNG to the exports folder">
           <Download className="h-3.5 w-3.5" /> Export PNG
         </button>
+        <PinButton kind="evidence" id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <SendToBoard type="media" refId={id} disabled={!ev || playing} data={isVideo ? { frame, frame_ms: Math.round((vid?.times ? vid.times[frame] ?? 0 : frame / Math.max(vid?.fps ?? 1, 1e-9)) * 1000) } : {}} />
         <LandmarkButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <ReverseButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />

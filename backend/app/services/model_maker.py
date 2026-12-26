@@ -23,13 +23,13 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageOps
 
+from app.core import paths
 from app.core.case import CaseContext
 from app.core.jobs import JobContext, JobError
 from app.models import Evidence
 from app.services import landmark as lm
 from app.services import reverse_search
 from app.services.importer import ImportItem, import_items, remove_tree
-from app.services.objects import model_path
 from app.services.prereqs import CREATE_NO_WINDOW
 from app.services.viewer import original_path
 
@@ -47,7 +47,9 @@ NEEDS_MB = 4900  # measured: 4.7 GB at the peak
 
 
 def home() -> Path:
-    return model_path("x").parent / "3d"
+    """Looked for by its own name: the packaged program has a models folder inside that holds only the small ones."""
+    env = os.environ.get("TRACE_MODELS")
+    return Path(env) / "3d" if env else paths.find("models/3d")
 
 
 def python() -> Path:

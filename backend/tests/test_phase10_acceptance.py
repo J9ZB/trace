@@ -283,3 +283,66 @@ def test_edge_is_used_when_chromium_is_missing(monkeypatch: pytest.MonkeyPatch) 
     assert chromium.launch(pw) == "edge" and pw.asked == [None, "msedge"]
     with pytest.raises(Error, match="needs a browser"):
         chromium.launch(Fake("Chromium distribution 'msedge' is not found at C:/y"))
+
+
+def test_the_menu_counts_what_is_on_the_timeline(client: Any, stuff: dict[str, int]) -> None:
+    before = client.get("/api/timeline/count").json()["count"]
+    assert before == len(client.get("/api/timeline").json()["items"]) > 0
+    r = client.post("/api/timeline/events", json={"title": "Seen", "time_local": "2026-05-01T10:00", "tz": "UTC"})
+    assert r.status_code == 200, r.text
+    assert client.get("/api/timeline/count").json()["count"] == before + 1
+
+
+def test_the_ticks_of_the_report_do_what_they_say(client: Any, stuff: dict[str, int]) -> None:
+    everything(client, stuff)
+    for pinned, items in ((True, False), (False, True)):
+        job = make(client, pinned=pinned, items=items, timeline=False, log=False)
+        text = client.get(job["result"]["files"][1]["url"]).text
+        assert ("## Pinned items" in text) is pinned and ("## Everything in the project" in text) is items
+
+
+def test_a_new_item_never_takes_the_number_of_a_deleted_one(client: Any, stuff: dict[str, int]) -> None:
+    wav = next(i for n, i in stuff.items() if n.endswith(".wav"))
+
+    def sound() -> int:
+        job = client.post(f"/api/audio/{wav}/analyse", json={"kind": "statistics"}).json()
+        assert wait_job(client, job)["status"] == "done"
+        return int(client.get(f"/api/audio/{wav}/results").json()[0]["id"])
+
+    def view() -> int:
+        return int(client.post("/api/terrain/viewpoints", json={"lat": 45.0, "lon": 7.0}).json()["id"])
+
+    for new, kind, where in ((view, "horizon", "/api/terrain/viewpoints/{}"),
+                             (sound, "audio", f"/api/audio/{wav}/results/{{}}")):
+        first = new()
+        p = pin(client, kind=kind, ref_id=first)
+        assert client.delete(where.format(first)).status_code == 200
+        assert new() > first
+        assert next(x for x in client.get("/api/pins").json()["pins"] if x["id"] == p["id"])["gone"], kind
+
+
+def test_an_older_project_keeps_its_viewpoints(tmp_path: Path) -> None:
+    import sqlite3
+
+    from alembic import command
+    from alembic.config import Config
+
+    from app.core.case import MIGRATIONS_DIR, _engine_for, migrate
+
+    engine = _engine_for(tmp_path / "old.db")
+    cfg = Config()
+    cfg.set_main_option("script_location", str(MIGRATIONS_DIR))
+    with engine.begin() as conn:
+        cfg.attributes["connection"] = conn
+        command.upgrade(cfg, "0012")
+        conn.exec_driver_sql("INSERT INTO viewpoint (id, label, lat, lon) VALUES (2, 'B', 1, 2)")
+        conn.exec_driver_sql("INSERT INTO pinned (kind, ref_id) VALUES ('horizon', 5)")  # number 5 is gone already
+    migrate(engine)
+    engine.dispose()
+    db = sqlite3.connect(tmp_path / "old.db")
+    assert db.execute("SELECT id, label, lat, range_km FROM viewpoint").fetchall() == [(2, "B", 1.0, 25.0)]
+    db.execute("INSERT INTO viewpoint (label, lat, lon) VALUES ('C', 1, 2)")
+    assert db.execute("SELECT max(id) FROM viewpoint").fetchone() == (6,)
+    found = {r[1] for r in db.execute("PRAGMA index_list(audioresult)")}
+    assert {"ix_audioresult_evidence_id", "ix_audioresult_kind"} <= found
+    db.close()

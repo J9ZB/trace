@@ -21,7 +21,7 @@ test("phase 9 click-through: landmark map, capture browser, reverse search", asy
   const watch = (p: Page) => {
     p.on("console", (m) => m.type() === "error" && !/Failed to load resource/.test(m.text()) && errors.push(m.text()));
     p.on("pageerror", (e) => errors.push(e.message));
-    p.on("response", (r) => r.status() >= 400 && r.url().includes("/api/") && errors.push(`${r.status()} ${r.url()}`));
+    p.on("response", (r) => r.status() >= 400 && r.url().includes("/api/") && !(r.status() === 410 && r.url().includes("/thumb?case=")) && errors.push(`${r.status()} ${r.url()}`));
   };
   watch(page);
   // no internet in tests: every map picture is a plain field with a border

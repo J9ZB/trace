@@ -9,6 +9,10 @@ __pycache__/
 # Node / frontend
 node_modules/
 frontend/dist/
+
+# The packaged program (scripts/build.ps1)
+/dist/
+/build/
 frontend/test-results/
 frontend/playwright-report/
 frontend/.e2e/

@@ -35,6 +35,7 @@ export interface Toast {
   kind: ToastKind;
   title: string;
   body?: string;
+  action?: { label: string; run: () => void };
 }
 
 interface ToastState {
@@ -49,14 +50,14 @@ export const useToasts = create<ToastState>((set, get) => ({
   push: (t) => {
     const id = toastSeq++;
     set((s) => ({ toasts: [...s.toasts, { ...t, id }].slice(-5) }));
-    setTimeout(() => get().dismiss(id), t.kind === "error" ? 9000 : 4500);
+    setTimeout(() => get().dismiss(id), t.action ? 20_000 : t.kind === "error" ? 9000 : 4500);
   },
   dismiss: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));
 
 export const toast = {
   info: (title: string, body?: string) => useToasts.getState().push({ kind: "info", title, body }),
-  success: (title: string, body?: string) => useToasts.getState().push({ kind: "success", title, body }),
+  success: (title: string, body?: string, action?: Toast["action"]) => useToasts.getState().push({ kind: "success", title, body, action }),
   error: (title: string, body?: string) => useToasts.getState().push({ kind: "error", title, body }),
 };
 
@@ -101,6 +102,27 @@ interface UiState {
   /** picture (or video frame) in the 3D maker */
   maker: { id: number; frame: number | null } | null;
   setMaker: (t: { id: number; frame: number | null } | null) => void;
+  /** the pinned list next to the menu */
+  pinned: boolean;
+  setPinned: (o: boolean) => void;
+  report: boolean;
+  setReport: (o: boolean) => void;
+  /** the form for a new timeline event, filled in from another screen */
+  event: EventStart | null;
+  setEvent: (e: EventStart | null) => void;
+  /** name of the help page that is open next to the screen */
+  help: string | null;
+  setHelp: (page: string | null) => void;
+  setup: boolean;
+  setSetup: (o: boolean) => void;
+}
+
+export interface EventStart {
+  title: string;
+  description?: string;
+  time_utc?: string | null;
+  evidence_id?: number | null;
+  post_id?: number | null;
 }
 
 export interface ViewerTarget {
@@ -147,6 +169,16 @@ export const useUi = create<UiState>((set) => ({
   setCompare: (compare) => set(compare ? { compare, viewer: null, model: null, maker: null, reverse: null, openEvidence: null, openPost: null } : { compare }),
   maker: null,
   setMaker: (maker) => set(maker ? { maker, openEvidence: null, openPost: null } : { maker }),
+  pinned: false,
+  setPinned: (pinned) => set({ pinned }),
+  report: false,
+  setReport: (report) => set({ report }),
+  event: null,
+  setEvent: (event) => set({ event }),
+  help: null,
+  setHelp: (help) => set({ help }),
+  setup: false,
+  setSetup: (setup) => set({ setup }),
 }));
 
 /** A picture, or one frame of a video. */

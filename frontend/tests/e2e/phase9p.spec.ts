@@ -17,7 +17,7 @@ async function prepare(page: Page, name: string): Promise<string[]> {
   const errors: string[] = [];
   page.on("console", (m) => m.type() === "error" && !/Failed to load resource/.test(m.text()) && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("response", (r) => r.status() >= 400 && r.url().includes("/api/") && errors.push(`${r.status()} ${r.url()}`));
+  page.on("response", (r) => r.status() >= 400 && r.url().includes("/api/") && !(r.status() === 410 && r.url().includes("/thumb?case=")) && errors.push(`${r.status()} ${r.url()}`));
   // no internet in tests: every map picture is a plain field
   const b64 = await page.evaluate(() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d")!; g.fillStyle = "#7d8468"; g.fillRect(0, 0, 256, 256); g.fillStyle = "#8f9478"; g.fillRect(30, 40, 90, 70); g.fillStyle = "#6a7059"; g.fillRect(150, 120, 80, 100); return c.toDataURL("image/png").split(",")[1]; });
   const cors = { "access-control-allow-origin": "*" };

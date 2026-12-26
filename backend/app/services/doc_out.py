@@ -10,7 +10,8 @@ import binascii
 import hashlib
 import html
 import io
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from typing import Any
 
@@ -25,6 +26,7 @@ STYLE = CSS + """.pic{width:auto;height:auto;max-width:100%;max-height:85mm;disp
 .wide{max-height:150mm}
 .clue{break-inside:avoid;margin:10pt 0}
 .answer{border:1.5pt solid #8f1020;padding:6pt 10pt;margin:10pt 0;break-inside:avoid}
+.w,th{overflow-wrap:normal}
 h3{font-size:12pt;margin:12pt 0 3pt;break-after:avoid}"""
 
 
@@ -74,9 +76,17 @@ class DocOut:
         self.md += [(f"**{label}:** " if label else "") + "  \n".join(_md(x) for x in lines), ""]
         self.h.append(f"<p>{f'<b>{label}:</b> ' if label else ''}{'<br>'.join(html.escape(x) for x in lines)}</p>")
 
-    def table(self, t: Table) -> None:
+    def table(self, t: Table, whole: tuple[int, ...] = ()) -> None:
+        """``whole``: columns whose words are never cut in two, such as dates and sizes."""
         self.md += [*_md_table(t), ""]
-        self.h.append(_html_table(t))
+        self.h.append(_html_table(t, whole))
+
+    @contextmanager
+    def together(self) -> Iterator[None]:
+        """What is written inside stays on one page of the PDF when it fits on one."""
+        self.h.append("<div class='clue'>")
+        yield
+        self.h.append("</div>")
 
     def picture(self, tail: str, data: bytes, alt: str, wide: bool = False, shown: bytes | None = None) -> None:
         self.link_picture(self.file(tail, data), data, alt, wide, shown)

@@ -53,7 +53,7 @@ def resolve(languages: list[str] | None = None) -> tuple[str, str, str]:
     because Tesseract takes a single --tessdata-dir; the project folder holds eng+osd+ara for that reason."""
     exe = prereqs.find_tool("tesseract")
     if not exe:
-        raise OcrUnavailable("Tesseract is not installed. Settings → External tools shows how to install it.")
+        raise OcrUnavailable("Tesseract is not installed. Settings shows how to install it.")
     want = languages or config.load_settings().ocr_languages
     have = available_languages()
     missing = [lang for lang in want if lang not in have]

@@ -41,6 +41,8 @@ export function CommandPalette() {
     if (current) {
       actions.push(
         { id: "import", label: "Import files…", hint: "From this PC", run: () => navigate("/collect") },
+        { id: "pinned", label: "Pinned", hint: "Show or hide what you keep at hand", run: () => useUi.getState().setPinned(!useUi.getState().pinned) },
+        { id: "report", label: "Make a report…", hint: "PDF and Markdown", run: () => useUi.getState().setReport(true) },
         {
           id: "verify",
           label: "Verify audit log chain",
@@ -85,7 +87,10 @@ export function CommandPalette() {
     return [...nav, ...actions, ...others];
   }, [current, cases, navigate, qc, setShortcutsOpen]);
 
-  const filtered = commands.filter((c) => `${c.label} ${c.hint}`.toLowerCase().includes(q.toLowerCase()));
+  // A match in the name comes before a match in the explanation.
+  const want = q.trim().toLowerCase();
+  const inName = commands.filter((c) => c.label.toLowerCase().includes(want));
+  const filtered = [...inName, ...commands.filter((c) => !inName.includes(c) && c.hint.toLowerCase().includes(want))];
 
   const choose = (c: Cmd | undefined) => {
     if (!c) return;
@@ -109,7 +114,8 @@ export function CommandPalette() {
               onKeyDown={(e) => {
                 if (e.key === "ArrowDown") { e.preventDefault(); setIdx((i) => Math.min(i + 1, filtered.length - 1)); }
                 if (e.key === "ArrowUp") { e.preventDefault(); setIdx((i) => Math.max(i - 1, 0)); }
-                if (e.key === "Enter") choose(filtered[idx]);
+                // Without preventDefault the same key press also clicks the first button of the window the command opens.
+                if (e.key === "Enter") { e.preventDefault(); choose(filtered[idx]); }
               }}
               placeholder="Type a command or screen…"
               className="h-14 flex-1 bg-transparent text-[17px] outline-none placeholder:text-faint"

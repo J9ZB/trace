@@ -26,6 +26,7 @@ def pictures(ctx: CaseContext = Depends(require_case)) -> list[dict[str, Any]]:
 class ReportIn(BaseModel):
     title: str = Field("", max_length=200)
     scope: str = Field("", max_length=20_000)
+    pinned: bool = True
     items: bool = True
     timeline: bool = True
     log: bool = True

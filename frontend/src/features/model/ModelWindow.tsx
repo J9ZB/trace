@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Box, Download, Grid3x3, Info, Maximize2, Minimize2, Palette, RotateCcw, RotateCw, Rotate3d, X } from "lucide-react";
+import { PinButton } from "@/features/pinned/PinButton";
 import { SendToBoard } from "@/features/board/send";
 import { ErrorState, Loading } from "@/components/ui";
 import { api, get } from "@/lib/api";
@@ -65,6 +66,7 @@ function Frame({ id }: { id: number }) {
       <div className="flex h-11 shrink-0 cursor-move items-center gap-2 border-b border-line bg-panel-2 px-3" {...win.titleBar}>
         <Box className="h-4 w-4 text-accent" aria-hidden />
         <div className="min-w-0 flex-1 truncate text-[13px] font-semibold" title={d?.name}>{d?.name ?? "3D model"}</div>
+        <PinButton kind="evidence" id={id} />
         <SendToBoard type="model" refId={id} />
         <a className="btn btn-sm" href={caseUrl(`/api/evidence/${id}/file?download=true`)} download title="A GLB file opens in Blender, Windows 3D Viewer and most 3D programs"><Download className="h-3.5 w-3.5" /> Save copy</a>
         <button className="btn btn-sm btn-ghost" onClick={() => { close(); setOpenEvidence(id); }}><Info className="h-3.5 w-3.5" /> Details</button>

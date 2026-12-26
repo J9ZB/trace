@@ -234,6 +234,7 @@ def get_export(name: str, download: bool = False, ctx: CaseContext = Depends(req
 class RevealIn(BaseModel):
     evidence_id: int | None = None
     derived_id: int | None = None
+    export_name: str | None = None
 
 
 @router.post("/reveal")
@@ -248,6 +249,10 @@ def reveal(body: RevealIn, ctx: CaseContext = Depends(require_case)) -> dict[str
             if not ev:
                 raise HTTPException(404, "Evidence not found")
             p = vw.original_path(ctx, ev)
+        elif body.export_name is not None:
+            p = ctx.exports / Path(body.export_name).name
+            if not p.is_file():
+                raise HTTPException(404, "Export not found")
         else:
             raise HTTPException(400, "Say which file to show")
     except vw.ViewerError as exc:

@@ -18,6 +18,8 @@ import { filesFromInput } from "@/features/collect/collectFiles";
 import { fullUrl } from "@/features/browser/types";
 import { openTaken, takeIn } from "@/lib/intake";
 import { toWorkspace } from "@/lib/workspace";
+import { SetupStrip } from "@/features/settings/SetupWindow";
+import { useSettings } from "@/features/settings/settings";
 import { settleBoard } from "@/features/board/store";
 import { useCurrentCase, useDisplayZone } from "@/lib/queries";
 import { waitForJob } from "@/lib/ws";
@@ -51,6 +53,7 @@ export function CasesPage() {
         </div>
       </Lamp>
       <div className="space-y-12 p-8">
+        <SetupStrip />
         <Questions />
         <Contents c={current} />
         <section aria-labelledby="projects">
@@ -193,8 +196,11 @@ function NewCaseForm({ onClose }: { onClose: () => void }) {
   const { data: zones } = useQuery({ queryKey: ["timezones"], queryFn: () => get<string[]>("/api/cases/timezones"), staleTime: Infinity });
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [tz, setTz] = useState(localTimeZone());
-  const [examiner, setExaminer] = useState("");
+  const { data: defaults } = useSettings();
+  const [typedTz, setTz] = useState<string | null>(null);
+  const [typedName, setExaminer] = useState<string | null>(null);
+  const tz = typedTz ?? (defaults?.values.project_timezone || localTimeZone());
+  const examiner = typedName ?? defaults?.values.examiner_name ?? "";
   const create = useMutation({
     mutationFn: () => post<CaseInfo>("/api/cases", { name, description, timezone_default: tz, examiner_name: examiner }),
     onSuccess: async (c) => {

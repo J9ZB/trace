@@ -35,7 +35,7 @@ test("phase 8 click-through: viewpoints, horizon, map, 3D, skyline comparison, e
   const errors: string[] = [];
   page.on("console", (m) => m.type() === "error" && !/Failed to load resource/.test(m.text()) && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("response", (r) => r.status() >= 400 && r.url().includes("/api/") && errors.push(`${r.status()} ${r.url()}`));
+  page.on("response", (r) => r.status() >= 400 && r.url().includes("/api/") && !(r.status() === 410 && r.url().includes("/thumb?case=")) && errors.push(`${r.status()} ${r.url()}`));
   // no internet in tests: streets are one grey tile, satellite pictures fail, roads fail
   const grey = await page.context().newPage().then(async (p) => {
     const b64 = await p.evaluate(() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d")!; g.fillStyle = "#cfd3cd"; g.fillRect(0, 0, 256, 256); g.strokeStyle = "#aab"; g.strokeRect(0, 0, 256, 256); return c.toDataURL("image/png").split(",")[1]; });

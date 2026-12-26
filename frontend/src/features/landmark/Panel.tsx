@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Copy, Crosshair, ImagePlus, Loader2, Mountain, Network, Sun, Trash2 } from "lucide-react";
 import { Field } from "@/components/ui";
+import { PinButton } from "@/features/pinned/PinButton";
 import { post } from "@/lib/api";
 import { caseUrl } from "@/lib/caseSwitch";
 import { compass, formatArea, formatDecimal, formatDms, formatLength } from "@/lib/geo";
@@ -153,6 +154,7 @@ export function PinDetail({ pin, busy, onPatch, onPlace, onPhoto, onDelete, onBo
       </div>
       <OpenElsewhere lat={pin.lat} lon={pin.lon} />
       <div className="flex flex-wrap gap-1.5 border-t border-line pt-4">
+        <PinButton kind="place" id={pin.id} />
         <button className="btn btn-sm" disabled={busy === "board"} onClick={onBoard} data-testid="pin-to-board">{busy === "board" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Network className="h-3.5 w-3.5" />} Send to board</button>
         <button className="btn btn-sm" onClick={onTerrain} title="Calculate the skyline that can be seen from here"><Mountain className="h-3.5 w-3.5" /> Use in Terrain</button>
         <DeleteButton what="pin" onDelete={onDelete} />

@@ -157,6 +157,7 @@ test("phase 0 click-through: workspace → drop and paste → project → import
   await expect(result).toContainText("20 items matched the recorded SHA-256");
   await shot(page, "10-archive-imported");
   await result.getByRole("button", { name: "Open imported project" }).click();
+  await expect(page.getByText("Project opened")).toBeVisible();
   await expect(page.getByTestId("current-case-button")).toContainText("20 items");
 
   // --- settings / tools
@@ -171,9 +172,9 @@ test("phase 0 click-through: workspace → drop and paste → project → import
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("verify-result")).toContainText("Chain intact");
 
-  // --- dev build: future screen placeholder is clearly marked
+  // --- help
   await nav(page, "Help");
-  await expect(page.getByText("Coming in phase 10")).toBeVisible();
+  await expect(page.getByTestId("help-text")).toContainText("Drop a file on any screen");
 
   // --- back to the workspace, with everything still in it
   await nav(page, "Home");

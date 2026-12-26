@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AudioWaveform, Eraser, Globe, Loader2, MousePointer2, PanelRight, Pencil, Redo2, Ruler, Slash, Square, StickyNote, Undo2, type LucideIcon } from "lucide-react";
+import { useSettings } from "@/features/settings/settings";
 import { get, post, type Job } from "@/lib/api";
 import { toast } from "@/lib/stores";
 import { errorMessage, formatDuration } from "@/lib/format";
@@ -309,7 +310,9 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
 
   // --- analyses
   const results = useQuery({ queryKey: ["audio-results", id], queryFn: () => get<Result[]>(`/api/audio/${id}/results`) });
-  const [mains, setMains] = useState(0);
+  const { data: settings } = useSettings();
+  const [chosenMains, setMains] = useState<number | null>(null);
+  const mains = chosenMains ?? settings?.values.mains_hz ?? 0;
   const [world, setWorld] = useState(false);
   const [running, setRunning] = useState<Record<string, string>>({});
   const [shownId, setShown] = useState<number | null>(null);

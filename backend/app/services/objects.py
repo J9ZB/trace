@@ -45,12 +45,12 @@ _lock = threading.Lock()
 def model_path(name: str | None = None) -> Path:
     name = name or config.load_settings().yolo_model
     env = os.environ.get("TRACE_MODELS")
-    base = Path(env) if env else paths.find("models")
-    return base / f"{name}.onnx"
+    return Path(env) / f"{name}.onnx" if env else paths.find(f"models/{name}.onnx")
 
 
 def installed_models() -> list[str]:
-    return sorted(p.stem for p in model_path("x").parent.glob("yolo*.onnx"))
+    env = os.environ.get("TRACE_MODELS")
+    return sorted({p.stem for d in ([Path(env)] if env else paths.places("models")) for p in d.glob("yolo*.onnx")})
 
 
 def model_info(name: str | None = None) -> dict[str, Any]:

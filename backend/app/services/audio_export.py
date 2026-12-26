@@ -424,7 +424,8 @@ def _md_table(t: Table) -> list[str]:
             *["| " + " | ".join(_md(c) for c in r) + " |" for r in t[1]]]
 
 
-def _html_table(t: Table) -> str:
+def _html_table(t: Table, whole: tuple[int, ...] = ()) -> str:
     head = "<tr>" + "".join(f"<th>{html.escape(str(c))}</th>" for c in t[0]) + "</tr>" if any(t[0]) else ""
-    body = "".join("<tr>" + "".join(f"<td>{html.escape(str(c))}</td>" for c in r) + "</tr>" for r in t[1])
+    body = "".join("<tr>" + "".join(f"<td{' class=w' if n in whole else ''}>{html.escape(str(c))}</td>"
+                                       for n, c in enumerate(r)) + "</tr>" for r in t[1])
     return f"<table>{head}{body}</table>"

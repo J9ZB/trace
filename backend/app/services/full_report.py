@@ -94,8 +94,8 @@ def _evidence(ctx: CaseContext, o: DocOut, p: dict[str, Any]) -> None:
                ["Frame", None if p["frame"] is None else p["frame"] + 1],
                ["SHA-256", ev.sha256], ["Came from", ev.source_ref],
                ["Added", _ms(ev.imported_at)],
-               ["Time in the file", _ms(md.capture_time_utc) + (f" ({md.capture_time_source}"
-                + (", weak)" if md.capture_time_weak else ")")) if md and md.capture_time_utc else ""],
+               ["Time in the file", _ms(md.capture_time_utc)
+                + f" ({_source(md.capture_time_source, md.capture_time_weak)})" if md and md.capture_time_utc else ""],
                ["Location in the file", _place(md.gps_lat, md.gps_lon) if md else ""],
                ["Device", " ".join(x for x in (md.make, md.model) if x) if md else ""],
                ["Your note on the item", ev.notes]])
@@ -229,6 +229,11 @@ def _for_pdf(raw: bytes) -> bytes | None:
         return buf.getvalue()
 
 
+def _source(name: str | None, weak: bool) -> str:
+    name = name or ""
+    return f"{name}, weak".lstrip(", ") if weak and "weak" not in name else name
+
+
 def _items(ctx: CaseContext, o: DocOut) -> int:
     with ctx.session() as s:
         rows = s.exec(select(Evidence).order_by(col(Evidence.id))).all()
@@ -244,7 +249,7 @@ def _items(ctx: CaseContext, o: DocOut) -> int:
     o.table((["#", "Name", "Kind", "Bytes", "Added (UTC)", "Time in the file (UTC)", "SHA-256"], [
         [e.id, e.original_name, KINDS.get(e.kind, e.kind), e.size, _ms(e.imported_at)[:-4],
          _ms(m.capture_time_utc)[:-4] + (" (weak)" if m.capture_time_weak else "")
-         if (m := md.get(e.id or 0)) and m.capture_time_utc else "", e.sha256] for e in rows]))
+         if (m := md.get(e.id or 0)) and m.capture_time_utc else "", e.sha256] for e in rows]), whole=(0, 2, 3, 4, 5))
     return len(rows)
 
 
@@ -259,7 +264,7 @@ def _timeline(ctx: CaseContext, o: DocOut) -> None:
         o.text(f"The first {MAX_ROWS} of {len(items)} moments. All of them are in {name}.")
     o.table((["Time (UTC)", "What", "Where the time comes from"], [
         [_ms(i["placed_utc"])[:-4], i["title"] or i["text"],
-         (i["time_source"] or "") + (" (weak)" if i["weak"] else "")]
+         _source(i["time_source"], i["weak"])]
         for i in items[:MAX_ROWS]]))
 
 
@@ -298,12 +303,13 @@ def _pinned(ctx: CaseContext, o: DocOut, job: JobContext) -> int:
             job.check_cancelled()
             job.update(0.1 + 0.5 * done / total, f"Adding {p['title']}")
             done += 1
-            o.head(3, p["title"])
-            o.text(p["note"], "Your note")
-            if p["gone"]:
-                o.text("This item is no longer in the project.")
-            else:
-                BLOCKS[p["kind"]](ctx, o, p)
+            with o.together():
+                o.head(3, p["title"])
+                o.text(p["note"], "Your note")
+                if p["gone"]:
+                    o.text("This item is no longer in the project.")
+                else:
+                    BLOCKS[p["kind"]](ctx, o, p)
     return len(data["pins"])
 
 
@@ -315,7 +321,7 @@ def write(ctx: CaseContext, job: JobContext, want: dict[str, Any], board: bytes 
     title = want["title"].strip() or info.name
     slug = re.sub(r"[^A-Za-z0-9]+", "-", title).strip("-")[:40] or "report"
     base = f"report-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S-%f')[:-3]}-{slug}"
-    parts = [k for k in ("items", "timeline", "log") if want[k]]
+    parts = [k for k in ("pinned", "items", "timeline", "log") if want[k]]
     o = DocOut(ctx, base, "report.export", "/api/report/exports/",
                {"title": title, "parts": parts, "pictures": want["pictures"], "board": board is not None})
     job.update(0.05, "Collecting what you pinned", force=True)
@@ -328,7 +334,7 @@ def write(ctx: CaseContext, job: JobContext, want: dict[str, Any], board: bytes 
     if want["scope"].strip() or info.description:
         o.head(2, "What this is about")
         o.text(want["scope"].strip() or info.description)
-    n = _pinned(ctx, o, job)
+    n = _pinned(ctx, o, job) if want["pinned"] else 0
     if board or want["pictures"]:
         o.head(2, "Pictures")
         if board:

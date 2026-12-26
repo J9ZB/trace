@@ -15,6 +15,7 @@ export function Toaster() {
             <div className="min-w-0 flex-1">
               <div className="text-[13px] font-medium">{t.title}</div>
               {t.body && <div className="mt-0.5 break-words text-xs text-muted">{t.body}</div>}
+              {t.action && <button className="btn btn-sm mt-2" onClick={() => { t.action!.run(); dismiss(t.id); }}>{t.action.label}</button>}
             </div>
             <button className="text-faint hover:text-fg" onClick={() => dismiss(t.id)} aria-label="Dismiss">
               <X className="h-3.5 w-3.5" />

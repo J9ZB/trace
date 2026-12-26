@@ -112,6 +112,9 @@ table {
   .markdown ul {
     @apply list-disc pl-5;
   }
+  .markdown ol {
+    @apply list-decimal pl-5;
+  }
   .markdown strong {
     @apply font-semibold text-fg;
   }

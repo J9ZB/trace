@@ -42,12 +42,17 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
 ]
+# the program with its own window: scripts/build.ps1
+desktop = [
+    "pywebview>=6.2",
+    "pyinstaller>=6.22",
+]
 
 [tool.setuptools.packages.find]
 include = ["app*"]
 
 [tool.setuptools.package-data]
-app = ["migrations/*.ini", "migrations/*.py", "migrations/versions/*.py", "services/*.js"]
+app = ["migrations/*.ini", "migrations/*.py", "migrations/versions/*.py", "services/*.js", "workers/*.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

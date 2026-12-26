@@ -214,6 +214,8 @@ export function LandmarkPage() {
   const settledMaps = maps.isSuccess && (mapId === null || project.isSuccess);
   useEffect(() => {
     if (!ready || !settledMaps || !asked) return;
+    const other = Number(params.get("map"));
+    if (other !== mapId && maps.data?.some((m) => m.id === other)) return setWanted(other); // comes back here when that map is read
     const lat = params.has("lat") ? Number(params.get("lat")) : NaN;
     const lon = params.has("lon") ? Number(params.get("lon")) : NaN;
     const evidence = Number(params.get("evidence")) || null;
@@ -234,7 +236,7 @@ export function LandmarkPage() {
     setParams(OWN_WINDOW ? { window: "1" } : {}, { replace: true });
     // runs once per address: the address is cleared right away
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, settledMaps, params]);
+  }, [ready, settledMaps, params, mapId]);
 
   // ---------------------------------------------------------------- drawing
 

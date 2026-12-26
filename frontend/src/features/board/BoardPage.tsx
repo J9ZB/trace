@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Background, BackgroundVariant, ConnectionMode, Controls, MiniMap, ReactFlow, ReactFlowProvider, applyEdgeChanges, applyNodeChanges, useReactFlow, type Connection, type EdgeChange, type NodeChange } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { AlertTriangle, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignHorizontalDistributeCenter, AlignStartHorizontal, AlignStartVertical, AlignVerticalDistributeCenter, Box, Check, Copy, Download, Group as GroupIcon, Hand, HardDriveUpload, Images, Link2, Loader2, Magnet, MapPin, Maximize, MessageSquare, MousePointer2, Redo2, Search, Spline, StickyNote, Trash2, Type, Undo2, User, X } from "lucide-react";
+import { AlertTriangle, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignHorizontalDistributeCenter, AlignStartHorizontal, AlignStartVertical, AlignVerticalDistributeCenter, Box, Check, Copy, Download, Group as GroupIcon, Hand, HardDriveUpload, Images, Link2, Loader2, Magnet, MapPin, Maximize, MessageSquare, MousePointer2, Pin, Redo2, Search, Spline, StickyNote, Trash2, Type, Undo2, User, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { EmptyState, ErrorState, Loading } from "@/components/ui";
 import { filesFromDrop, filesFromInput, type PickedFile } from "@/features/collect/collectFiles";
@@ -10,15 +10,13 @@ import { errorMessage, plural } from "@/lib/format";
 import { moveMs } from "@/lib/motion";
 import { useCurrentCase, useDisplayZone } from "@/lib/queries";
 import { toast, useUi } from "@/lib/stores";
-import { formatTime } from "@/lib/time";
 import { uploadBatch } from "@/lib/upload";
 import { waitForJob } from "@/lib/ws";
 import { LibraryDialog, LinkDialog, PersonDialog, PostDialog, type NewCard } from "./dialogs";
-import { buildSvg, canvasMeasure, loadImages, rasterise } from "./exportSvg";
+import { drawBoard } from "./picture";
 import { addToGroup, align, cardTitle, COLORS, copyPart, counts, DEFAULT_SIZE, distribute, GRID, groupCards, groupRect, matches, moveCards, newId, num, pastePart, placeBlock, RELATIONS, str, ungroupCards, type Align, type Card, type CardType, type Rect, type Snap, type Thread } from "./model";
 import { BoardUiContext, CardNode, GroupNode, SIDES, ThreadEdge, type BoardNode, type BoardUi, type ThreadEdgeT } from "./nodes";
 import { boardCase, deleteItems, patchCard, useBoard } from "./store";
-import { caseUrl } from "@/lib/caseSwitch";
 
 const MapPicker = lazy(() => import("./MapPicker"));
 
@@ -301,16 +299,9 @@ function Board() {
       if (!(await useBoard.getState().flush())) throw new Error("The board has edits that could not be saved. Save them first.");
       const st = useBoard.getState(); // read after saving: the answer brings names and pictures of new cards
       const part = scope === "selection" ? copyPart(st.snap, picked) : st.snap;
-      const urls: Record<string, string> = {};
-      for (const c of Object.values(part.cards)) {
-        const u = str(c.data.snapshot) ? `/api/board/assets/${str(c.data.snapshot)}` : st.info[c.id]?.image;
-        if (u) urls[c.id] = caseUrl(u);
-      }
-      const { images, failed } = await loadImages(urls);
-      const title = `${kase?.name ?? "Board"} – ${counts(part)} – exported ${formatTime(new Date().toISOString(), zone)}`;
-      const drawn = buildSvg(part, st.info, { images, measure: canvasMeasure(), formatDate: (d) => formatTime(d, zone), title });
+      const { drawn, failed, png } = await drawBoard(part, st.info, kase?.name ?? "Board", zone);
       const n = Object.keys(part.cards).length;
-      const body = format === "svg" ? { svg: drawn.svg } : { png_base64: await rasterise(drawn.svg, drawn.width, drawn.height) };
+      const body = format === "svg" ? { svg: drawn.svg } : { png_base64: await png() };
       const r = await post<{ name: string; url: string }>("/api/board/export", { format, scope, cards: n, ...body });
       const a = document.createElement("a");
       a.href = `${r.url}${r.url.includes("?") ? "&" : "?"}download=true`;
@@ -414,6 +405,7 @@ function Board() {
           <input ref={filesRef} type="file" multiple className="hidden" data-testid="board-file-input" onChange={(e) => { void importFiles(filesFromInput(e.target.files)); e.target.value = ""; }} />
           <Tool icon={<Images />} label="From library" onClick={() => setDialog("library")} />
           <Tool icon={<HardDriveUpload />} label="From device" onClick={() => filesRef.current?.click()} disabled={!!upload} />
+          <Tool icon={<Pin />} label="From pinned" onClick={() => useUi.getState().setPinned(true)} />
           <Tool icon={<Box />} label="3D model" onClick={() => setDialog("models")} />
           <Tool icon={<User />} label="Person" onClick={() => setDialog("person")} />
           <Tool icon={<MessageSquare />} label="Post" onClick={() => setDialog("post")} />

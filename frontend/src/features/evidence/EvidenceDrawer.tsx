@@ -3,8 +3,9 @@ import * as Dialog from "@radix-ui/react-dialog";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, AudioWaveform, Box, Copy, Download, ExternalLink, Loader2, MapPin, ScanEye, X } from "lucide-react";
+import { AlertTriangle, AudioWaveform, Box, Copy, Download, ExternalLink, FolderOpen, Loader2, MapPin, ScanEye, X } from "lucide-react";
 import { LandmarkButton, CompareButton, Make3dButton, ReverseButton, SunButton } from "./placeButtons";
+import { PinButton } from "@/features/pinned/PinButton";
 import { SendToBoard } from "@/features/board/send";
 import { get, patch, type EvidenceDetail, type ScreenMatch } from "@/lib/api";
 import { useUi, toast } from "@/lib/stores";
@@ -16,6 +17,10 @@ import { JsonTree, KindChip, Thumb } from "@/components/evidence";
 import { platformLabel } from "@/lib/accounts";
 import type { DerivedRecord } from "@/features/viewer/types";
 import { caseUrl } from "@/lib/caseSwitch";
+import { reveal } from "@/lib/reveal";
+
+/** What a browser window can show by itself. Anything else would leave an empty window behind. */
+const SHOWN = /^(image\/(jpeg|png|gif|webp|bmp|avif)|video\/(mp4|webm)|audio\/|application\/(pdf|json)|text\/plain)/;
 
 export function EvidenceDrawer() {
   const id = useUi((s) => s.openEvidence);
@@ -70,12 +75,18 @@ function DrawerBody({ id }: { id: number }) {
             </button>
           </Dialog.Close>
         )}
+        <PinButton kind="evidence" id={ev.id} />
         <SendToBoard type={ev.kind === "model3d" ? "model" : "media"} refId={ev.id} />
         {(ev.kind === "image" || ev.kind === "video") && <><LandmarkButton id={ev.id} frame={null} /><ReverseButton id={ev.id} frame={ev.kind === "video" ? 0 : null} /><SunButton id={ev.id} frame={ev.kind === "video" ? 0 : null} /></>}
         {ev.kind === "image" && <><CompareButton id={ev.id} frame={null} /><Make3dButton id={ev.id} frame={null} /></>}
-        <a className="btn btn-sm" href={`/api/evidence/${ev.id}/file`} target="_blank" rel="noreferrer" title="Open the stored original in a new tab">
-          <ExternalLink className="h-3.5 w-3.5" /> Open
-        </a>
+        {SHOWN.test(ev.mime) && (
+          <a className="btn btn-sm" href={caseUrl(`/api/evidence/${ev.id}/file`)} target="_blank" rel="noreferrer" title="Open the stored original in a new window">
+            <ExternalLink className="h-3.5 w-3.5" /> Open
+          </a>
+        )}
+        <button className="btn btn-sm" title="Show the stored original in Windows Explorer" onClick={() => reveal({ evidence_id: ev.id })}>
+          <FolderOpen className="h-3.5 w-3.5" /> Show in folder
+        </button>
         <a className="btn btn-sm" href={`/api/evidence/${ev.id}/file?download=true`} download>
           <Download className="h-3.5 w-3.5" /> Save copy
         </a>

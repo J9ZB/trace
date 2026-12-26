@@ -3,6 +3,7 @@ import { Layout } from "./Layout";
 import { NAV, BUILT_PHASE } from "./nav";
 import { CasesPage } from "@/features/cases/CasesPage";
 import { CollectPage } from "@/features/collect/CollectPage";
+import { HelpPage } from "@/features/help/HelpPage";
 import { LogPage } from "@/features/log/LogPage";
 import { SessionPage } from "@/features/session/SessionPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
@@ -40,6 +41,7 @@ const built: Record<string, JSX.Element> = {
   "/log": <RequireCase><LogPage /></RequireCase>,
   "/session": <RequireCase><SessionPage /></RequireCase>,
   "/settings": <SettingsPage />,
+  "/help": <HelpPage />,
 };
 
 const children = NAV.flatMap((n) => {

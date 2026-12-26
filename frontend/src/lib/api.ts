@@ -11,6 +11,8 @@ export class ApiError extends Error {
  * Reads go without it: after a switch everything read before is dropped and read again (see caseSwitch.ts).
  */
 export const project = { tag: "" };
+/** Changes on their way to the server, and how many of them failed: closing the window waits for them (leave.ts). */
+export const writes = { open: 0, failed: 0 };
 const PROJECT_HEADER = "X-Trace-Project";
 
 async function parse(res: Response): Promise<unknown> {
@@ -36,12 +38,21 @@ export async function api<T>(path: string, init?: RequestInit & { json?: unknown
   const headers = new Headers(rest.headers);
   if (project.tag && (rest.method ?? "GET") !== "GET") headers.set(PROJECT_HEADER, project.tag);
   if (json !== undefined) headers.set("Content-Type", "application/json");
-  const res = await fetch(path, {
-    ...rest,
-    headers,
-    body: json !== undefined ? JSON.stringify(json) : rest.body,
-  });
-  return (await parse(res)) as T;
+  const change = (rest.method ?? "GET") !== "GET";
+  if (change) writes.open++;
+  try {
+    const res = await fetch(path, {
+      ...rest,
+      headers,
+      body: json !== undefined ? JSON.stringify(json) : rest.body,
+    });
+    return (await parse(res)) as T;
+  } catch (e) {
+    if (change) writes.failed++;
+    throw e;
+  } finally {
+    if (change) writes.open--;
+  }
 }
 
 export const get = <T>(path: string) => api<T>(path);
