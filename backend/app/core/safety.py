@@ -15,8 +15,8 @@ PAGE_POLICY = ("script-src 'self' 'unsafe-eval'; worker-src 'self' blob:; object
 # A saved web page or an SVG file opened on its own: nothing in it runs, and nothing is fetched.
 FILE_POLICY = "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'; frame-ancestors 'none'"
 # The whole value has to fit: browsers read "image/png;,text/html" as a web page.
-CANNOT_RUN = re.compile(r"(image/(jpeg|png|gif|webp|bmp|avif|heic|heif|tiff)|(video|audio)/[a-z0-9-]+|application/(json|pdf)"
-                        r"|text/plain)(; ?charset=[a-z0-9-]+)?", re.IGNORECASE)
+CANNOT_RUN = re.compile(r"(image/(jpeg|png|gif|webp|bmp|avif|heic|heif|tiff)|(video|audio)/[a-z0-9-]+|"
+                        r"application/(json|pdf)|text/plain)(; ?charset=[a-z0-9-]+)?", re.IGNORECASE)
 SHA256 = re.compile(r"[0-9a-f]{64}")
 SLUG = re.compile(r"[a-z0-9-]+")
 KEEP_FREE = 500 << 20

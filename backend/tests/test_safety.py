@@ -44,7 +44,8 @@ def test_which_answers_may_be_shown_as_they_are() -> None:
     for plain in ("image/png", "video/mp4", "audio/x-wav", "application/pdf", "text/plain; charset=utf-8"):
         assert safety.policy_for("/api/x", plain) is None
     for other in ("text/html", "image/svg+xml", "application/xml", "text/htmlx", "", "image/pngx/html",
-                  "image/png;,text/html", "audio/x;x,text/html", "text/plain; charset=utf-8,text/html", "image/foo+xml"):
+                  "image/png;,text/html", "audio/x;x,text/html", "text/plain; charset=utf-8,text/html",
+                  "image/foo+xml"):
         assert safety.policy_for("/api/x", other) == safety.FILE_POLICY
     assert "script-src 'self'" in (safety.policy_for("/", "text/html") or "")
 

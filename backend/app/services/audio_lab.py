@@ -342,7 +342,8 @@ def _decode(ctx: CaseContext, ev: Evidence, job: JobContext) -> Sound:
         raise JobError(f"Not enough disk space: decoding needs about {expect / 1e9:.1f} GB")
 
     def fill(tmp: Path) -> dict[str, Any]:
-        args = [tool("ffmpeg"), "-v", "error", "-nostdin", *MEDIA_ONLY, "-i", str(path), "-map", "0:a:0", "-vn", "-sn", "-dn",
+        args = [tool("ffmpeg"), "-v", "error", "-nostdin", *MEDIA_ONLY, "-i", str(path), "-map", "0:a:0", "-vn",
+                "-sn", "-dn",
                 "-f", fmt, str(tmp / "pcm.bin")]
         with (tmp / "err.txt").open("wb") as err:
             proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=err, creationflags=CREATE_NO_WINDOW)
