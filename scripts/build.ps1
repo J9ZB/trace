@@ -39,6 +39,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'The program could not be packed' }
 } finally { $env:PATH = $path }
 
+Copy-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'THIRD_PARTY.md') (Join-Path $root 'dist\Trace')
+
 Write-Host '== Testing the program' -ForegroundColor Cyan
 & (Join-Path $PSScriptRoot 'test-build.ps1')
 

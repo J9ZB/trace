@@ -21,7 +21,7 @@ to name the country. 4,000 rounds were drawn for each number of clues.
 
 | Trace said about | It was right |
 |---|---|
-| 8 % | 13 % |
+| 8 % | 16 % |
 | 28 % | 30 % |
 | 50 % | 52 % |
 | 71 % | 69 % |
@@ -36,7 +36,9 @@ to name the country. 4,000 rounds were drawn for each number of clues.
 
 **What this does not show.** The countries and clues are drawn from the same tables that the finder uses. Real pictures
 are harder: a wrong table entry, a tourist area or an old photo is not in the simulation. The numbers are an upper limit,
-not a promise. The rates of mistakes are assumptions, not measured on real pictures.
+not a promise. This is how one mistake stayed hidden: French and German together first gave Germany, because many Germans
+learn French at school. The simulation could not see it. Such languages now hardly count, and pairs of languages have
+their own test. The rates of mistakes are assumptions, not measured on real pictures.
 
 Sources of the tables: Unicode CLDR (languages, currencies), Wikidata (facts), Wikipedia (road signs, plates), Natural
 Earth (map).

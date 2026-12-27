@@ -17,6 +17,7 @@ import { ModelWindow } from "@/features/model/ModelWindow";
 import { HelpPanel } from "@/features/help/HelpPanel";
 import { PinnedDrawer } from "@/features/pinned/PinnedDrawer";
 import { ReportWindow } from "@/features/pinned/ReportDialog";
+import { Tour } from "@/features/tour/Tour";
 import { SetupWindow } from "@/features/settings/SetupWindow";
 import { EventWindow } from "@/features/timeline/EventDialog";
 import { ReverseSearch } from "@/features/browser/ReverseSearch";
@@ -89,6 +90,7 @@ export function Layout() {
       <ReportWindow />
       <EventWindow />
       {!OWN_WINDOW && <SetupWindow />}
+      {!OWN_WINDOW && <Tour />}
       <DropAnywhere />
     </div>
   );

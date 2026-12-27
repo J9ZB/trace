@@ -9,7 +9,7 @@ const GROUPS: { title: string; keys: [string[], string][] }[] = [
   { title: tr("Board"), keys: [[[tr("Ctrl"), "Z"], tr("Undo")], [[tr("Ctrl"), "Y"], tr("Redo")], [[tr("Ctrl"), "A"], tr("Select all cards")], [[tr("Ctrl"), "C"], tr("Copy")], [[tr("Ctrl"), "V"], tr("Paste")], [[tr("Ctrl"), "D"], tr("Duplicate")], [[tr("Ctrl"), "G"], tr("Group cards")], [["Delete"], tr("Remove selected")]] },
   { title: tr("Timeline (click it first)"), keys: [[["←"], tr("Move earlier")], [["→"], tr("Move later")], [["+"], tr("Zoom in")], [["-"], tr("Zoom out")]] },
   { title: tr("Landmark"), keys: [[["V"], tr("Move the map")], [["P"], tr("Add a pin")], [["M"], tr("Measure a distance")], [["A"], tr("Measure an area")], [["L"], tr("Link two pins")], [["Enter"], tr("Finish the line or area")], [["Backspace"], tr("Remove the last point")], [[tr("Esc")], tr("Stop drawing or close")]] },
-  { title: tr("Audio Lab"), keys: [[[tr("Space")], tr("Play or pause")], [["0"], tr("Show the whole recording")], [["+"], tr("Zoom in")], [["-"], tr("Zoom out")], [["G"], tr("Grid on or off")], [["V"], tr("Select")], [["M"], tr("Measure")], [["L"], tr("Line")], [["F"], tr("Free line")], [["B"], tr("Box")], [["N"], tr("Note")], [["E"], tr("Eraser")], [[tr("Ctrl"), "Z"], tr("Undo")], [[tr("Ctrl"), "Y"], tr("Redo")]] },
+  { title: tr("Audio"), keys: [[[tr("Space")], tr("Play or pause")], [["0"], tr("Show the whole recording")], [["+"], tr("Zoom in")], [["-"], tr("Zoom out")], [["G"], tr("Grid on or off")], [["V"], tr("Select")], [["M"], tr("Measure")], [["L"], tr("Line")], [["F"], tr("Free line")], [["B"], tr("Box")], [["N"], tr("Note")], [["E"], tr("Eraser")], [[tr("Ctrl"), "Z"], tr("Undo")], [[tr("Ctrl"), "Y"], tr("Redo")]] },
 ];
 
 export function ShortcutsDialog() {

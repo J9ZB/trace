@@ -153,6 +153,21 @@ def _coords(points: list[Point]) -> str:
     return " ".join(f"{(lon + 180) % 360 - 180 if abs(lon) > 180 else lon:.8f},{lat:.8f}" for lon, lat in points)
 
 
+def points_kml(name: str, points: list[dict[str, Any]]) -> bytes:
+    """One placemark for every file that says where it was taken."""
+    ET.register_namespace("", KML)
+    root = ET.Element(f"{{{KML}}}kml")
+    doc = _add(root, "Document")
+    _add(doc, "name", name)
+    for p in points:
+        mark = _add(doc, "Placemark")
+        _add(mark, "name", p["original_name"])
+        _add(mark, "description", f"{p['source']}" + (f", {p['capture_time_utc']}" if p["capture_time_utc"] else ""))
+        _add(_add(mark, "Point"), "coordinates", _coords([[p["lon"], p["lat"]]]))
+    ET.indent(root)
+    return b'<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="utf-8")
+
+
 def kml(p: dict[str, Any]) -> bytes:
     ET.register_namespace("", KML)
     root = ET.Element(f"{{{KML}}}kml")

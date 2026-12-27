@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import shutil
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
@@ -75,6 +76,16 @@ def test_gps_read_back_within_1e6(client, analysed):
         assert by[name]["gps_lat"] is None
     gps = client.get("/api/analysis/gps").json()
     assert {p["original_name"] for p in gps} == {"gps_riyadh.jpg", "gps_manama.jpg", "gps_lima.jpg", "video_a.mp4"}
+    # the same places as files for Excel and Google Earth
+    table = client.get("/api/analysis/locations.csv").content.decode("utf-8-sig").splitlines()
+    assert len(table) == 5 and table[0].startswith("evidence_id,original_name,kind,lat,lon")
+    marks = ET.fromstring(client.get("/api/analysis/locations.kml").content).iter("{http://www.opengis.net/kml/2.2}Placemark")
+    ns = "{http://www.opengis.net/kml/2.2}"
+    found = {m.findtext(f"{ns}name"): m.findtext(f"{ns}Point/{ns}coordinates") for m in marks}
+    lon, lat = map(float, (found["gps_lima.jpg"] or "").split(","))
+    assert abs(lat - man["gps_lima.jpg"]["gps"][0]) < 1e-6 and abs(lon - man["gps_lima.jpg"]["gps"][1]) < 1e-6
+    assert set(found) == {p["original_name"] for p in gps}
+    assert client.get("/api/analysis/locations.txt").status_code == 404
 
 
 def test_capture_time_resolution_order(client, analysed):

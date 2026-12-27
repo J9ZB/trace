@@ -1,6 +1,6 @@
 Finds everyday things in pictures and video frames: people, cars, animals, bags, furniture. It knows 80 kinds.
 
-- Pick a kind on the left to see where it appears.
+- Pick one or more kinds on the left to see where they appear.
 - The slider hides results that are less certain.
 - **Similar** shows other pictures that look alike.
 

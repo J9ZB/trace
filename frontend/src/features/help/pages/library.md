@@ -2,7 +2,8 @@ All your files, posts and saved pages.
 
 - **Click** an item for its details. **Double-click** it, or press View, for the big [viewer](#viewer).
 - Search looks in names, hashes, cameras and notes.
-- Filters narrow the list by kind, account, source, and whether a file has a place.
+- Filters narrow the list by kind, account, source, and whether a file has a place. You can choose several kinds.
+- **Tick** several files to pin them, put them on the board, read their text, find objects, or compare two of them. With Shift you tick everything in between.
 
 ## In the details
 

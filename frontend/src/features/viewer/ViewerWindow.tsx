@@ -32,6 +32,7 @@ import { LandmarkButton, CompareButton, Make3dButton, ReverseButton, SunButton, 
 import { reveal } from "@/lib/reveal";
 import { PinButton } from "@/features/pinned/PinButton";
 import { SendToBoard } from "@/features/board/send";
+import { ClueButton } from "@/features/practice/ClueButton";
 import { get, post } from "@/lib/api";
 import { toast, useUi, type ViewerTarget } from "@/lib/stores";
 import { useDisplayZone } from "@/lib/queries";
@@ -328,6 +329,7 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
         </button>
         <PinButton kind="evidence" id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <SendToBoard type="media" refId={id} disabled={!ev || playing} data={isVideo ? { frame, frame_ms: Math.round((vid?.times ? vid.times[frame] ?? 0 : frame / Math.max(vid?.fps ?? 1, 1e-9)) * 1000) } : {}} />
+        <ClueButton top start={{ evidence_id: id, frame: isVideo ? frame : null }} disabled={!ev || playing} />
         <LandmarkButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <ReverseButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <SunButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />

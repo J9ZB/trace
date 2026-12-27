@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { SOURCE_LABEL, accountLabel, useAccounts } from "@/lib/accounts";
 import { PostsView } from "./PostsView";
+import { SelectionBar } from "./SelectionBar";
 import { CapturesView } from "./CapturesView";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, Clock, Images, LayoutGrid, List, MapPin, ScanEye, Search } from "lucide-react";
-import { get, type CaptureRecord, type LibraryItem } from "@/lib/api";
+import { get, project, type CaptureRecord, type LibraryItem } from "@/lib/api";
 import { useCurrentCase, useDisplayZone } from "@/lib/queries";
 import { useUi } from "@/lib/stores";
 import { formatTime } from "@/lib/time";
@@ -24,6 +25,11 @@ function loadView(): View {
     return "grid";
   }
 }
+
+const KINDS: [string, string][] = [
+  ["image", tr("Pictures")], ["video", tr("Videos")], ["audio", tr("Sound files")], ["document", tr("Documents")],
+  ["webcapture", tr("Saved pages")], ["model3d", tr("3D models")], ["other", tr("Other files")],
+];
 
 const VIEWS = [
   { id: "media", label: tr("Media") },
@@ -94,7 +100,13 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
   const [view, setViewState] = useState<View>(loadView);
   const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
-  const [kind, setKind] = useState("");
+  const [kinds, setKinds] = useState<string[]>([]);
+  const kind = kinds.join();
+  // what is ticked stays when the filters change; it belongs to one project
+  const [ticked, setTicked] = useState<{ tag: string; items: Map<number, LibraryItem> }>({ tag: "", items: new Map() });
+  const chosen = ticked.tag === project.tag ? ticked.items : new Map<number, LibraryItem>();
+  const setChosen = (items: Map<number, LibraryItem>) => setTicked({ tag: project.tag, items });
+  const from = useRef<number | null>(null);
   const [gps, setGps] = useState("");
   const [analysed, setAnalysed] = useState("");
   const [source, setSource] = useState("");
@@ -161,6 +173,19 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
   });
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
   const total = query.data?.pages[0]?.total ?? 0;
+  /** With Shift, everything between the last tick and this one. */
+  const tick = (it: LibraryItem, range: boolean) => {
+    const next = new Map(chosen);
+    const [a, b] = [items.findIndex((i) => i.id === from.current), items.indexOf(it)];
+    if (range && a >= 0) for (const i of items.slice(Math.min(a, b), Math.max(a, b) + 1)) next.set(i.id, i);
+    else if (!next.delete(it.id)) next.set(it.id, it);
+    from.current = it.id;
+    setChosen(next);
+  };
+  const box = (it: LibraryItem, look: string) => (
+    <input type="checkbox" className={`h-4.5 w-4.5 cursor-pointer accent-[var(--color-accent)] ${look}`} checked={chosen.has(it.id)} aria-label={tr("Select")} title={tr("Select. With Shift, all in between")} data-testid={`tick-${it.id}`}
+      onChange={(e) => tick(it, !!(e.nativeEvent as MouseEvent).shiftKey)} />
+  );
   const filtered = !!(q || kind || gps || analysed || account || source);
 
   return (
@@ -182,10 +207,6 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
             <Search className="pointer-events-none absolute top-2 start-2.5 h-4 w-4 text-faint" />
             <input className="input ps-8" placeholder={tr("Search name, camera, notes…")} value={qInput} onChange={(e) => setQInput(e.target.value)} />
           </div>
-          <select className="input w-32" value={kind} onChange={(e) => setKind(e.target.value)} aria-label={tr("Kind")}>
-            <option value="">{tr("All kinds")}</option>
-            {["image", "video", "audio", "document", "model3d", "other"].map((k) => <option key={k} value={k}>{k}</option>)}
-          </select>
           <select className="input w-32" value={gps} onChange={(e) => setGps(e.target.value)} aria-label={tr("Location")}>
             <option value="">{tr("Any location")}</option>
             <option value="true">{tr("With location")}</option>
@@ -211,6 +232,12 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
             {desc ? <ArrowDownWideNarrow className="h-4 w-4" /> : <ArrowUpNarrowWide className="h-4 w-4" />}
           </button>
         </div>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr("Kind")}>
+          <button className={`btn btn-sm ${kinds.length ? "btn-ghost" : "border-accent/50 text-accent"}`} aria-pressed={!kinds.length} onClick={() => setKinds([])}>{tr("All kinds")}</button>
+          {KINDS.map(([k, l]) => (
+            <button key={k} className={`btn btn-sm ${kinds.includes(k) ? "border-accent/50 text-accent" : "btn-ghost"}`} aria-pressed={kinds.includes(k)} onClick={() => setKinds((o) => KINDS.map(([x]) => x).filter((x) => (x === k ? !o.includes(k) : o.includes(x))))}>{l}</button>
+          ))}
+        </div>
 
         {query.isLoading ? (
           <Loading />
@@ -232,10 +259,10 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
         ) : view === "grid" ? (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3" data-testid="library-grid">
             {items.map((it) => (
-              <div key={it.id} className="group relative overflow-hidden rounded-lg border border-line bg-panel transition-colors hover:border-accent/60">
+              <div key={it.id} className={`group relative overflow-hidden rounded-lg border bg-panel transition-colors hover:border-accent/60 ${chosen.has(it.id) ? "border-accent" : "border-line"}`}>
               {(it.kind === "image" || it.kind === "video" || it.kind === "model3d") && (
                 <button
-                  className="absolute top-1.5 left-1/2 z-10 -translate-x-1/2 rounded bg-black/75 px-2 py-0.5 text-xs text-fg opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                  className="absolute top-9 left-1/2 z-10 -translate-x-1/2 rounded bg-black/75 px-2.5 py-1 text-xs text-fg opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
                   onClick={() => (it.kind === "model3d" ? openModel(it.id) : openViewer({ id: it.id }))}
                   title={it.kind === "model3d" ? tr("Open in the 3D window") : tr("Open in the viewer (zoom, filters, editing checks)")}
                 >
@@ -255,7 +282,7 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
                   )}
                   {!it.analysed && <span className="absolute top-1.5 start-1.5 chip bg-black/70 text-warn">{tr("not analysed")}</span>}
                 </div>
-                <div className="p-2.5">
+                <div className="p-2.5 pe-8">
                   <div className="truncate text-[13px] font-medium" title={it.original_name}>{it.original_name}</div>
                   <div className="mt-1 flex items-center gap-2 text-xs text-faint">
                     <KindChip kind={it.kind} />
@@ -263,10 +290,11 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
                   </div>
                   <div className={`mt-1 flex items-center gap-1 truncate text-xs ${it.capture_time_weak ? "text-warn" : "text-muted"}`} title={it.capture_time_weak ? tr("Only the date of the file is known, not when it was taken") : tr("Date taken")}>
                     <Clock className="h-3 w-3 shrink-0" />
-                    {it.capture_time_utc ? formatTime(it.capture_time_utc, zone, { seconds: false }) : tr("No date")}
+                    {it.capture_time_utc ? formatTime(it.capture_time_utc, zone, { seconds: false, offset: false }) : tr("No date")}
                   </div>
                 </div>
               </button>
+              {box(it, `absolute end-2.5 bottom-2.5 z-10 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 ${chosen.size ? "" : "opacity-40"}`)}
               </div>
             ))}
           </div>
@@ -275,6 +303,7 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
             <table className="w-full text-start text-xs" data-testid="library-list">
               <thead className="bg-panel-2 text-xs text-faint">
                 <tr>
+                  <th className="w-9 ps-3" />
                   <th className="w-14 px-3 py-2 font-medium" />
                   <th className="px-3 py-2 font-medium">{tr("Name")}</th>
                   <th className="px-3 py-2 font-medium">{tr("Kind")}</th>
@@ -288,6 +317,7 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
               <tbody>
                 {items.map((it) => (
                   <tr key={it.id} onClick={() => pick(it)} className="cursor-pointer border-t border-line hover:bg-raised">
+                    <td className="ps-3" onClick={(e) => e.stopPropagation()}>{box(it, "block")}</td>
                     <td className="px-3 py-1.5"><Thumb id={it.id} kind={it.kind} hasThumb={it.has_thumb} className="h-8 w-10 rounded" /></td>
                     <td className="max-w-72 truncate px-3 py-1.5 font-medium" title={it.original_name}>{it.original_name}</td>
                     <td className="px-3 py-1.5"><KindChip kind={it.kind} /></td>
@@ -313,6 +343,12 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
               {query.isFetchingNextPage ? tr("Loading…") : tr("Load more ({0} of {1})", items.length, total)}
             </button>
           </div>
+        )}
+        {chosen.size > 0 && (
+          <SelectionBar
+            items={[...chosen.values()]} shown={items.length + [...chosen.keys()].filter((id) => !items.some((i) => i.id === id)).length}
+            onAll={() => setChosen(new Map([...chosen, ...items.map((i) => [i.id, i] as const)]))} onClear={() => setChosen(new Map())}
+          />
         )}
       </div>
     </>

@@ -1,56 +1,70 @@
 # Trace
 
-A personal, offline-first toolbox for finding things out from pictures, video, sound, posts and maps.
-Drop something in and look. Runs on Windows; all data stays on this PC.
+**Find out where, when and how a photo, video or sound was made.** A free Windows program for OSINT practice and open source
+research. Your files stay on your PC. English and Arabic.
 
-Full specification: [SPEC.md](SPEC.md) · build status: [PROGRESS.md](PROGRESS.md)
+![The start screen of Trace](docs/pictures/home.png)
 
-## The program
+## What you can do with it
+
+| | |
+| --- | --- |
+| **Which country is it?** Tick languages, money, road signs, plugs and more. Every country gets a percentage, and Trace says what to look for next. | ![Country finder](docs/pictures/where.png) |
+| **Look closer.** Zoom, sharpen, flatten a reflection, check for editing, read any frame of a video. | ![Viewer](docs/pictures/viewer.png) |
+| **Compare the hills.** Trace draws the skyline from any place on earth and compares it with your photo. | ![Terrain](docs/pictures/terrain.png) |
+| **Read a shadow.** Get the time, the date or the possible places from the sun. | ![Sun and shadow](docs/pictures/sun.png) |
+| **Listen with your eyes.** Spectrogram, noise filters, cuts, and the 50 or 60 Hz hum of the mains. | ![Audio](docs/pictures/audio.png) |
+| **Make it 3D.** Turn one photo into a 3D model on your own graphics card. The sides you cannot see are guessed. | ![3D model](docs/pictures/model.png) |
+| **Put it together.** Connect photos, posts, places and notes on a board, then make a report. | ![Board](docs/pictures/board.png) |
+
+Also in it:
+
+- Metadata and locations of many files at once, copies and near copies, export to CSV and Google Earth
+- Text search in pictures and videos, with phone numbers, web addresses and names picked out
+- Cars, people and 78 other kinds of things found in pictures
+- Reverse image search with Google Lens, Yandex, Bing and TinEye, for a whole picture or a part
+- Satellite map with pins, distances, areas and photos
+- Search for things that stand near each other, weather and satellite picture of a past day
+- A 3D model from one photo, made on your own graphics card
+- A browser that saves pages with date, address and checksum
+- A timeline, a report as PDF, and a log of everything that was done
+- A practice screen for [Sofia Santos's OSINT exercises](https://gralhix.com/list-of-osint-exercises/) that keeps your clues and checks how far off you were
+
+Results such as "edited", "same place" or "this country" are estimates. Trace shows how it got them and never calls them proof.
+
+## Get it
+
+1. Download `Trace-windows.zip` from the [latest release](../../releases/latest) and unpack it.
+2. Start `Trace.exe`. Windows may warn you, because the program is not signed: *More info*, then *Run anyway*.
+3. Trace offers a two minute tour, and says which free helper programs are missing (ExifTool, FFmpeg, Tesseract).
+
+You need Windows 10 or 11. For 3D models you also need a graphics card with about 3 GB of free memory (5 GB for
+the detailed setting; NVIDIA is the one it was tested on) and a download of about 7 GB, which Trace offers the first time you press **Make 3D**. Nothing else needs a graphics card.
+
+## Your data
+
+There is no account and no tracking. Files you add are copied into `Documents\Trace Cases` and the copies are never changed.
+Trace only goes online for things that need it, such as maps, web pages and reverse search. The full list is in the program under
+**Help → Privacy**.
+
+Use it for things you are allowed to look at. Trace does not collect accounts or posts automatically and has no face recognition.
+
+## Build it yourself
+
+You need Python 3.12, Node 20 or newer and Git. `.\scripts\check-prereqs.ps1` says what is missing.
 
 ```powershell
-.\scripts\build.ps1
+.\scripts\dev.ps1           # run it from the source, on http://localhost:5173
+.\scripts\test.ps1 -E2E     # all tests
+.\scripts\build.ps1         # makes dist\Trace\Trace.exe, about 5 minutes
+.\scripts\test-build.ps1    # tries that program with an empty user folder
 ```
 
-makes `dist\Trace\Trace.exe` (about 5 minutes). `.\scripts\test-build.ps1` tries it, and `.\scripts\make-shortcut.ps1`
-puts it in the Start menu. The built-in help explains every page. English or Arabic: Settings → Language.
+Python 3.12, FastAPI and SQLite behind; React, TypeScript, MapLibre and three.js in front; one window through pywebview. The test
+files are made by a script, so there are no real people's photos in this repository. How it was built, phase by phase, is in
+[docs/LEARNING.md](docs/LEARNING.md), the plan in [SPEC.md](SPEC.md), and the country finder was measured in
+[docs/COUNTRY-STUDY.md](docs/COUNTRY-STUDY.md).
 
-## Run it (development)
+## Licence
 
-```powershell
-.\scripts\dev.ps1
-```
-
-First run creates `.venv` (Python 3.12) and installs the backend and frontend packages; nothing is
-installed system-wide. The backend starts in a new window on `http://127.0.0.1:8765`, Vite on
-**http://localhost:5173** — open that.
-
-Check prerequisites only:
-
-```powershell
-.\scripts\check-prereqs.ps1
-```
-
-Set up the 3D maker (optional, one download of about 7 GB into `models\trellis`, needs a graphics card with at least 4 GB of
-memory, better 8). The app offers the same download the first time you press **Make 3D**:
-
-```powershell
-.\scripts\get-3d.ps1
-```
-
-## Tests
-
-```powershell
-.\scripts\test.ps1 -E2E
-```
-
-Runs pytest, ruff, mypy, tsc, eslint, vitest and the Playwright end-to-end click-through
-(which starts its own servers on ports 8766/5174 with an isolated data folder under
-`frontend/.e2e/` and saves screenshots to `frontend/.e2e/screens/`).
-
-Test media is generated by `scripts/make_fixtures.py` — never commit real people's media.
-
-## Where data lives
-
-- Cases: `Documents\Trace Cases\<case>\` (see SPEC.md §2 for the folder layout)
-- App settings and recent-cases list: `%LOCALAPPDATA%\Trace\settings.json`
-- Evidence originals are stored as `evidence/originals/<sha256>.<ext>`, marked read-only, and never modified.
+[GNU AGPL 3.0](LICENSE). What Trace is made of, and the licences of those parts: [THIRD_PARTY.md](THIRD_PARTY.md).

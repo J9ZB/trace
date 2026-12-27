@@ -167,7 +167,7 @@ test("phase 0 click-through: workspace → drop and paste → project → import
 
   // --- command palette
   await page.keyboard.press("Control+k");
-  await page.getByPlaceholder("Search screens, projects and actions…").fill("check");
+  await page.getByPlaceholder("Search files, text, screens and actions…").fill("check");
   await shot(page, "12-command-palette");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("verify-result")).toContainText("Log unchanged");

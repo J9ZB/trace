@@ -426,6 +426,8 @@ def test_the_download_goes_on_and_is_checked(monkeypatch: pytest.MonkeyPatch, tm
     try:
         maker_files.fetch(f, tmp_path / f.name, lambda _n: None, lambda: False)
         assert (tmp_path / f.name).read_bytes() == whole and len(asked) == 2 and asked[1] == "bytes=1500000-"
+        maker_files.fetch(f, tmp_path / f.name, lambda _n: None, lambda: False)
+        assert len(asked) == 2, "a complete file is not loaded again"
         with pytest.raises(maker_files.Stopped):
             maker_files.fetch(f, tmp_path / "w/b.gguf", lambda _n: None, lambda: True)
         bad = maker_files.File("w/c.gguf", f"{base}/bad", len(whole), f.sha256)

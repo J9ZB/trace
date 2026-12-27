@@ -105,6 +105,7 @@ const VALUE: Partial<Record<Kind, Record<string, string>>> = {
   line: { yellow: tr("Yellow"), white: tr("White") },
   plate: { white: tr("White"), yellow: tr("Yellow"), "white and yellow": tr("White in front, yellow behind"), black: tr("Black"), blue: tr("Blue"), orange: tr("Orange") },
   strip: { yes: tr("Yes"), no: tr("No") },
+  speed: { "km/h": tr("km/h"), mph: tr("mph") },
 };
 export function valueName(kind: Kind, value: string): string {
   if (kind === "speech" || kind === "script" || kind === "money") return WORDS[kind][value] ?? value;
@@ -189,15 +190,30 @@ export function webEnding(text: string): string | null {
   return COUNTRIES.some((c) => c.web === end) ? end : null;
 }
 
+// Endings that are sold to everybody, and addresses that shorten links. The server has the same lists in services/clues.py.
+const SOLD_TO_ALL = new Set("ai am as at bz cc cd cf co cx dj fm fo ga gg gl gq gs io is la li ly me ml ms mu nu pn pw sc sh sr st su tc tk to tv vc vg ws".split(" "));
+const SHORT = new Set("amzn.eu bbc.in bloom.bg chng.it clck.ru cnn.it cutt.us flic.kr ift.tt lin.ee lnkd.in mas.to msft.it n.pr nyti.ms ouo.io pin.it po.st politi.co rb.gy redd.it reut.rs s.id spoti.fi swll.to telegra.ph theatln.tc tnw.to urlz.fr we.tl yhoo.it youtu.be zurl.co".split(" "));
+
+/** Does the address say something about the country? bit.ly is not Libyan, but shop.com.co is from Colombia. */
+export function endingCounts(text: string): boolean {
+  const host = text.trim().toLowerCase().replace(/^[a-z]+:\/\//, "").split(/[/?#:]/)[0].split("@").pop()!.replace(/^www\.|\.+$/g, "");
+  const parts = host.split(".");
+  if (SHORT.has(host)) return false;
+  return !SOLD_TO_ALL.has(parts[parts.length - 1]) || (parts.length > 2 && ["com", "co", "org", "net", "gov", "edu", "ac"].includes(parts[parts.length - 2]));
+}
+
 /** Choices for a list, by name; entries without a real name are left out. */
 export function choices(kind: "speech" | "script" | "money"): [string, string][] {
   const used = new Set(COUNTRIES.flatMap((c) => (kind === "speech" ? Object.keys(c.share ?? {}) : c[kind]) ?? []));
   return Object.entries(WORDS[kind]).filter(([k, v]) => k !== v && used.has(k)).sort((a, b) => a[1].localeCompare(b[1]));
 }
 
+const speechLabel = (f: { label: string; fits: string[] }) =>
+  f.label === "Language of the text" && WORDS.speech[f.fits[0]] ? `${tr(f.label)}: ${WORDS.speech[f.fits[0]]}` : tr(f.label);
+
 /** a clue found in a file, in words: the server knows money and letters by their codes */
 export const foundLabel = (f: { kind: Kind; label: string; fits: string[] }) =>
-  f.kind === "money" || f.kind === "script" ? f.fits.map((c) => WORDS[f.kind as "money" | "script"][c] ?? c).join(tr(" or ")) : f.kind === "speech" ? tr(f.label) : isolate(f.label);
+  f.kind === "money" || f.kind === "script" ? f.fits.map((c) => WORDS[f.kind as "money" | "script"][c] ?? c).join(tr(" or ")) : f.kind === "speech" ? speechLabel(f) : isolate(f.label);
 
 export const named = (kind: "speech" | "script" | "money", codes: string[] | null) => (codes ? codes.map((c) => WORDS[kind][c] ?? c).join(", ") || tr("None listed") : tr("Not known"));
 

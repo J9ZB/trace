@@ -13,7 +13,7 @@ from app.core import config
 from app.core.case import CaseContext
 from app.core.jobs import JobContext, job_to_dict, manager
 from app.models import Evidence, Metadata
-from app.services import analysis, dupes, report, scans
+from app.services import analysis, dupes, landmark_export, report, scans
 
 router = APIRouter(prefix="/api/analysis", tags=["analysis"])
 
@@ -105,6 +105,22 @@ def image_stats(ctx: CaseContext = Depends(require_case)) -> list[dict[str, Any]
 @router.get("/videos")
 def video_stats(ctx: CaseContext = Depends(require_case)) -> list[dict[str, Any]]:
     return _stat_rows(ctx, "video")
+
+
+LOCATION_COLS = ["evidence_id", "original_name", "kind", "lat", "lon", "alt", "source", "capture_time_utc"]
+
+
+@router.get("/locations.{kind}")
+def locations_file(kind: str, ctx: CaseContext = Depends(require_case)) -> Response:
+    """Every file with a stored location, for Excel (CSV) or Google Earth (KML)."""
+    if kind not in ("csv", "kml"):
+        raise HTTPException(404)
+    data = gps_points(ctx)
+    body = (report.to_csv(data, LOCATION_COLS).encode() if kind == "csv"
+            else landmark_export.points_kml(f"{ctx.info().name}: locations", data))
+    ctx.audit.log("analysis.export_locations", "case", "", {"format": kind, "rows": len(data)})
+    return Response(body, media_type="text/csv" if kind == "csv" else "application/vnd.google-earth.kml+xml",
+                    headers={"Content-Disposition": f'attachment; filename="{ctx.info().slug}-locations.{kind}"'})
 
 
 @router.get("/{kind}.csv")

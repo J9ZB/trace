@@ -156,6 +156,21 @@ function FilePick({ items, id, onOpen }: { items: AudioItem[]; id: number; onOpe
   );
 }
 
+/** How the spectrogram looks is a habit, so it is the same for the next file. */
+interface Look { st: Omit<Settings, "hires">; map: string; grid: boolean }
+const LOOK = "trace.audioLook";
+const plain: Look = { st: { win: 4096, window: "hann", overlap: 75, scale: "linear", clean: false, sharpen: false }, map: "magma", grid: false };
+function readLook(schema: Schema): Look {
+  try {
+    const v = JSON.parse(localStorage.getItem(LOOK) ?? "null") as Partial<Look> | null;
+    const st = { ...plain.st, ...v?.st };
+    const fits = schema.window_sizes.includes(st.win) && schema.windows.includes(st.window) && schema.scales.includes(st.scale) && st.overlap >= 0 && st.overlap < 100;
+    return { st: fits ? st : plain.st, map: v?.map && v.map in schema.colormaps ? v.map : plain.map, grid: !!v?.grid };
+  } catch {
+    return plain;
+  }
+}
+
 function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound: SoundInfo; reload: () => Promise<unknown> }) {
   const id = item.id;
   const qc = useQueryClient();
@@ -167,12 +182,21 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
   const [view, setView] = useState<View>({ t0: 0, t1: sound.duration, f0: 0, f1: Math.min(maxF, nyquist) });
   const [size, setSize] = useState({ w: 0, h: 0 });
   const onSize = useCallback((w: number, h: number) => setSize((s) => (s.w === w && s.h === h ? s : { w, h })), []);
-  const [st, setSt] = useState<Settings>({ win: 4096, window: "hann", overlap: 75, scale: "linear", clean: false, sharpen: false, hires: false });
+  const [look] = useState(() => readLook(schema));
+  const [st, setSt] = useState<Settings>({ ...look.st, hires: false });
   const patch = (p: Partial<Settings>) => setSt((s) => ({ ...s, ...p }));
   const [channel, setChannel] = useState<Channel>("mono");
-  const [map, setMap] = useState("magma");
+  const [map, setMap] = useState(look.map);
   const [levels, setLevels] = useState<{ lo: number; hi: number } | null>(null);
-  const [grid, setGrid] = useState(false);
+  const [grid, setGrid] = useState(look.grid);
+  useEffect(() => {
+    const { win, window: shape, overlap, scale, clean, sharpen } = st;
+    try {
+      localStorage.setItem(LOOK, JSON.stringify({ st: { win, window: shape, overlap, scale, clean, sharpen }, map, grid } satisfies Look));
+    } catch {
+      /* then the next file starts with the usual look */
+    }
+  }, [st, map, grid]);
   const [tab, setTab] = useState<Tab>("view");
   const [side, setSide] = useState<SideTab>("results");
   const [sideOpen, setSideOpen] = useState(true);

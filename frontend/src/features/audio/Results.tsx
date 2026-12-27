@@ -1,7 +1,9 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Download, Eye, EyeOff, FlaskConical, Globe, Trash2, Upload } from "lucide-react";
+import { Download, Earth, Eye, EyeOff, FlaskConical, Globe, Trash2, Upload } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { PinButton } from "@/features/pinned/PinButton";
+import { addClue } from "@/features/where/store";
 import { api, post } from "@/lib/api";
 import { toast } from "@/lib/stores";
 import { errorMessage, plural } from "@/lib/format";
@@ -24,9 +26,15 @@ const CONF: Record<string, string> = {
 
 function MapButton({ hz }: { hz: 50 | 60 }) {
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const toFinder = () => {
+    addClue({ kind: "hz", value: String(hz), label: tr("{0} Hz", hz) });
+    navigate("/where?q=country");
+  };
   return (
     <>
       <button className="btn btn-sm my-2" onClick={() => setOpen(true)}><Globe className="h-3.5 w-3.5" />{tx(" Where is it {0} Hz?", hz)}</button>
+      <button className="btn btn-sm my-2 ms-1.5" onClick={toFinder} data-testid="hz-clue"><Earth className="h-3.5 w-3.5" />{tr(" Use in the country finder")}</button>
       {open && <MainsMap hz={hz} onClose={() => setOpen(false)} />}
     </>
   );

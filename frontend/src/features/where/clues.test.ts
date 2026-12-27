@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { feature } from "topojson-client";
 import world from "world-atlas/countries-50m.json";
 import { geoBounds } from "d3-geo";
-import { COUNTRIES, EMPTY, foundLabel, halvesOf, readCode, webEnding, type Clue } from "./clues";
+import { COUNTRIES, EMPTY, endingCounts, foundLabel, halvesOf, readCode, webEnding, type Clue } from "./clues";
 import { next, odds, percent } from "./odds";
 import { mercator, rows } from "./satellite";
 import { wideProblem } from "./wide";
@@ -47,6 +47,7 @@ describe("countries from clues", () => {
   it("names found money and letters in words", () => {
     expect(foundLabel({ kind: "money", label: "QAR", fits: ["QAR"] })).toMatch(/Qatar/);
     expect(foundLabel({ kind: "script", label: "Arab", fits: ["Arab"] })).toBe("Arabic");
+    expect(foundLabel({ kind: "speech", label: "Language of the text", fits: ["fr"] })).toBe("Language of the text: French");
     expect(foundLabel({ kind: "phone", label: "+974", fits: ["QA"] })).toBe("+974");
   });
   it("knows the halves of the world from the map", () => {
@@ -66,6 +67,8 @@ describe("countries from clues", () => {
     expect(webEnding("www.bbc.co.uk")).toBe("uk");
     expect(webEnding("example.com")).toBeNull();
     expect(webEnding("")).toBeNull();
+    for (const t of ["https://t.me/channel", "https://youtu.be/x", "bit.ly/a", "www.name.io", "x.co"]) expect(endingCounts(t), t).toBe(false);
+    for (const t of ["shop.qa", "https://www.shop.com.co/a", "example.be", "bbc.co.uk"]) expect(endingCounts(t), t).toBe(true);
   });
 });
 
@@ -90,6 +93,10 @@ it("says what a wide picture still needs", () => {
 });
 
 describe("how likely each country is", () => {
+  it("counts the letters on a car, also when they are not the usual code of the country", () => {
+    const found = readCode("car", "D")!;
+    expect(codes([clue("car", found.value, { fits: found.fits })])).toEqual(["DE"]);
+  });
   const run = (clues: Clue[], how: "people" | "same" = "people") => odds(clues, {}, how);
   const p = (clues: Clue[], code: string) => run(clues).find((r) => r.country.code === code)!.p;
   it("shares 100 % between the countries", () => {

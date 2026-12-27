@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowLeftRight, Blend, Columns2, Contrast, Download, Eye, FolderOpen, Images, Loader2, Maximize2, Minimize2, Scan, SeparatorHorizontal, SeparatorVertical, X, type LucideIcon } from "lucide-react";
 import { Thumb } from "@/components/evidence";
+import { FramePick } from "@/components/FramePick";
 import { EmptyState, ErrorState, Loading } from "@/components/ui";
 import { filesFromInput } from "@/features/collect/collectFiles";
 import { get, post, type EvidenceDetail, type LibraryItem } from "@/lib/api";
@@ -42,6 +43,7 @@ function Frame({ a, b }: { a: Shot; b: Shot | null }) {
   const setCompare = useUi((s) => s.setCompare);
   const win = useWindowGeometry();
   const root = useRef<HTMLDivElement>(null);
+  const mode = useRef<Mode>("across"); // stays when another frame is chosen
   const nameA = useName(a);
   const nameB = useName(b);
   useEffect(() => root.current?.focus(), []);
@@ -61,13 +63,14 @@ function Frame({ a, b }: { a: Shot; b: Shot | null }) {
         <Images className="h-4 w-4 text-accent" aria-hidden />
         <div className="flex min-w-0 flex-1 items-center gap-2 text-[13px] font-semibold">
           <Name letter="A" text={nameA} />
-          {b && <><button className="btn btn-sm btn-ghost px-1.5" onClick={() => setCompare({ a: b, b: a })} aria-label={tr("Swap A and B")} title={tr("Swap A and B")}><ArrowLeftRight className="h-3.5 w-3.5" /></button><Name letter="B" text={nameB} /></>}
+          {a.frame !== null && <FrameBox shot={a} label={tr("Frame of A")} onShot={(s) => setCompare({ a: s, b })} />}
+          {b && <><button className="btn btn-sm btn-ghost px-1.5" onClick={() => setCompare({ a: b, b: a })} aria-label={tr("Swap A and B")} title={tr("Swap A and B")}><ArrowLeftRight className="h-3.5 w-3.5" /></button><Name letter="B" text={nameB} />{b.frame !== null && <FrameBox shot={b} label={tr("Frame of B")} onShot={(s) => setCompare({ a, b: s })} />}</>}
         </div>
         {b && <button className="btn btn-sm" onClick={() => setCompare({ a, b: null })}>{tr("Choose another B")}</button>}
         <button className="btn btn-sm btn-ghost" onClick={win.toggleMax} aria-label={win.maxed ? tr("Restore window") : tr("Maximise window")}>{win.maxed ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}</button>
         <button className="btn btn-sm btn-ghost" onClick={() => setCompare(null)} aria-label={tr("Close comparison")}><X className="h-4 w-4" /></button>
       </div>
-      {b ? <Stage key={`${a.id}-${a.frame}-${b.id}-${b.frame}`} a={a} b={b} /> : <Choose a={a} onChoose={(s) => setCompare({ a, b: s })} />}
+      {b ? <Stage key={`${a.id}-${a.frame}-${b.id}-${b.frame}`} a={a} b={b} kept={mode} /> : <Choose a={a} onChoose={(s) => setCompare({ a, b: s })} />}
       {!win.maxed && <div className="absolute right-0 bottom-0 h-4 w-4 cursor-nwse-resize" {...win.corner} aria-hidden />}
     </div>
   );
@@ -76,6 +79,11 @@ function Frame({ a, b }: { a: Shot; b: Shot | null }) {
 function useName(s: Shot | null): string {
   const q = useQuery({ queryKey: ["evidence-detail", s?.id], queryFn: () => get<EvidenceDetail>(`/api/evidence/${s!.id}/detail`), enabled: !!s });
   return q.data ? `${q.data.evidence.original_name}${s?.frame != null ? tr(", frame {0}", s.frame + 1) : ""}` : "";
+}
+
+/** Another frame of the same video. */
+function FrameBox({ shot, label, onShot }: { shot: Shot; label: string; onShot: (s: Shot) => void }) {
+  return <span onPointerDown={(e) => e.stopPropagation()}><FramePick small label={label} id={shot.id} frame={shot.frame ?? 0} onFrame={(frame) => onShot({ id: shot.id, frame })} /></span>;
 }
 
 function Name({ letter, text }: { letter: string; text: string }) {
@@ -94,7 +102,7 @@ function Choose({ a, onChoose }: { a: Shot; onChoose: (s: Shot) => void }) {
   const dq = useDeferredValue(q.trim());
   const list = useQuery({
     queryKey: ["evidence", "compare", dq, limit],
-    queryFn: () => get<{ total: number; items: LibraryItem[] }>(`/api/evidence?limit=${limit}&desc=true&kind=image${dq ? `&q=${encodeURIComponent(dq)}` : ""}`),
+    queryFn: () => get<{ total: number; items: LibraryItem[] }>(`/api/evidence?limit=${limit}&desc=true&kind=image,video${dq ? `&q=${encodeURIComponent(dq)}` : ""}`),
     placeholderData: keepPreviousData,
   });
   const items = list.data?.items.filter((i) => i.id !== a.id) ?? [];
@@ -110,12 +118,12 @@ function Choose({ a, onChoose }: { a: Shot; onChoose: (s: Shot) => void }) {
         </div>
         <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
           {list.isLoading ? <Loading /> : list.error ? <ErrorState error={list.error} onRetry={() => void list.refetch()} /> : !items.length ? (
-            <EmptyState title={dq ? tr("Nothing matches") : tr("No other picture yet")} body={dq ? tr("Try a part of the file name.") : tr("Drop one here, or choose one from this PC.")} />
+            <EmptyState title={dq ? tr("Nothing matches") : tr("No other picture or video yet")} body={dq ? tr("Try a part of the file name.") : tr("Drop one here, or choose one from this PC.")} />
           ) : (
             <>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2">
                 {items.map((i) => (
-                  <button key={i.id} className="overflow-hidden rounded-md border border-line text-start hover:border-accent" title={i.original_name} onClick={() => onChoose({ id: i.id, frame: null })} data-testid="compare-pick">
+                  <button key={i.id} className="overflow-hidden rounded-md border border-line text-start hover:border-accent" title={i.original_name} onClick={() => onChoose({ id: i.id, frame: i.kind === "video" ? 0 : null })} data-testid="compare-pick">
                     <Thumb id={i.id} kind={i.kind} hasThumb={i.has_thumb} className="h-24 w-full" fit="contain" />
                     <span className="block truncate px-2 py-1.5 text-xs">{i.original_name}</span>
                   </button>
@@ -130,8 +138,9 @@ function Choose({ a, onChoose }: { a: Shot; onChoose: (s: Shot) => void }) {
   );
 }
 
-function Stage({ a, b }: { a: Shot; b: Shot }) {
-  const [mode, setMode] = useState<Mode>("across");
+function Stage({ a, b, kept }: { a: Shot; b: Shot; kept: { current: Mode } }) {
+  const [mode, setMode] = useState<Mode>(kept.current);
+  useEffect(() => void (kept.current = mode), [kept, mode]);
   const [cut, setCut] = useState(0.5); // where the slider is, as a share of the stage
   const [amount, setAmount] = useState(0.5); // how much of B is blended in
   const [sizeA, setSizeA] = useState<Size | null>(null);

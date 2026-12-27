@@ -1,13 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AtSign, Camera, FileText, Globe, Hash, Mail, Maximize2, MessageSquare, Phone, Search, StickyNote, Car, X } from "lucide-react";
-import { get, put } from "@/lib/api";
+import { AtSign, Camera, FileText, Globe, Hash, Mail, Maximize2, MessageSquare, Phone, Search, StickyNote, Car, Copy, Earth, X } from "lucide-react";
+import { get, project, put } from "@/lib/api";
 import { toast, useUi } from "@/lib/stores";
 import { errorMessage, plural } from "@/lib/format";
 import { formatDuration } from "@/lib/format";
 import { EmptyState, ErrorState, Loading, PageHeader } from "@/components/ui";
 import { Thumb } from "@/components/evidence";
+import { SendToBoard } from "@/features/board/send";
+import { PinButton } from "@/features/pinned/PinButton";
+import { ClueButton } from "@/features/practice/ClueButton";
+import { endingCounts, webEnding } from "@/features/where/clues";
+import { addClue } from "@/features/where/store";
+import { copyText } from "@/lib/copy";
 import { ScanBar, type ScanStatusBase } from "./ScanBar";
 import { BoxedThumb } from "./BoxedThumb";
 import type { OcrWord } from "@/features/viewer/types";
@@ -77,7 +83,6 @@ interface TagsResponse {
 }
 
 const KIND_FILTERS: { id: string; label: string }[] = [
-  { id: "", label: tr("Everything") },
   { id: "ocr", label: tr("Text in pictures") },
   { id: "post", label: tr("Posts") },
   { id: "note", label: tr("Notes") },
@@ -103,13 +108,21 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 export function TextsPage() {
-  const [q, setQ] = useState("");
-  const [kind, setKind] = useState("");
+  const [params, setParams] = useSearchParams();
+  const [q, setQ] = useState(params.get("q") ?? "");
+  // the search box at the top can ask for other words while this page is open
+  const given = params.get("q");
+  useEffect(() => {
+    if (given === null) return;
+    setQ(given);
+    setParams({}, { replace: true });
+  }, [given, setParams]);
+  const [kinds, setKinds] = useState<string[]>([]);
   const query = useDebounced(q.trim(), 250);
   const status = useQuery({ queryKey: ["texts-status"], queryFn: () => get<TextsStatus>("/api/texts/status") });
   const results = useQuery({
-    queryKey: ["text-search", query, kind],
-    queryFn: () => get<SearchResponse>(`/api/texts/search?${new URLSearchParams({ q: query, kinds: kind, limit: "100" })}`),
+    queryKey: ["text-search", query, kinds],
+    queryFn: () => get<SearchResponse>(`/api/texts/search?${new URLSearchParams({ q: query, kinds: kinds.join(), limit: "100" })}`),
     enabled: query.length > 0,
     placeholderData: (prev) => prev,
   });
@@ -153,8 +166,9 @@ export function TextsPage() {
             )}
           </div>
           <div className="flex gap-1" role="group" aria-label={tr("What to search")}>
+            <button className={`btn btn-sm ${kinds.length ? "btn-ghost" : "border-accent/50 text-accent"}`} onClick={() => setKinds([])} aria-pressed={!kinds.length}>{tr("Everything")}</button>
             {KIND_FILTERS.map((k) => (
-              <button key={k.id} className={`btn btn-sm ${kind === k.id ? "border-accent/50 text-accent" : "btn-ghost"}`} onClick={() => setKind(k.id)} aria-pressed={kind === k.id}>
+              <button key={k.id} className={`btn btn-sm ${kinds.includes(k.id) ? "border-accent/50 text-accent" : "btn-ghost"}`} onClick={() => setKinds((o) => (o.includes(k.id) ? o.filter((x) => x !== k.id) : KIND_FILTERS.map((x) => x.id).filter((x) => x === k.id || o.includes(x))))} aria-pressed={kinds.includes(k.id)}>
                 {k.label}
               </button>
             ))}
@@ -281,6 +295,8 @@ function ResultCard({ r }: { r: SearchResult }) {
   });
   const boxes = useMemo(() => (r.boxes ?? []).map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h, hit: b.hit })), [r.boxes]);
   const hits = boxes.filter((b) => b.hit).length;
+  const text = r.snippet.map((s) => s.text).join("").trim();
+  const frame = r.kind === "ocr" && ev.data?.kind === "video" ? (r.frame_index ?? null) : null;
 
   const open = () => {
     if (r.kind === "ocr" && r.evidence_id) openViewer({ id: r.evidence_id, frame: r.frame_index ?? null, overlay: "ocr" });
@@ -328,7 +344,19 @@ function ResultCard({ r }: { r: SearchResult }) {
             </span>
           )}
           {r.url && <span className="mono truncate">{r.url}</span>}
-          <span className="ms-auto flex gap-1.5">
+          <span className="ms-auto flex flex-wrap justify-end gap-1.5">
+            {text && (
+              <button className="btn btn-sm btn-ghost" onClick={() => void copyText(text)} aria-label={tr("Copy this text")} title={tr("Copy this text")}>
+                <Copy className="h-3.5 w-3.5" />
+              </button>
+            )}
+            {(ev.data || r.post_id) && (
+              <>
+                <PinButton small kind={r.post_id ? "post" : "evidence"} id={r.post_id ?? r.evidence_id!} frame={r.post_id ? null : frame} />
+                <SendToBoard type={r.post_id ? "post" : "media"} refId={r.post_id ?? r.evidence_id!} className="btn btn-sm btn-ghost" data={frame === null ? {} : { frame, frame_ms: r.frame_ms ?? 0 }} />
+              </>
+            )}
+            {text && <ClueButton small start={{ saw: text.slice(0, 1000), source: r.url ?? "", evidence_id: r.evidence_id ?? null, frame }} />}
             {r.kind === "ocr" && r.evidence_id && (
               <button className="btn btn-sm" onClick={open}>
                 <Maximize2 className="h-3.5 w-3.5" />{tr(" Open in viewer")}
@@ -351,9 +379,33 @@ function ResultCard({ r }: { r: SearchResult }) {
   );
 }
 
+/** The country a phone number or a web address points to, as a clue in the country finder. */
+async function countryClue(tab: string, value: string): Promise<boolean> {
+  const from = project.tag;
+  if (tab === "phone") {
+    try {
+      const r = await get<{ label: string; codes: string[] }>(`/api/where/phone?text=${encodeURIComponent(value)}`);
+      if (from !== project.tag) return false; // another project was opened meanwhile
+      addClue({ kind: "phone", value: r.label, label: r.label, fits: r.codes });
+      return true;
+    } catch (e) {
+      toast.error(tr("This number does not say which country"), errorMessage(e));
+      return false;
+    }
+  }
+  const end = webEnding(value);
+  if (!end || !endingCounts(value)) {
+    toast.info(tr("This address does not say which country"), tr("Endings such as .com or .io are used everywhere."));
+    return false;
+  }
+  addClue({ kind: "web", value: end, label: `.${end}` });
+  return true;
+}
+
 function EntitiesPanel({ onPick }: { onPick: (v: string) => void }) {
   const q = useQuery({ queryKey: ["text-entities"], queryFn: () => get<EntitiesResponse>("/api/texts/entities") });
   const [tab, setTab] = useState("url");
+  const navigate = useNavigate();
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   if (!q.data) return <Loading />;
   const ents = q.data.entities;
@@ -382,12 +434,20 @@ function EntitiesPanel({ onPick }: { onPick: (v: string) => void }) {
         ) : (
           <ul className="max-h-64 overflow-y-auto">
             {cur.items.map((e) => (
-              <li key={e.value}>
-                <button className="flex w-full items-center gap-2 rounded px-1.5 py-1 text-start text-xs hover:bg-raised" onClick={() => onPick(e.value)} data-testid="entity-item">
+              <li key={e.value} className="group flex items-center">
+                <button className="flex min-w-0 flex-1 items-center gap-2 rounded px-1.5 py-1 text-start text-xs hover:bg-raised" onClick={() => onPick(e.value)} data-testid="entity-item">
                   <span className="mono min-w-0 flex-1 truncate" dir="auto">
                     {e.value}
                   </span>
                   <span className="tabular-nums text-faint">{e.count}</span>
+                </button>
+                {["phone", "url", "email"].includes(tab) && (
+                  <button className="btn btn-ghost btn-sm h-6 px-1" aria-label={tr("Which country? {0}", e.value)} title={tr("Add to the country finder")} data-testid="entity-country" onClick={() => void countryClue(tab, e.value).then((ok) => ok && navigate("/where?q=country"))}>
+                    <Earth className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                <button className="btn btn-ghost btn-sm h-6 px-1" aria-label={tr("Copy {0}", e.value)} title={tr("Copy")} onClick={() => void copyText(e.value)}>
+                  <Copy className="h-3.5 w-3.5" />
                 </button>
               </li>
             ))}

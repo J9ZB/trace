@@ -49,12 +49,17 @@ def rows(ctx: CaseContext) -> list[dict[str, Any]]:
     return out
 
 
+def safe_cell(v: Any) -> Any:
+    """Excel runs a text that begins like a formula, and names of files and posts come from strangers."""
+    return f"'{v}" if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
+
+
 def to_csv(data: list[dict[str, Any]], columns: list[str]) -> str:
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=columns, extrasaction="ignore", lineterminator="\r\n")
     w.writeheader()
     for r in data:
-        w.writerow({k: ("" if r.get(k) is None else r.get(k)) for k in columns})
+        w.writerow({k: ("" if r.get(k) is None else safe_cell(r.get(k))) for k in columns})
     return "﻿" + buf.getvalue()  # BOM so Excel opens UTF-8 correctly
 
 

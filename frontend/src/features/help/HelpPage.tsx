@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Keyboard } from "lucide-react";
+import { Keyboard, Route } from "lucide-react";
 import { useUi } from "@/lib/stores";
 import { HelpText } from "./HelpText";
 import { ALL_PAGES, HELP, searchHelp, type HelpEntry } from "./pages";
@@ -31,6 +31,7 @@ export function HelpPage() {
               <ul>{g.pages.map(link)}</ul>
             </section>
           ))}
+          {!found && <button className="btn btn-sm mx-2.5 mb-2" onClick={() => useUi.getState().setTour(true)}><Route className="h-3.5 w-3.5" /> {tr("Start the tour")}</button>}
           {!found && <button className="btn btn-sm mx-2.5" onClick={() => useUi.getState().setShortcutsOpen(true)}><Keyboard className="h-3.5 w-3.5" />{tr(" Keyboard shortcuts")}</button>}
         </div>
       </nav>

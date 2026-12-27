@@ -11,7 +11,7 @@ import type { ClueValues, Exercise, Overview } from "./types";
 import { tr } from "@/lib/i18n";
 
 /** Puts what another page found into a question of an exercise. */
-export function SendClue({ start, onClose }: { start: Partial<ClueValues>; onClose: () => void }) {
+export function SendClue({ start, onClose, top }: { start: Partial<ClueValues>; onClose: () => void; /** above the floating viewer */ top?: boolean }) {
   const qc = useQueryClient();
   const all = useQuery({ queryKey: ["practice"], queryFn: () => get<Overview>("/api/practice") });
   const usable = all.data?.exercises.filter((e) => e.tasks > 0) ?? [];
@@ -33,7 +33,7 @@ export function SendClue({ start, onClose }: { start: Partial<ClueValues>; onClo
     }
   };
   return (
-    <Modal title={tr("Use as a clue")} onClose={onClose} width={760}>
+    <Modal title={tr("Use as a clue")} onClose={onClose} width={760} top={top}>
       {all.isLoading ? <Loading /> : all.error ? <ErrorState error={all.error} onRetry={() => void all.refetch()} /> : !usable.length ? (
         <div className="space-y-4 py-4"><p className="text-[15px] text-muted">{tr("There is no exercise with a question yet. Add one first. What you entered here is kept.")}</p><Link className="btn btn-primary" to="/practice" onClick={onClose}>{tr("Open Practice")}</Link></div>
       ) : (

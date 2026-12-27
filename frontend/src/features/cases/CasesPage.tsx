@@ -18,6 +18,7 @@ import { filesFromInput } from "@/features/collect/collectFiles";
 import { fullUrl } from "@/features/browser/types";
 import { openTaken, takeIn } from "@/lib/intake";
 import { toWorkspace } from "@/lib/workspace";
+import { TourOffer } from "@/features/tour/Tour";
 import { SetupStrip } from "@/features/settings/SetupWindow";
 import { useSettings } from "@/features/settings/settings";
 import { settleBoard } from "@/features/board/store";
@@ -54,6 +55,7 @@ export function CasesPage() {
         </div>
       </Lamp>
       <div className="space-y-12 p-8">
+        <TourOffer />
         <SetupStrip />
         <Tools />
         <Contents c={current} />

@@ -33,7 +33,7 @@ export function dayOf(iso: string, timeZone: string): string {
 }
 
 /** "2026-12-04 07:58:06 UTC+3" */
-export function formatTime(iso: string | null | undefined, timeZone: string, opts: { seconds?: boolean } = {}): string {
+export function formatTime(iso: string | null | undefined, timeZone: string, opts: { seconds?: boolean; offset?: boolean } = {}): string {
   if (!iso) return "—";
   const d = parseIso(iso);
   if (Number.isNaN(d.getTime())) return iso;
@@ -49,5 +49,5 @@ export function formatTime(iso: string | null | undefined, timeZone: string, opt
   }).formatToParts(d);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   const time = opts.seconds === false ? `${get("hour")}:${get("minute")}` : `${get("hour")}:${get("minute")}:${get("second")}`;
-  return isolate(`${get("year")}-${get("month")}-${get("day")} ${time} ${offsetLabel(d, timeZone)}`);
+  return isolate(`${get("year")}-${get("month")}-${get("day")} ${time}${opts.offset === false ? "" : ` ${offsetLabel(d, timeZone)}`}`);
 }

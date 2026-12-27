@@ -6,7 +6,7 @@ import { get, project } from "@/lib/api";
 import { errorMessage, plural } from "@/lib/format";
 import { useUi } from "@/lib/stores";
 import { MultiPick, type Option } from "@/components/MultiPick";
-import { KIND, choices, foundLabel, readCode, valueName, values, webEnding, type Clue, type Kind } from "./clues";
+import { KIND, choices, endingCounts, foundLabel, readCode, valueName, values, webEnding, type Clue, type Kind } from "./clues";
 import { ReadWords } from "./ReadWords";
 import { PLUGS, Socket } from "./Socket";
 import { addClue, choose, chosenOf, useWhere, useWhereState, whereNow, type ManyKind } from "./store";
@@ -36,7 +36,7 @@ export function CountryPanel() {
         <h2 className="text-[15px] font-semibold">{tr("Add a clue")}</h2>
         <Choice c={c} kind="side" name={tr("Cars drive on the")} options={[["L", tr("Left")], ["R", tr("Right")]]} />
         <Choice c={c} kind="half" name={tr("Half of the world")} options={[["N", tr("Northern")], ["S", tr("Southern")]]} hint={tr("Far from the equator, the noon sun stands in the south in the northern half and in the north in the southern half.")} />
-        <Choice c={c} kind="hz" name={tr("Mains hum")} options={[["50", tr("50 Hz")], ["60", tr("60 Hz")]]} hint={tr("The Audio Lab measures it in a recording.")} />
+        <Choice c={c} kind="hz" name={tr("Mains hum")} options={[["50", tr("50 Hz")], ["60", tr("60 Hz")]]} hint={tr("The Audio screen measures it in a recording.")} />
         <fieldset>
           <legend className="label">{tr("Socket on the wall")}</legend>
           <div className="grid grid-cols-5 gap-1.5">
@@ -55,7 +55,7 @@ export function CountryPanel() {
         <Typed c={c} kind="web" name={tr("Web address")} placeholder={tr("shop.qa or .qa")} read={async (t) => {
           const end = webEnding(t);
           if (!end) throw new Error(tr("This ending belongs to no single country, like .com or .org"));
-          return { value: end, label: `.${end}` };
+          return { value: end, label: `.${end}`, sure: endingCounts(t) }; // .io or .tv on a sign is only a hint
         }} />
         <More title={tr("Road and traffic")} count={c.clues.filter((x) => ROAD.includes(x.kind)).length} testid="more-road">
           <Choice c={c} kind="warn" name={KIND.warn} options={named("warn")} />

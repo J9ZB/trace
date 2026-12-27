@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eraser, Eye, EyeOff, Loader2, Pencil, Trash2, Undo2, Wand2 } from "lucide-react";
+import { ClueButton } from "@/features/practice/ClueButton";
 import { FramePick } from "@/components/FramePick";
 import { JobProgress } from "@/components/JobProgress";
 import { EmptyState, ErrorState, Field, Loading, Section } from "@/components/ui";
-import { get, post, put, type Job } from "@/lib/api";
+import { get, post, project, put, type Job } from "@/lib/api";
 import { caseUrl } from "@/lib/caseSwitch";
+import { readKept, writeKept } from "@/lib/kept";
 import { errorMessage, plural } from "@/lib/format";
 import { compass } from "@/lib/geo";
 import { toast } from "@/lib/stores";
@@ -54,10 +56,20 @@ const fromServer = (s: Skyline): Values => ({
   trace: s.trace, source: s.trace_source, fov: String(s.fov_deg), fovSource: s.fov_source,
   heading: s.heading_deg === null ? "" : String(s.heading_deg), tolerance: String(s.heading_deg === null ? 30 : s.tolerance_deg),
 });
-/** Work that is not saved yet stays here while other screens or pictures are open. */
-const drafts = new Map<string, Values>();
-const draftKey = (id: number, frame: number | null) => caseUrl(`${id}/${frame}`);
-export const hasDraft = (id: number, frame: number | null) => drafts.has(draftKey(id, frame));
+/** Work that is not saved yet is kept per project, also when Trace is closed. */
+type Drafts = Record<string, Values>;
+const none = (): Drafts => ({});
+const draftKey = (id: number, frame: number | null) => `${id}/${frame}`;
+const draftOf = (key: string, fresh: Values): Values => {
+  const d = readKept<Drafts>("skyline", project.tag, none)[key];
+  return d && Array.isArray(d.trace) && d.trace.length === fresh.trace.length ? { ...fresh, ...d } : fresh;
+};
+const keepDraft = (tag: string, key: string, v: Values | null) => {
+  const { [key]: old, ...rest } = readKept<Drafts>("skyline", tag, none);
+  if (v) writeKept("skyline", tag, { ...rest, [key]: v });
+  else if (old) writeKept("skyline", tag, rest);
+};
+export const hasDraft = (id: number, frame: number | null) => draftKey(id, frame) in readKept<Drafts>("skyline", project.tag, none);
 
 function Editor(p: { id: number; frame: number | null; viewpoints: Viewpoint[]; azimuth: number | null; onAzimuth: (a: number | null) => void }) {
   const q = p.frame === null ? "" : `?frame=${p.frame}`;
@@ -70,7 +82,8 @@ function Editor(p: { id: number; frame: number | null; viewpoints: Viewpoint[]; 
 function Desk({ id, frame, q, saved, viewpoints, azimuth, onAzimuth }: { id: number; frame: number | null; q: string; saved: Skyline; viewpoints: Viewpoint[]; azimuth: number | null; onAzimuth: (a: number | null) => void }) {
   const qc = useQueryClient();
   const key = draftKey(id, frame);
-  const [v, setV] = useState<Values>(() => drafts.get(key) ?? fromServer(saved));
+  const [v, setV] = useState<Values>(() => draftOf(key, fromServer(saved)));
+  const tag = useRef(project.tag); // the project this picture belongs to
   const [undo, setUndo] = useState<{ trace: Trace; source: Values["source"] }[]>([]);
   const [tool, setTool] = useState<Tool>("draw");
   const [zoom, setZoom] = useState(1);
@@ -88,9 +101,13 @@ function Desk({ id, frame, q, saved, viewpoints, azimuth, onAzimuth }: { id: num
   const round = (t: Trace) => t.map((y) => (y === null ? null : Math.round(y * 1e5))).join();
   const clean = round(v.trace) === round(server.trace) && v.fov === server.fov && v.heading === server.heading && (v.heading === "" || v.tolerance === server.tolerance);
   useEffect(() => {
-    if (clean) drafts.delete(key);
-    else drafts.set(key, v);
+    // not on every move of the pointer: a skyline is some 20 KB
+    const t = setTimeout(() => keepDraft(tag.current, key, clean ? null : v), 200);
+    return () => clearTimeout(t);
   }, [clean, key, v]);
+  const newest = useRef(() => {});
+  newest.current = () => keepDraft(tag.current, key, clean ? null : v);
+  useEffect(() => () => newest.current(), []);
 
   const keep = () => setUndo((u) => [...u.slice(-29), { trace: v.trace, source: v.source }]);
   const at = (e: React.PointerEvent): [number, number] => {
@@ -262,6 +279,14 @@ function Desk({ id, frame, q, saved, viewpoints, azimuth, onAzimuth }: { id: num
                 </li>
               ))}
             </ul>
+            <div className="mt-3">
+              <ClueButton disabled={saved.stale} start={{
+                evidence_id: id, frame,
+                saw: tr("The skyline of {0}", saved.name),
+                means: tr("It fits the view from {0}{1}, looking {2} ({3}°)", titleOf(row), place ? ` (${place.lat.toFixed(5)}, ${place.lon.toFixed(5)})` : "", compass(row.heading), row.heading.toFixed(0)),
+                checked: tr("Skyline compared with the computed horizons of {0}: {1} of 100, off by {2}° on average", plural(result.ranking.length, "viewpoint"), row.score, row.rms.toFixed(2)),
+              }} />
+            </div>
             <details className="mt-3 text-xs text-muted">
               <summary className="cursor-pointer">{tr("Method and limits")}</summary>
               <p className="mt-2">{result.method}</p>

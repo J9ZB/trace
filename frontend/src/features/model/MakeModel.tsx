@@ -22,7 +22,7 @@ const lastChoice = (): Choice => {
   const fresh: Choice = { quality: "detailed", triangles: {}, colours: true };
   try {
     const v = { ...fresh, ...(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Choice>) };
-    return v.quality in NAMES && typeof v.triangles === "object" ? v : fresh;
+    return v.quality in NAMES && !!v.triangles && typeof v.triangles === "object" ? v : fresh;
   } catch {
     return fresh;
   }

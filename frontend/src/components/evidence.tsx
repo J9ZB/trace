@@ -28,8 +28,10 @@ const KIND_NAME: Record<string, string> = {
   image: tr("image"), video: tr("video"), audio: tr("audio"), document: tr("document"), webcapture: tr("saved page"), model3d: tr("3D model"), other: tr("other file"),
 };
 
+export const kindName = (kind: string) => KIND_NAME[kind] ?? kind;
+
 export function KindChip({ kind }: { kind: string }) {
-  return <span className={`chip ${KIND_COLOR[kind] ?? KIND_COLOR.other}`}>{KIND_NAME[kind] ?? kind}</span>;
+  return <span className={`chip ${KIND_COLOR[kind] ?? KIND_COLOR.other}`}>{kindName(kind)}</span>;
 }
 
 export function KindIcon({ kind, className = "h-5 w-5" }: { kind: EvidenceKind | string; className?: string }) {

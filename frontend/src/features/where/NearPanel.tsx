@@ -5,7 +5,8 @@ import type { Map as MlMap } from "maplibre-gl";
 import { ExternalLink, Loader2, MapPin, Plus, Search, X } from "lucide-react";
 import { PlaceSearch } from "@/components/PlaceSearch";
 import { ErrorState } from "@/components/ui";
-import { get, post } from "@/lib/api";
+import { ClueButton } from "@/features/practice/ClueButton";
+import { get, post, project } from "@/lib/api";
 import { errorMessage, plural } from "@/lib/format";
 import { useWhere, useWhereState, type Thing } from "./store";
 import type { NearResult } from "./types";
@@ -59,8 +60,10 @@ export function NearPanel({ map, result, chosen, onResult, onChoose }: Props) {
     setBusy(true);
     setProblem("");
     onResult(null);
+    const from = project.tag;
     try {
-      onResult(await post<NearResult>("/api/where/nearby", { box: boxOf(map), things: things.map((t) => ({ key: t.key, name: t.name.trim(), within_m: Number(t.within) || 200 })) }));
+      const r = await post<NearResult>("/api/where/nearby", { box: boxOf(map), things: things.map((t) => ({ key: t.key, name: t.name.trim(), within_m: Number(t.within) || 200 })) });
+      if (from === project.tag) onResult(r); // else another project was opened meanwhile
     } catch (e) {
       setProblem(errorMessage(e));
     }
@@ -100,6 +103,7 @@ export function NearPanel({ map, result, chosen, onResult, onChoose }: Props) {
           <p className="mt-1.5 text-xs leading-relaxed text-muted">
             {tx("{0}{1}OpenStreetMap is not complete, so some places may be missing.{2}", result.found ? (result.found > result.groups.length ? tr("The {0} closest groups are shown. ", result.groups.length) : "") : tr("Try a larger distance or another area. "), result.cut && tr("The area holds more than Trace reads at once, so some are missing: zoom in. "), result.data_from && tr(" Data from {0}.", result.data_from.slice(0, 10)))}
           </p>
+          {result.groups.length > 1 && <p className="mt-1.5 text-xs text-muted">{result.asked.length > 1 ? tr("The places that are nearest to each other come first.") : tr("In no special order.")}</p>}
           <ol className="mt-3" data-testid="near-list">
             {result.groups.map((g, i) => (
               <li key={`${g.osm}-${i}`} className={`border-b border-line ${chosen === i ? "bg-raised" : ""}`}>
@@ -108,9 +112,15 @@ export function NearPanel({ map, result, chosen, onResult, onChoose }: Props) {
                   <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-medium" dir="auto">{g.name || thingName(g.thing)}</span>{g.near.map((n, k) => <span key={k} className="block truncate text-xs text-muted" dir="auto">{tx("{0} to {1}", metres(n.distance_m), n.name || thingName(n.thing))}</span>)}</span>
                 </button>
                 {chosen === i && (
-                  <div className="flex gap-1.5 px-2 pb-2.5 ps-10">
+                  <div className="flex flex-wrap gap-1.5 px-2 pb-2.5 ps-10">
                     <Link className="btn btn-sm" to={`/landmark?${new URLSearchParams({ lat: String(g.lat), lon: String(g.lon), label: g.name || thingName(g.thing), how: `Found by what stands together: ${result.asked.join(", ")} (OpenStreetMap)` })}`}><MapPin className="h-3.5 w-3.5" />{tr(" Add a pin")}</Link>
                     <a className="btn btn-sm" href={g.osm} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" />{tr(" OpenStreetMap")}</a>
+                    <ClueButton start={{
+                      saw: result.asked.map(thingName).join(", "),
+                      means: tr("{0} at {1}, {2}", g.name || thingName(g.thing), g.lat.toFixed(5), g.lon.toFixed(5)),
+                      checked: g.near.map((n) => tr("{0} to {1}", metres(n.distance_m), n.name || thingName(n.thing))).join("; "),
+                      source: g.osm,
+                    }} />
                   </div>
                 )}
               </li>

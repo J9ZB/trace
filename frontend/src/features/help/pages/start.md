@@ -4,7 +4,8 @@ Trace is a program on your own PC for checking pictures, videos, sound, posts an
 
 - **Drop a file on any screen**, or copy a picture and press Ctrl+V. It is saved in your library and read right away.
 - **Paste a link or coordinates** into the bar on Home. A map address opens the map, a web page can be saved.
-- **Press Ctrl+K** to search for a screen or an action.
+- **Press Ctrl+K** to search files, the words in them, screens and actions.
+- **Start the tour** in the list on the left of this page shows what every screen is for.
 
 ## What happens to a file
 

@@ -1,14 +1,16 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useNavigate } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CornerDownLeft, Search } from "lucide-react";
 import { digitFor, NAV } from "@/app/nav";
 import { useUi, toast } from "@/lib/stores";
 import { settleBoard } from "@/features/board/store";
 import { useCurrentCase } from "@/lib/queries";
-import { get, post, type CaseInfo, type CaseList, type Job } from "@/lib/api";
+import { get, post, type CaseInfo, type CaseList, type Job, type LibraryItem } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
+import { kindName } from "@/components/evidence";
+import { openTaken } from "@/lib/intake";
 import { caseChanged } from "@/lib/caseSwitch";
 import { toWorkspace } from "@/lib/workspace";
 import { tr } from "@/lib/i18n";
@@ -20,6 +22,8 @@ interface Cmd {
   key?: string;
   run: () => void | Promise<void>;
 }
+
+interface TextHit { key: string; kind: string; title: string; snippet: { text: string }[]; evidence_id?: number | null; frame_index?: number | null; post_id?: number }
 
 export function CommandPalette() {
   const open = useUi((s) => s.paletteOpen);
@@ -64,6 +68,7 @@ export function CommandPalette() {
       );
       if (!current.is_workspace) actions.push({ id: "workspace", label: tr("Back to my workspace"), hint: tr("Leaves {0}", current.name), run: () => toWorkspace(qc) });
     }
+    actions.push({ id: "tour", label: tr("Start the tour"), hint: tr("Shows what every screen is for"), run: () => useUi.getState().setTour(true) });
     actions.push({ id: "keys", label: tr("Keyboard shortcuts"), hint: tr("List of all shortcuts"), key: "?", run: () => setShortcutsOpen(true) });
     const others: Cmd[] = [...(cases?.recent ?? []), ...(cases?.in_root ?? [])]
       .filter((c) => !c.error && c.path !== cases?.current)
@@ -89,7 +94,31 @@ export function CommandPalette() {
   // A match in the name comes before a match in the explanation.
   const want = q.trim().toLowerCase();
   const inName = commands.filter((c) => c.label.toLowerCase().includes(want));
-  const filtered = [...inName, ...commands.filter((c) => !inName.includes(c) && c.hint.toLowerCase().includes(want))];
+  const screens = [...inName, ...commands.filter((c) => !inName.includes(c) && c.hint.toLowerCase().includes(want))];
+
+  // Files and words come after the screens, so that the marked line does not move when they arrive.
+  const [asked, setAsked] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setAsked(q.trim()), 200);
+    return () => clearTimeout(t);
+  }, [q]);
+  const search = open && !!current && asked.length > 1 && want.length > 1;
+  const files = useQuery({ queryKey: ["evidence", "palette", asked], queryFn: () => get<{ items: LibraryItem[] }>(`/api/evidence?limit=6&q=${encodeURIComponent(asked)}`), enabled: search, placeholderData: keepPreviousData });
+  const words = useQuery({ queryKey: ["text-search", "palette", asked], queryFn: () => get<{ results: TextHit[] }>(`/api/texts/search?limit=6&q=${encodeURIComponent(asked)}`), enabled: search, placeholderData: keepPreviousData, retry: false });
+  const hits: Cmd[] = !search ? [] : [
+    ...(files.data?.items ?? []).map((i): Cmd => ({ id: `file${i.id}`, label: i.original_name, hint: kindName(i.kind), run: () => openTaken({ id: i.id, name: i.original_name, kind: i.kind, known: true }, navigate) })),
+    ...(words.data?.results ?? []).map((r): Cmd => ({
+      id: `text${r.key}`, label: r.title, hint: r.snippet.map((s) => s.text).join(""),
+      run: () => {
+        const ui = useUi.getState();
+        if (r.kind === "ocr" && r.evidence_id) ui.openViewer({ id: r.evidence_id, frame: r.frame_index ?? null, overlay: "ocr" });
+        else if (r.post_id) ui.setOpenPost(r.post_id);
+        else if (r.evidence_id) ui.setOpenEvidence(r.evidence_id);
+        else navigate(`/texts?q=${encodeURIComponent(asked)}`);
+      },
+    })),
+  ];
+  const filtered = [...screens, ...hits];
 
   const choose = (c: Cmd | undefined) => {
     if (!c) return;
@@ -116,20 +145,20 @@ export function CommandPalette() {
                 // Without preventDefault the same key press also clicks the first button of the window the command opens.
                 if (e.key === "Enter") { e.preventDefault(); choose(filtered[idx]); }
               }}
-              placeholder={tr("Search screens, projects and actions…")}
+              placeholder={tr("Search files, text, screens and actions…")}
               className="h-14 flex-1 bg-transparent text-[17px] outline-none placeholder:text-faint"
             />
           </div>
           <ul className="max-h-96 overflow-y-auto p-1.5">
-            {filtered.length === 0 && <li className="px-3 py-6 text-center text-sm text-faint">{tr("Nothing found")}</li>}
+            {filtered.length === 0 && !(search && (files.isFetching || words.isFetching)) && <li className="px-3 py-6 text-center text-sm text-faint">{tr("Nothing found")}</li>}
             {filtered.map((c, i) => (
-              <li key={c.id} ref={i === idx ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}>
+              <li key={c.id} className={i === screens.length ? "mt-1.5 border-t border-line pt-1.5" : ""} ref={i === idx ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}>
                 <button
                   onMouseEnter={() => setIdx(i)}
                   onClick={() => choose(c)}
                   className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-start ${i === idx ? "bg-raised" : ""}`}
                 >
-                  <span className="shrink-0 text-[14px]">{c.label}</span>
+                  <span className="max-w-[60%] shrink-0 truncate text-[14px]" dir="auto">{c.label}</span>
                   <span className="min-w-0 flex-1 truncate text-xs text-faint">{c.hint}</span>
                   {c.key && <kbd className="kbd" aria-hidden>{c.key}</kbd>}
                   {i === idx && <CornerDownLeft className="h-3.5 w-3.5 text-faint" />}

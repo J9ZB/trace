@@ -3,6 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2, Lock } from "lucide-react";
 import { Field } from "@/components/ui";
 import { pinTitle, shapeTitle, type MapInfo, type Project } from "@/features/landmark/types";
+import { clock } from "@/features/sun/model";
+import type { SavedCheck } from "@/features/sun/types";
+import { titleOf, type Viewpoint } from "@/features/terrain/types";
 import { get, post, project } from "@/lib/api";
 import { errorMessage, plural } from "@/lib/format";
 import { formatLength, type LonLat } from "@/lib/geo";
@@ -69,21 +72,35 @@ function ValueInput({ kind, draft, onChange, onSettle, name }: { kind: Kind; dra
   );
 }
 
-/** Pins and lengths from the Landmark map that fit this kind of question. */
-function FromLandmark({ kind, onUse }: { kind: Kind; onUse: (d: Partial<Draft>) => void }) {
+/** What was found on the map, on the Sun screen and in Terrain, when it fits this kind of question. */
+function FromTools({ kind, onUse }: { kind: Kind; onUse: (d: Partial<Draft>) => void }) {
   const { data } = useQuery({
     queryKey: ["practice-landmark"],
     queryFn: async () => Promise.all((await get<MapInfo[]>("/api/landmark/maps")).slice(0, 20).map((m) => get<Project>(`/api/landmark/maps/${m.id}`))),
     staleTime: 0,
+    enabled: kind !== "datetime",
   });
+  const sun = useQuery({ queryKey: ["sun-saved"], queryFn: () => get<SavedCheck[]>("/api/sun/saved"), enabled: kind === "datetime" || kind === "coordinates" });
+  const views = useQuery({ queryKey: ["terrain-viewpoints"], queryFn: () => get<Viewpoint[]>("/api/terrain/viewpoints"), enabled: kind === "coordinates" });
+  const place = (lat: number, lon: number): Partial<Draft> => ({ place: `${lat.toFixed(6)}, ${lon.toFixed(6)}` });
   const found: [string, Partial<Draft>][] = (data ?? []).flatMap((m) =>
-    kind === "coordinates" ? m.pins.map((p): [string, Partial<Draft>] => [pinTitle(p), { place: `${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}` }])
+    kind === "coordinates" ? m.pins.map((p): [string, Partial<Draft>] => [pinTitle(p), place(p.lat, p.lon)])
       : kind === "distance" ? m.shapes.filter((s) => s.kind !== "area" && s.measure.total_m).map((s): [string, Partial<Draft>] => [`${shapeTitle(s, m.pins)}, ${formatLength(s.measure.total_m!)}`, { value: String(+s.measure.total_m!.toFixed(1)), unit: "m" }])
         : kind === "speed" ? m.shapes.flatMap((s): [string, Partial<Draft>][] => (s.measure.speed ? [[`${shapeTitle(s, m.pins)}, ${s.measure.speed.km_h.toFixed(1)} km/h`, { value: String(+s.measure.speed.km_h.toFixed(2)), unit: "km/h" }]] : [])) : []);
+  if (kind === "coordinates") {
+    for (const v of views.data ?? []) found.push([tr("Viewpoint {0}", titleOf(v)), place(v.lat, v.lon)]);
+    for (const s of sun.data ?? []) if (s.kind !== "places" && s.inputs.lat != null && s.inputs.lon != null) found.push([tr("Sun: {0}", s.name), place(s.inputs.lat, s.inputs.lon)]);
+  }
+  if (kind === "datetime")
+    for (const s of sun.data ?? []) {
+      const date = s.inputs.date ?? "";
+      if (s.kind === "times") for (const t of s.result.times ?? []) found.push([`${tr("Sun: {0}", s.name)}, ${t.best.slice(0, 10)} ${clock(t.best)}`, { date: t.best.slice(0, 10), time: clock(t.best) }]);
+      else if (s.inputs.time) found.push([`${tr("Sun: {0}", s.name)}, ${date} ${s.inputs.time.slice(0, 5)}`, { date, time: s.inputs.time.slice(0, 5) }]);
+    }
   if (!found.length) return null;
   return (
-    <select className="input" value="" aria-label={tr("Pick on the map")} onChange={(e) => e.target.value && onUse(found[Number(e.target.value)][1])}>
-      <option value="">{tr("Pick on the map…")}</option>
+    <select className="input" value="" aria-label={tr("Take it from another screen")} onChange={(e) => e.target.value && onUse(found[Number(e.target.value)][1])}>
+      <option value="">{tr("Take it from another screen…")}</option>
       {found.map(([label], i) => <option key={i} value={i}>{label}</option>)}
     </select>
   );
@@ -176,7 +193,7 @@ export function Answer({ task, zone, send, storeTime }: { task: Task; zone: stri
           <>
             {task.kind === "coordinates" && <PlaceMap mine={place ? [place.lon, place.lat] : null} real={null} onPick={([lon, lat]) => { const d = { ...draft, place: `${lat.toFixed(6)}, ${lon.toFixed(6)}` }; setDraft(d); void save(d); }} />}
             <ValueInput kind={task.kind} draft={draft} onChange={setDraft} onSettle={(d) => void save(d)} name={tr("Answer")} />
-            {["coordinates", "distance", "speed"].includes(task.kind) && <FromLandmark kind={task.kind} onUse={(p) => { const d = { ...draft, ...p }; setDraft(d); void save(d); }} />}
+            {["coordinates", "distance", "speed", "datetime"].includes(task.kind) && <FromTools kind={task.kind} onUse={(p) => { const d = { ...draft, ...p }; setDraft(d); void save(d); }} />}
             <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={tr("How sure are you?")}>
               {(Object.keys(LEVELS) as Level[]).map((l) => <button key={l} role="radio" aria-checked={task.sure === l} className={`btn btn-sm ${task.sure === l ? "border-accent text-accent" : ""}`} onClick={() => void save(draft, l)}>{LEVELS[l]}</button>)}
             </div>

@@ -58,6 +58,20 @@ function round(count: number, n: number) {
   return { first: first / n, three: three / n, gone: gone / n, said };
 }
 
+describe("two languages at once", () => {
+  const said = (...l: string[]) => odds(l.map((value): Clue => ({ id: value, kind: "speech", value, label: value, sure: true })), {}, "people").map((r) => r.country.code);
+  it("means a country where both are written, not one where people learn them at school", () => {
+    expect(new Set(said("fr", "de").slice(0, 2))).toEqual(new Set(["CH", "BE"]));
+    expect(said("fr", "de").indexOf("LU")).toBeLessThan(4);
+    expect(said("de", "it")[0]).toBe("CH");
+    expect(said("de", "nl")[0]).toBe("BE");
+    expect(said("fr", "nl")[0]).toBe("BE");
+    expect(said("sv", "fi")[0]).toBe("FI");
+    expect(said("ru", "uk")[0]).toBe("UA");
+    expect(said("de")[0]).toBe("DE");
+  });
+});
+
 describe("study: does the country finder name the right country?", () => {
   it("gets better with every clue and its percentages can be believed", () => {
     const n = process.env.TRACE_STUDY ? 4000 : 400;

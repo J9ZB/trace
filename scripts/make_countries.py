@@ -43,6 +43,11 @@ FILES = {
 ROAD = Path(__file__).with_name("road_facts.json")
 OUT = Path(__file__).resolve().parent.parent / "frontend/src/features/where/countries.json"
 PAST_MONEY = {"BG": ["BGN"]}  # gone since 2026, but still on most pictures of signs and price tags
+# A language that is official only in other countries is mostly learned at school and hardly on signs. Not so for
+# English and Russian, and for these, which people there speak at home or see every day.
+STILL_WRITTEN = {"en", "ru"}
+STILL_WRITTEN_IN = {("AD", "es"), ("BQ", "pap"), ("BV", "no"), ("BZ", "es"), ("CC", "ms"), ("DJ", "so"), ("FJ", "hi"),
+                    ("GI", "es"), ("HK", "yue"), ("IR", "az"), ("LB", "fr"), ("SS", "ar"), ("TF", "fr")}
 NOT_PLACES = {"EU", "EZ", "UN", "ZZ", "QO", "XA", "XB", "AC", "CP", "CQ", "DG", "EA", "IC", "TA"}
 SAME = {  # Wikipedia's name -> CLDR's name
     "aland": "aland islands", "bonaire": "caribbean netherlands", "sint eustatius": "caribbean netherlands",
@@ -242,6 +247,8 @@ def main(folder: Path) -> None:
 
     sockets["KP"]["hz"] = {50, 60}  # the sources do not agree, see frontend/src/features/audio/mains.ts
     out = []
+    national = {k.split("_")[0] for c in places for k, v in info.get(c, {}).get("languagePopulation", {}).items()
+                if v.get("_officialStatus") in ("official", "de_facto_official")}
     for code, name in sorted(places.items(), key=lambda p: key(p[1])):
         # main languages: official ones, and every other one that a tenth of the people speak
         spoken = info.get(code, {}).get("languagePopulation", {})
@@ -251,8 +258,11 @@ def main(folder: Path) -> None:
             least = 0.0 if not rank else 3.0 if "regional" in rank else 30.0
             part = max(float(v["_populationPercent"]), least)
             if part >= 1:
-                part *= 1 if rank else 0.3  # many people know it, but few signs are written in it
-                share[k.split("_")[0]] = round(max(share.get(k.split("_")[0], 0), part), 1)
+                short = k.split("_")[0]
+                if not rank:  # many people know it, but few signs are written in it
+                    school = short in national and short not in STILL_WRITTEN and (code, short) not in STILL_WRITTEN_IN
+                    part *= 0.05 if school else 0.3
+                share[short] = max(share.get(short, 0), round(part, 1), 0.1)
         main_ones = [k for k, v in spoken.items()
                      if "official" in v.get("_officialStatus", "") or float(v["_populationPercent"]) >= 10]
         written = {t for k in main_ones

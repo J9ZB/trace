@@ -119,3 +119,54 @@ test("words from a sign, road signs and codes", async ({ page }) => {
   await shot(page, "p13-09-small");
   expect(errors).toEqual([]);
 });
+
+test("several files at once, and the search box finds files", async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = listen(page);
+  await project(page, "E2E Many");
+  const fx = path.join(e2e, "fixtures", "phase1");
+  await page.getByTestId("file-input").setInputFiles(["gps_riyadh.jpg", "gps_lima.jpg", "video_a.mp4", "hum_50hz.wav"].map((n) => path.join(fx, n)));
+  await page.getByRole("link", { name: "Library", exact: true }).click(); // not goto: a new page load would stop the upload
+  const grid = page.getByTestId("library-grid");
+  const card = (name: string) => grid.locator("div.group").filter({ hasText: name });
+  await expect(card("hum_50hz.wav")).toBeVisible({ timeout: 60_000 });
+  await expect(card("video_a.mp4")).toBeVisible();
+
+  // --- two kinds at once
+  const kinds = page.getByRole("group", { name: "Kind" });
+  await kinds.getByRole("button", { name: "Pictures" }).click();
+  await kinds.getByRole("button", { name: "Sound files" }).click();
+  await expect(card("video_a.mp4")).toHaveCount(0);
+  await expect(card("gps_lima.jpg")).toBeVisible();
+  await expect(card("hum_50hz.wav")).toBeVisible();
+  await kinds.getByRole("button", { name: "All kinds" }).click();
+
+  // --- a click still only selects the file for the panel at the side; the box selects it for more
+  await card("gps_lima.jpg").getByRole("checkbox").check();
+  await card("gps_riyadh.jpg").getByRole("checkbox").check();
+  const bar = page.getByTestId("selection-bar");
+  await expect(bar).toContainText("2 files selected");
+  await shot(page, "p13-10-selection");
+  await bar.getByRole("button", { name: "Pin", exact: true }).click();
+  await expect(page.getByText("2 files pinned")).toBeVisible();
+  await bar.getByRole("button", { name: "Send to board" }).click();
+  await expect(page.getByText("2 files added to the board")).toBeVisible();
+  await bar.getByRole("button", { name: "Compare" }).click();
+  await expect(page.getByTestId("compare-window")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await bar.getByRole("button", { name: "Clear selection" }).click();
+  await expect(bar).toHaveCount(0);
+  await page.getByRole("button", { name: /^Pinned/ }).click();
+  await expect(page.getByText("gps_lima.jpg").first()).toBeVisible();
+  await expect(page.getByText("gps_riyadh.jpg").first()).toBeVisible();
+
+  await page.keyboard.press("Escape");
+
+  // --- the search box opens a file by its name
+  await page.keyboard.press("Control+k");
+  await page.getByPlaceholder("Search files, text, screens and actions…").fill("gps_lima");
+  await shot(page, "p13-11-palette");
+  await page.getByRole("option", { name: /gps_lima\.jpg/ }).or(page.getByRole("button", { name: /gps_lima\.jpg/ })).last().click();
+  await expect(page.getByRole("dialog").filter({ hasText: "gps_lima.jpg" }).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});

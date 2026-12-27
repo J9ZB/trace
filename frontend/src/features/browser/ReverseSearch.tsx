@@ -17,15 +17,33 @@ export function ReverseSearch() {
   const target = useUi((s) => s.reverse);
   const close = useUi((s) => s.setReverse);
   if (!target) return null;
-  return <Dialog key={`${target.id}-${target.frame}`} id={target.id} frame={target.frame} onClose={() => close(null)} />;
+  return <Dialog key={`${target.id}-${target.frame}`} id={target.id} frame={target.frame} part={target.crop ?? null} onClose={() => close(null)} />;
 }
 
 type Prepared = Exported & { path: string };
 
-function Dialog({ id, frame, onClose }: { id: number; frame: number | null; onClose: () => void }) {
+const SKIPPED = "trace.reverseSkipped";
+function skipped(): string[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(SKIPPED) ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function Dialog({ id, frame, part, onClose }: { id: number; frame: number | null; part: Crop | null; onClose: () => void }) {
   const engines = useQuery({ queryKey: ["reverse-engines"], queryFn: () => get<Engine[]>("/api/browser/reverse/engines"), staleTime: Infinity });
-  const [crop, setCrop] = useState<Crop | null>(null);
-  const [off, setOff] = useState<string[]>([]);
+  const [crop, setCrop] = useState<Crop | null>(part);
+  const [off, setOffState] = useState(skipped);
+  const setOff = (ids: string[]) => {
+    setOffState(ids);
+    try {
+      localStorage.setItem(SKIPPED, JSON.stringify(ids));
+    } catch {
+      /* then it is asked again next time */
+    }
+  };
   const [ready, setReady] = useState<Prepared | null>(null);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState("");
@@ -68,7 +86,7 @@ function Dialog({ id, frame, onClose }: { id: number; frame: number | null; onCl
           {engines.error && <ErrorState error={engines.error} onRetry={() => void engines.refetch()} />}
           <fieldset className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
             <legend className="label">{tr("Search on")}</legend>
-            {engines.data?.map((e) => <label key={e.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!off.includes(e.id)} onChange={(x) => setOff((o) => (x.target.checked ? o.filter((i) => i !== e.id) : [...o, e.id]))} /> {e.name}</label>)}
+            {engines.data?.map((e) => <label key={e.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!off.includes(e.id)} onChange={(x) => setOff(x.target.checked ? off.filter((i) => i !== e.id) : [...off, e.id])} /> {e.name}</label>)}
           </fieldset>
           <p className="mt-4 text-[13px] leading-relaxed text-muted">{tr("Trace copies the picture and opens the websites. Paste the picture there with Ctrl+V. Nothing is sent before you paste it, and the copy has no camera or location data.")}</p>
           <div className="mt-5 flex flex-wrap justify-end gap-2">

@@ -34,7 +34,7 @@ function writing(c: Country) {
   return w;
 }
 
-const LISTS: Partial<Record<Kind, ListKind>> = { hz: "hz", plug: "plugs", money: "money", comma: "comma", car: "car", help: "help", warn: "warn", stop: "stop", line: "line", plate: "plate", strip: "strip", speed: "speed" };
+const LISTS: Partial<Record<Kind, ListKind>> = { hz: "hz", plug: "plugs", money: "money", comma: "comma", help: "help", warn: "warn", stop: "stop", line: "line", plate: "plate", strip: "strip", speed: "speed" };
 
 /** The chance to see exactly this in a country, when nothing is misread: a country with six socket types shows each less often. */
 function seen(c: Country, clue: Clue, halves: Halves): number | null {

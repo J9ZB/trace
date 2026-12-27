@@ -91,8 +91,8 @@ interface UiState {
   openViewer: (t: ViewerTarget) => void;
   closeViewer: () => void;
   /** picture (or video frame) in the reverse image search dialog (Phase 9) */
-  reverse: { id: number; frame: number | null } | null;
-  setReverse: (t: { id: number; frame: number | null } | null) => void;
+  reverse: ReverseTarget | null;
+  setReverse: (t: ReverseTarget | null) => void;
   /** 3D model in its own window (SPEC §20) */
   model: number | null;
   openModel: (id: number | null) => void;
@@ -116,8 +116,18 @@ interface UiState {
   /** name of the help page that is open next to the screen */
   help: string | null;
   setHelp: (page: string | null) => void;
+  /** the walk through the screens is on */
+  tour: boolean;
+  setTour: (o: boolean) => void;
   setup: boolean;
   setSetup: (o: boolean) => void;
+}
+
+export interface ReverseTarget {
+  id: number;
+  frame: number | null;
+  /** the part to start with: left, top, width, height as shares of the picture */
+  crop?: [number, number, number, number];
 }
 
 export interface EventStart {
@@ -182,6 +192,8 @@ export const useUi = create<UiState>((set) => ({
   setEvent: (event) => set({ event }),
   help: null,
   setHelp: (help) => set({ help }),
+  tour: false,
+  setTour: (tour) => set({ tour }),
   setup: false,
   setSetup: (setup) => set({ setup }),
 }));

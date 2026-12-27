@@ -22,6 +22,7 @@ from sqlmodel import col, select
 
 from app.core.case import CaseContext
 from app.models import Account, Evidence, Metadata, Post, PostMedia, TimelineEvent, TimelineHidden
+from app.services.report import safe_cell
 
 MEDIA_KINDS = ("image", "video", "audio")
 EVENT_COLORS = {"external": "#a855f7", "note": "#64748b"}
@@ -200,7 +201,7 @@ def to_csv(items: list[dict[str, Any]]) -> str:
         row = {k: i.get(k) for k in CSV_COLUMNS}
         row["weak"] = "yes" if i["weak"] else "no"
         row["account"] = f"{i['account']['platform']}:@{i['account']['handle']}" if i.get("account") else ""
-        w.writerow({k: "" if v is None else v for k, v in row.items()})
+        w.writerow({k: "" if v is None else safe_cell(v) for k, v in row.items()})
     return buf.getvalue()
 
 

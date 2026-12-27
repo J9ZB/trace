@@ -75,6 +75,9 @@ def fetch(f: File, dest: Path, moved: Callable[[int], None], stop: Callable[[], 
     """``moved`` hears how many bytes of this file are here."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     part = dest.with_name(dest.name + ".part")
+    if dest.is_file() and dest.stat().st_size == f.size and _sum(dest, stop) == f.sha256:
+        moved(f.size)  # it was here already, but could not be unpacked
+        return
     for attempt in range(12):
         have = part.stat().st_size if part.exists() else 0
         if have < f.size:

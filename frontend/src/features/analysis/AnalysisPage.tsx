@@ -5,7 +5,10 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import Markdown from "react-markdown";
 import { caseUrl } from "@/lib/caseSwitch";
 import remarkGfm from "remark-gfm";
-import { AlertTriangle, Download, FileSpreadsheet, FileText, Loader2, Play, RefreshCw, RotateCcw, Star, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { PinButton } from "@/features/pinned/PinButton";
+import { copyText } from "@/lib/copy";
+import { AlertTriangle, Copy, Download, FileSpreadsheet, FileText, Images, Loader2, MapPin, Play, RefreshCw, RotateCcw, Star, X } from "lucide-react";
 import { get, type AnalysisSummary, type DupCluster, type DupResult, type GpsPoint, type StatRow, type ToolStatus } from "@/lib/api";
 import { startAnalysis, useRunningAnalysis } from "@/lib/analysis";
 import { useDisplayZone } from "@/lib/queries";
@@ -174,7 +177,10 @@ function DuplicatesTab() {
 
 function ClusterCard({ c }: { c: DupCluster }) {
   const open = useUi((s) => s.setOpenEvidence);
+  const setCompare = useUi((s) => s.setCompare);
   const zone = useDisplayZone();
+  const reference = c.members.find((m) => m.evidence_id === c.reference_id);
+  const shot = (m: (typeof c.members)[number]) => ({ id: m.evidence_id, frame: m.kind === "video" ? 0 : null });
   return (
     <div className="panel p-4">
       <div className="mb-3 flex items-center gap-2 text-[13px]">
@@ -184,7 +190,8 @@ function ClusterCard({ c }: { c: DupCluster }) {
       </div>
       <div className="flex gap-3 overflow-x-auto pb-1">
         {c.members.map((m) => (
-          <button key={m.evidence_id} onClick={() => open(m.evidence_id)} className={`w-48 shrink-0 overflow-hidden rounded-md border text-start hover:border-accent/60 ${m.evidence_id === c.reference_id ? "border-accent/50" : "border-line"}`}>
+          <div key={m.evidence_id} className={`flex w-48 shrink-0 flex-col overflow-hidden rounded-md border hover:border-accent/60 ${m.evidence_id === c.reference_id ? "border-accent/50" : "border-line"}`}>
+          <button onClick={() => open(m.evidence_id)} className="flex-1 text-start">
             <Thumb id={m.evidence_id} kind={m.kind} hasThumb className="aspect-[4/3] w-full" />
             <div className="space-y-0.5 p-2 text-xs">
               <div className="truncate text-[12px] font-medium" title={m.original_name}>{m.original_name}</div>
@@ -203,6 +210,13 @@ function ClusterCard({ c }: { c: DupCluster }) {
               <div className="truncate text-faint">{m.capture_time_utc ? formatTime(m.capture_time_utc, zone, { seconds: false }) : tr("no date")}</div>
             </div>
           </button>
+          <div className="flex justify-between border-t border-line px-1 py-0.5">
+            {reference && m.evidence_id !== c.reference_id ? (
+              <button className="btn btn-ghost btn-sm" onClick={() => setCompare({ a: shot(reference), b: shot(m) })} title={tr("Compare with the reference")} data-testid="dup-compare"><Images className="h-3.5 w-3.5" />{tr(" Compare")}</button>
+            ) : <span />}
+            <PinButton small kind="evidence" id={m.evidence_id} />
+          </div>
+          </div>
         ))}
       </div>
     </div>
@@ -300,9 +314,14 @@ function GpsTab() {
     <div className="grid gap-4 xl:grid-cols-[1fr_460px]">
       <GpsMap points={pts} onSelect={open} focus={focus} className="h-[max(320px,calc(100vh-390px))]" />
       <div className="panel max-h-[max(320px,calc(100vh-390px))] overflow-auto">
+        <div className="flex items-center gap-1.5 border-b border-line px-3 py-2">
+          <span className="flex-1 text-xs text-muted">{plural(pts.length, "file")}</span>
+          <a className="btn btn-sm" href="/api/analysis/locations.csv" download title={tr("For Excel")}><Download className="h-3.5 w-3.5" /> CSV</a>
+          <a className="btn btn-sm" href="/api/analysis/locations.kml" download title={tr("For Google Earth")}><Download className="h-3.5 w-3.5" /> KML</a>
+        </div>
         <table className="w-full text-start text-xs" data-testid="gps-table">
           <thead className="sticky top-0 bg-panel-2 text-xs text-faint">
-            <tr><th className="px-3 py-2 font-medium">{tr("File")}</th><th className="px-3 py-2 font-medium">{tr("Lat, lon")}</th><th className="px-3 py-2 font-medium">{tr("Taken")}</th></tr>
+            <tr><th className="px-3 py-2 font-medium">{tr("File")}</th><th className="px-3 py-2 font-medium">{tr("Lat, lon")}</th><th className="px-3 py-2 font-medium">{tr("Taken")}</th><th /></tr>
           </thead>
           <tbody>
             {pts.map((p) => (
@@ -310,6 +329,10 @@ function GpsTab() {
                 <td className="max-w-40 truncate px-3 py-1.5 font-medium">{p.original_name}</td>
                 <td className="mono px-3 py-1.5 whitespace-nowrap">{p.lat.toFixed(6)}, {p.lon.toFixed(6)}</td>
                 <td className="mono px-3 py-1.5 whitespace-nowrap text-muted">{p.capture_time_utc ? formatTime(p.capture_time_utc, zone, { seconds: false }) : "—"}</td>
+                <td className="px-1 whitespace-nowrap" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+                  <button className="btn btn-ghost btn-sm h-6 px-1" aria-label={tr("Copy the coordinates")} title={tr("Copy the coordinates")} onClick={() => void copyText(`${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`)}><Copy className="h-3.5 w-3.5" /></button>
+                  <Link className="btn btn-ghost btn-sm h-6 px-1" aria-label={tr("Open on the map")} title={tr("Open on the map")} to={`/landmark?${new URLSearchParams({ lat: String(p.lat), lon: String(p.lon), label: p.original_name, how: `Location stored in ${p.original_name}` })}`}><MapPin className="h-3.5 w-3.5" /></Link>
+                </td>
               </tr>
             ))}
           </tbody>

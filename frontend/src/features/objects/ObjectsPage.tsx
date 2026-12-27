@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Layers, Maximize2, ScanSearch, Sparkles, X } from "lucide-react";
+import { Images, Layers, Maximize2, ScanSearch, Sparkles, X } from "lucide-react";
 import { get } from "@/lib/api";
 import { useUi } from "@/lib/stores";
 import { plural } from "@/lib/format";
 import { EmptyState, ErrorState, Loading, PageHeader } from "@/components/ui";
 import { Thumb } from "@/components/evidence";
+import { PinButton } from "@/features/pinned/PinButton";
 import { ScanBar, type ScanStatusBase } from "@/features/texts/ScanBar";
 import { BoxedThumb } from "@/features/texts/BoxedThumb";
 import type { DetectionBox } from "@/features/viewer/types";
@@ -54,7 +55,9 @@ interface SimilarResponse {
 
 export function ObjectsPage() {
   const [minConf, setMinConf] = useState(0.4);
-  const [label, setLabel] = useState("");
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [every, setEvery] = useState(false);
+  const toggle = (l: string) => setChosen((o) => (o.includes(l) ? o.filter((x) => x !== l) : [...o, l]));
   const [similarTo, setSimilarTo] = useState<ItemRow | null>(null);
   const status = useQuery({ queryKey: ["objects-status"], queryFn: () => get<ObjectsStatus>("/api/objects/status") });
   const labels = useQuery({
@@ -63,8 +66,8 @@ export function ObjectsPage() {
     placeholderData: (p) => p,
   });
   const items = useQuery({
-    queryKey: ["objects-items", label, minConf],
-    queryFn: () => get<{ items: ItemRow[]; method: string }>(`/api/objects/items?${new URLSearchParams({ label, min_conf: String(minConf) })}`),
+    queryKey: ["objects-items", chosen, every, minConf],
+    queryFn: () => get<{ items: ItemRow[]; method: string }>(`/api/objects/items?${new URLSearchParams({ label: chosen.join(), every: String(every), min_conf: String(minConf) })}`),
     placeholderData: (p) => p,
   });
   const total = labels.data?.labels.reduce((n, l) => n + l.detections, 0) ?? 0;
@@ -105,9 +108,14 @@ export function ObjectsPage() {
 
         <div className="flex min-h-0 flex-1 gap-4">
           <nav className="w-52 shrink-0 overflow-y-auto" aria-label={tr("Labels")} data-testid="label-list">
-            <LabelButton active={label === ""} onClick={() => setLabel("")} name={tr("All objects")} a={labels.data?.labels.length ?? 0} b={total} unitA={tr("labels")} />
+            {chosen.length > 1 && (
+              <div className="mb-2 flex gap-1" role="group" aria-label={tr("How to combine the objects")}>
+                {([[false, tr("Any of them")], [true, tr("All together")]] as const).map(([v, l]) => <button key={l} className={`btn btn-sm flex-1 px-1 ${every === v ? "border-accent/50 text-accent" : "btn-ghost"}`} aria-pressed={every === v} onClick={() => setEvery(v)}>{l}</button>)}
+              </div>
+            )}
+            <LabelButton active={!chosen.length} onClick={() => setChosen([])} name={tr("All objects")} a={labels.data?.labels.length ?? 0} b={total} unitA={tr("labels")} />
             {labels.data?.labels.map((l) => (
-              <LabelButton key={l.label} active={label === l.label} onClick={() => setLabel(l.label)} name={objectName(l.label)} a={l.items} b={l.detections} unitA={tr("items")} />
+              <LabelButton key={l.label} active={chosen.includes(l.label)} onClick={() => toggle(l.label)} name={objectName(l.label)} a={l.items} b={l.detections} unitA={tr("items")} />
             ))}
           </nav>
           <div className="min-w-0 flex-1 overflow-y-auto">
@@ -118,13 +126,13 @@ export function ObjectsPage() {
             ) : items.data.items.length === 0 ? (
               <EmptyState
                 icon={<ScanSearch className="h-6 w-6" />}
-                title={label ? tr("No “{0}” at {1}% or more", objectName(label), Math.round(minConf * 100)) : tr("No objects found yet")}
-                body={st && st.coverage.scanned < st.coverage.total ? tr("Some pictures and videos are not scanned yet. Use the button above.") : tr("Lower the confidence to see weaker detections.")}
+                title={chosen.length ? tr("No “{0}” at {1}% or more", chosen.map(objectName).join(", "), Math.round(minConf * 100)) : tr("No objects found yet")}
+                body={chosen.length > 1 && every ? tr("No single file shows all of these together.") : st && st.coverage.scanned < st.coverage.total ? tr("Some pictures and videos are not scanned yet. Use the button above.") : tr("Lower the confidence to see weaker detections.")}
               />
             ) : (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3" data-testid="object-grid">
                 {items.data.items.map((it) => (
-                  <ItemCard key={it.evidence_id} it={it} label={label} onSimilar={() => setSimilarTo(it)} />
+                  <ItemCard key={it.evidence_id} it={it} chosen={chosen} onSimilar={() => setSimilarTo(it)} />
                 ))}
               </div>
             )}
@@ -151,11 +159,13 @@ function LabelButton({ active, onClick, name, a, b, unitA }: { active: boolean; 
   );
 }
 
-function ItemCard({ it, label, onSimilar }: { it: ItemRow; label: string; onSimilar: () => void }) {
+function ItemCard({ it, chosen, onSimilar }: { it: ItemRow; chosen: string[]; onSimilar: () => void }) {
   const openViewer = useUi((s) => s.openViewer);
   const openEvidence = useUi((s) => s.setOpenEvidence);
   const b = it.best;
-  const shown = label ? it.boxes.filter((x) => x.label === label) : it.boxes;
+  const shown = chosen.length ? it.boxes.filter((x) => chosen.includes(x.label)) : it.boxes;
+  const setReverse = useUi((s) => s.setReverse);
+  const frame = it.kind === "video" ? b.frame_index : null;
   const open = () => openViewer({ id: it.evidence_id, frame: b.frame_index, overlay: "objects" });
   return (
     <div className="panel overflow-hidden" data-testid="object-card">
@@ -184,13 +194,17 @@ function ItemCard({ it, label, onSimilar }: { it: ItemRow; label: string; onSimi
           {it.kind === "video" && it.frames.length > 0 && tr(" on {0} · best at frame {1}", plural(it.frames.length, "sampled frame"), (b.frame_index ?? 0) + 1)}
           {it.labels.length > 1 && ` · ${it.labels.map(objectName).join(", ")}`}
         </div>
-        <div className="mt-2 flex gap-1.5">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           <button className="btn btn-sm" onClick={open}>
             <Maximize2 className="h-3.5 w-3.5" />{tr(" Viewer")}
           </button>
           <button className="btn btn-sm btn-ghost whitespace-nowrap" onClick={onSimilar} data-testid="similar-button" title={tr("Find similar pictures")}>
             <Sparkles className="h-3.5 w-3.5" />{tr(" Similar")}
           </button>
+          <button className="btn btn-sm btn-ghost" onClick={() => setReverse({ id: it.evidence_id, frame, crop: [b.x / b.width, b.y / b.height, b.w / b.width, b.h / b.height] })} aria-label={tr("Search the web for this {0}", objectName(b.label))} title={tr("Search the web for this {0}", objectName(b.label))} data-testid="object-reverse">
+            <Images className="h-3.5 w-3.5" />
+          </button>
+          <PinButton small kind="evidence" id={it.evidence_id} frame={frame} />
           <button className="btn btn-sm btn-ghost ms-auto" onClick={() => openEvidence(it.evidence_id)}>
             {tr("Details")}
           </button>

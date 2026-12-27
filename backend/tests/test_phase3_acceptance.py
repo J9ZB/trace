@@ -195,3 +195,12 @@ def test_2000_items_load_fast(client, open_case, p3):
     times = [i["time_utc"] for i in data["items"]]
     assert times == sorted(times)
     assert data["range"]["start"] >= "2024-05-01" and data["range"]["end"] <= "2024-06-01"
+
+
+def test_a_name_that_looks_like_a_formula_is_only_text_in_excel() -> None:
+    from app.services import report, timeline
+
+    rows = [{"name": '=HYPERLINK("http://x")', "lat": -3.5}, {"name": "photo.jpg", "lat": None}]
+    table = report.to_csv(rows, ["name", "lat"])
+    assert table.splitlines()[1:] == ['"\'=HYPERLINK(""http://x"")",-3.5', "photo.jpg,"]
+    assert "'@name" in timeline.to_csv([{"title": "@name", "weak": False}])

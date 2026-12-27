@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CloudSun, Loader2, Search } from "lucide-react";
 import { PlaceSearch } from "@/components/PlaceSearch";
 import { ErrorState, Field } from "@/components/ui";
-import { get, post } from "@/lib/api";
+import { get, post, project } from "@/lib/api";
 import { errorMessage, plural } from "@/lib/format";
 import { useWhere, useWhereState, type DayWish } from "./store";
 import type { FoundDays, Satellite } from "./types";
@@ -56,10 +56,12 @@ function Days({ onOpen }: { onOpen: (date: string) => void }) {
   const run = async () => {
     setBusy(true);
     setProblem("");
+    const from = project.tag;
     try {
-      setFound({ key, r: await post<FoundDays>("/api/where/days", { lat, lon, first: wish.first, last: wish.last, hour_from: wish.from, hour_to: wish.to, sky: wish.sky, rain: wish.rain, wind_from: number(wish.wind), temp_min: low, temp_max: high }) });
+      const r = await post<FoundDays>("/api/where/days", { lat, lon, first: wish.first, last: wish.last, hour_from: wish.from, hour_to: wish.to, sky: wish.sky, rain: wish.rain, wind_from: number(wish.wind), temp_min: low, temp_max: high });
+      if (from === project.tag) setFound({ key, r }); // else another project was opened meanwhile
     } catch (e) {
-      setFound(null);
+      if (from === project.tag) setFound(null);
       setProblem(errorMessage(e));
     }
     setBusy(false);

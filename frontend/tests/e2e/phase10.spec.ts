@@ -126,7 +126,7 @@ test("from a new project to a finished report", async ({ page }) => {
 
   // --- the report
   await page.keyboard.press("Control+k");
-  await page.getByPlaceholder("Search screens, projects and actions…").fill("report");
+  await page.getByPlaceholder("Search files, text, screens and actions…").fill("report");
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Make a report" });
   await dialog.getByLabel("Title").fill("The street with the sign");
