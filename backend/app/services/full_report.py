@@ -238,7 +238,7 @@ def _items(ctx: CaseContext, o: DocOut) -> int:
     with ctx.session() as s:
         rows = s.exec(select(Evidence).order_by(col(Evidence.id))).all()
         md = {m.evidence_id: m for m in s.exec(select(Metadata)).all()}
-    o.head(2, "Everything in the project")
+    o.head(2, "All files")
     if not rows:
         o.text("There are no files in this project.")
         return 0

@@ -51,7 +51,7 @@ export function NearPanel({ map, result, chosen, onResult, onChoose }: Props) {
   const area = box ? areaOf(box) : Infinity;
   const empty = things.some((t) => !t.key && !t.name.trim());
   const far = things.slice(1).some((t) => !(Number(t.within) >= 1 && Number(t.within) <= 5000));
-  const why = area > LARGEST ? "Zoom in further: the map shows too large an area to search." : empty ? "Choose a thing or type a name in every row." : far ? "The distance must be between 1 and 5,000 metres." : "";
+  const why = area > LARGEST ? "Zoom in further: the map shows too large an area to search." : empty ? "Choose a type or enter a name in every row." : far ? "The distance must be between 1 and 5,000 metres." : "";
   const ask = async () => {
     if (!map) return;
     setBusy(true);
@@ -71,25 +71,25 @@ export function NearPanel({ map, result, chosen, onResult, onChoose }: Props) {
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (!why && !busy) void ask(); }}>
         {things.map((t, i) => (
           <fieldset key={i} className="border-t border-line pt-3">
-            <legend className="sr-only">Thing {i + 1}</legend>
+            <legend className="sr-only">Place {i + 1}</legend>
             <div className="mb-1.5 flex min-h-8 items-center gap-2 text-[13px]">
               {i === 0 ? <span className="font-semibold">Find a</span> : (
-                <><span className="font-semibold">within</span><input className="input w-20 !py-1 tabular-nums" inputMode="numeric" aria-label={`Metres to thing ${i + 1}`} value={t.within} onChange={(e) => change(i, { within: e.target.value.replace(/[^\d]/g, "").slice(0, 4) })} /><span>metres of a</span></>
+                <><span className="font-semibold">within</span><input className="input w-20 !py-1 tabular-nums" inputMode="numeric" aria-label={`Metres to place ${i + 1}`} value={t.within} onChange={(e) => change(i, { within: e.target.value.replace(/[^\d]/g, "").slice(0, 4) })} /><span>metres of a</span></>
               )}
-              {things.length > 1 && i > 0 && <button type="button" className="btn btn-ghost btn-sm ms-auto" aria-label={`Remove thing ${i + 1}`} onClick={() => set({ things: things.filter((_, k) => k !== i) })}><X className="h-3.5 w-3.5" /></button>}
+              {things.length > 1 && i > 0 && <button type="button" className="btn btn-ghost btn-sm ms-auto" aria-label={`Remove place ${i + 1}`} onClick={() => set({ things: things.filter((_, k) => k !== i) })}><X className="h-3.5 w-3.5" /></button>}
             </div>
             <div className="grid grid-cols-2 gap-1.5">
-              <select className="input" aria-label={`Kind of thing ${i + 1}`} value={t.key} onChange={(e) => change(i, { key: e.target.value })}>
+              <select className="input" aria-label={`Type of place ${i + 1}`} value={t.key} onChange={(e) => change(i, { key: e.target.value })}>
                 <option value="">Anything named</option>
                 {kinds.data?.map((k) => <option key={k.key} value={k.key}>{k.name}</option>)}
               </select>
-              <input className="input" dir="auto" aria-label={`Name of thing ${i + 1}`} maxLength={60} value={t.name} placeholder={t.key ? "Name (optional)" : "Name"} onChange={(e) => change(i, { name: e.target.value })} />
+              <input className="input" dir="auto" aria-label={`Name of place ${i + 1}`} maxLength={60} value={t.name} placeholder={t.key ? "Name (optional)" : "Name"} onChange={(e) => change(i, { name: e.target.value })} />
             </div>
           </fieldset>
         ))}
-        {things.length < 4 && <button type="button" className="btn btn-sm" onClick={() => set({ things: [...things, { key: "", name: "", within: "200" }] })}><Plus className="h-3.5 w-3.5" /> Another thing nearby</button>}
+        {things.length < 4 && <button type="button" className="btn btn-sm" onClick={() => set({ things: [...things, { key: "", name: "", within: "200" }] })}><Plus className="h-3.5 w-3.5" /> Add another place</button>}
         <button className="btn btn-primary btn-lg w-full" disabled={!!why || busy || !map}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} {busy ? "Searching" : "Search this area"}</button>
-        <p className="text-xs leading-relaxed text-muted" data-testid="near-area">{why || `${area < 1 ? "Less than 1" : Math.round(area).toLocaleString("en-US")} km² on the map. The area and the things you chose are sent to a public OpenStreetMap server.`}</p>
+        <p className="text-xs leading-relaxed text-muted" data-testid="near-area">{why || `${area < 1 ? "Less than 1" : Math.round(area).toLocaleString("en-US")} km² on the map. The area and your search are sent to a public OpenStreetMap server.`}</p>
         {problem && <p className="text-[13px] text-danger" role="alert">{problem}</p>}
       </form>
       {result && (
@@ -98,7 +98,7 @@ export function NearPanel({ map, result, chosen, onResult, onChoose }: Props) {
           <p className="mt-1.5 text-xs leading-relaxed text-muted">
             {result.found ? (result.found > result.groups.length ? `The ${result.groups.length} closest groups are shown. ` : "") : "Try a larger distance or another area. "}
             {result.cut && "The area holds more than Trace reads at once, so some are missing: zoom in. "}
-            OpenStreetMap does not know everything, so a missing place proves nothing.{result.data_from && ` Data from ${result.data_from.slice(0, 10)}.`}
+            OpenStreetMap is not complete, so some places may be missing.{result.data_from && ` Data from ${result.data_from.slice(0, 10)}.`}
           </p>
           <ol className="mt-3" data-testid="near-list">
             {result.groups.map((g, i) => (
@@ -109,7 +109,7 @@ export function NearPanel({ map, result, chosen, onResult, onChoose }: Props) {
                 </button>
                 {chosen === i && (
                   <div className="flex gap-1.5 px-2 pb-2.5 ps-10">
-                    <Link className="btn btn-sm" to={`/landmark?${new URLSearchParams({ lat: String(g.lat), lon: String(g.lon), label: g.name || g.thing, how: `Found by what stands together: ${result.asked.join(", ")} (OpenStreetMap)` })}`}><MapPin className="h-3.5 w-3.5" /> Keep as a pin</Link>
+                    <Link className="btn btn-sm" to={`/landmark?${new URLSearchParams({ lat: String(g.lat), lon: String(g.lon), label: g.name || g.thing, how: `Found by what stands together: ${result.asked.join(", ")} (OpenStreetMap)` })}`}><MapPin className="h-3.5 w-3.5" /> Add a pin</Link>
                     <a className="btn btn-sm" href={g.osm} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /> OpenStreetMap</a>
                   </div>
                 )}

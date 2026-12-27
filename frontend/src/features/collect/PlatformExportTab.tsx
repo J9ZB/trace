@@ -112,7 +112,7 @@ export function PlatformExportTab({ platforms }: { platforms: string[] }) {
                 </option>
               ))}
             </select>
-            <span className="mt-1 block text-xs text-faint">Posts and media are linked to this account. Re-importing the same export adds nothing new.</span>
+            <span className="mt-1 block text-xs text-faint">Posts and media are linked to this account. Importing the same export again adds nothing twice.</span>
           </label>
           <div>
             <span className="label">Export</span>
@@ -188,10 +188,10 @@ function ExportReport({ r, onDismiss }: { r: PlatformImportResult; onDismiss: ()
       <div className="space-y-4" data-testid="export-report">
         <div className="grid gap-3 sm:grid-cols-5">
           <Stat label="New posts" value={<span className="text-ok">{c.posts_new}</span>} hint={c.posts_existing ? `${c.posts_existing} already here` : `${c.posts_found} found`} />
-          <Stat label="Media imported" value={c.media_imported} hint={`${c.media_files} file(s) referenced`} />
-          <Stat label="Already here" value={c.media_duplicates} hint="Same SHA-256, so linked and not copied" />
-          <Stat label="Missing media" value={<span className={c.media_missing ? "text-warn" : ""}>{c.media_missing}</span>} hint="Listed in the JSON, file not in the export" />
-          <Stat label="JSON files read" value={c.source_files} hint="Kept as evidence" />
+          <Stat label="Media imported" value={c.media_imported} hint={`${plural(c.media_files, "file")} in the export`} />
+          <Stat label="Already here" value={c.media_duplicates} hint="Not copied again" />
+          <Stat label="Missing media" value={<span className={c.media_missing ? "text-warn" : ""}>{c.media_missing}</span>} hint="Named in the export, but the file is not in it" />
+          <Stat label="JSON files read" value={c.source_files} hint="Kept in the library" />
         </div>
         <dl className="grid grid-cols-[140px_1fr] gap-x-3 gap-y-1.5 text-[13px]">
           <dt className="text-muted">Account</dt>

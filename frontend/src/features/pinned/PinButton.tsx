@@ -27,7 +27,7 @@ export function PinButton({ kind, id, frame = null, disabled, small }: { kind: P
   const label = pin ? "Unpin" : "Pin";
   return (
     <button className={`btn btn-sm ${small ? "btn-ghost" : ""} ${pin ? "text-accent" : ""}`} onClick={() => void run()} disabled={busy || disabled || !data} aria-pressed={!!pin} aria-label={small ? label : undefined}
-      title={pin ? "Take this out of the pinned list" : frame === null ? "Keep this at hand in the pinned list, also for the report" : "Pin this frame of the video"} data-testid="pin">
+      title={pin ? "Remove from the pinned list" : frame === null ? "Add to the pinned list. Pinned items can go into a report" : "Pin this frame of the video"} data-testid="pin">
       <Icon className="h-3.5 w-3.5" /> {!small && label}
     </button>
   );

@@ -6,7 +6,7 @@ import remarkGfm from "remark-gfm";
 import { Bold, Box, ExternalLink, Heading2, Italic, Link2, List, MapPin, Play } from "lucide-react";
 import { platformLabel } from "@/lib/accounts";
 import { post } from "@/lib/api";
-import { errorMessage } from "@/lib/format";
+import { errorMessage, plural } from "@/lib/format";
 import { useDisplayZone } from "@/lib/queries";
 import { toast, useUi } from "@/lib/stores";
 import { formatTime } from "@/lib/time";
@@ -120,7 +120,7 @@ function MediaCard({ card, info }: { card: Card; info?: CardInfo }) {
   });
   return (
     <div className="flex h-full flex-col">
-      <button className="relative min-h-0 flex-1" onClick={open} title={visual ? "Open in the viewer" : "Open the evidence details"} data-testid="card-open">
+      <button className="relative min-h-0 flex-1" onClick={open} title={visual ? "Open in the viewer" : "Open file details"} data-testid="card-open">
         <Picture src={info?.image} alt={cardTitle(card, info)} fit="contain" fallback={<KindIcon kind={info?.kind ?? "other"} className="h-8 w-8" />} />
         {info?.kind === "video" && num(card.data.frame) === null && <span className="absolute inset-0 m-auto flex h-9 w-9 items-center justify-center rounded-full bg-bg/75"><Play className="h-4 w-4 text-fg" /></span>}
       </button>
@@ -164,7 +164,7 @@ function LinkCard({ card, info }: { card: Card; info?: CardInfo }) {
   const open = useOpen(() => info?.screenshot_id && useUi.getState().openViewer({ id: info.screenshot_id }));
   return (
     <div className="flex h-full flex-col">
-      <button className="min-h-0 flex-1" onClick={open} disabled={!info?.screenshot_id} title={info?.screenshot_id ? "Open the captured screenshot" : undefined}>
+      <button className="min-h-0 flex-1" onClick={open} disabled={!info?.screenshot_id} title={info?.screenshot_id ? "Open the screenshot" : undefined}>
         <Picture src={info?.image} alt="" fit="cover" fallback={<div className="flex flex-col items-center gap-1 text-[11px]"><Link2 className="h-6 w-6" />{card.ref_id ? "" : "Not captured"}</div>} />
       </button>
       <div className="flex items-center">
@@ -191,7 +191,7 @@ function MapCard({ card }: { card: Card }) {
   });
   return (
     <div className="flex h-full flex-col">
-      <button className="min-h-0 flex-1" onClick={open} title="Open on the Landmark map" data-testid="map-open"><Picture src={snap ? `/api/board/assets/${snap}` : null} alt="Map" fit="cover" fallback={<MapPin className="h-7 w-7" />} /></button>
+      <button className="min-h-0 flex-1" onClick={open} title="Open on the map" data-testid="map-open"><Picture src={snap ? `/api/board/assets/${snap}` : null} alt="Map" fit="cover" fallback={<MapPin className="h-7 w-7" />} /></button>
       <Foot title={cardTitle(card)} sub={<>{lat.toFixed(6)}, {lon.toFixed(6)}{card.data.tiles === false && " · no map tiles (offline)"}</>} icon={<MapPin className="h-4 w-4 shrink-0 text-danger" />} />
     </div>
   );
@@ -294,7 +294,7 @@ export const GroupNode = memo(function GroupNode({ data, selected }: NodeProps<G
   const { group: g } = data;
   return (
     <div className="h-full w-full rounded-xl border-[1.5px] border-dashed" style={{ borderColor: g.color, background: `${g.color}0d`, boxShadow: selected ? `0 0 0 2px ${g.color}66` : undefined }} data-testid="board-group" data-id={g.id}>
-      <div className="truncate px-3 pt-2 text-xs font-semibold" style={{ color: g.color }}>{g.name || "Group"} – {g.card_ids.length} {g.card_ids.length === 1 ? "card" : "cards"}</div>
+      <div className="truncate px-3 pt-2 text-xs font-semibold" style={{ color: g.color }}>{g.name || "Group"} – {plural(g.card_ids.length, "card")}</div>
     </div>
   );
 });

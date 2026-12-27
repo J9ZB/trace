@@ -3,7 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CornerDownLeft, Search } from "lucide-react";
-import { digitFor, visibleNav, BUILT_PHASE } from "@/app/nav";
+import { digitFor, NAV } from "@/app/nav";
 import { useUi, toast } from "@/lib/stores";
 import { settleBoard } from "@/features/board/store";
 import { useCurrentCase } from "@/lib/queries";
@@ -32,27 +32,25 @@ export function CommandPalette() {
   const [idx, setIdx] = useState(0);
 
   const commands = useMemo<Cmd[]>(() => {
-    const nav: Cmd[] = visibleNav()
-      .filter((n) => n.phase <= BUILT_PHASE && (!n.needsCase || current))
-      .map((n) => ({ id: `go${n.path}`, label: `Go to ${n.label}`, hint: n.description, key: digitFor(n.path) ?? undefined, run: () => navigate(n.path) }));
+    const nav: Cmd[] = NAV.map((n) => ({ id: `go${n.path}`, label: `Go to ${n.label}`, hint: n.description, key: digitFor(n.path) ?? undefined, run: () => navigate(n.path) }));
     const actions: Cmd[] = [
-      { id: "new-case", label: "New project…", hint: "Keep one subject apart", run: () => navigate("/cases?new=1") },
+      { id: "new-case", label: "New project…", hint: "Keep the files of one topic together", run: () => navigate("/cases?new=1") },
     ];
     if (current) {
       actions.push(
         { id: "import", label: "Import files…", hint: "From this PC", run: () => navigate("/collect") },
-        { id: "pinned", label: "Pinned", hint: "Show or hide what you keep at hand", run: () => useUi.getState().setPinned(!useUi.getState().pinned) },
+        { id: "pinned", label: "Pinned", hint: "Show or hide pinned items", run: () => useUi.getState().setPinned(!useUi.getState().pinned) },
         { id: "report", label: "Make a report…", hint: "PDF and Markdown", run: () => useUi.getState().setReport(true) },
         {
           id: "verify",
-          label: "Verify audit log chain",
-          hint: "Re-walk the hash chain",
+          label: "Check the activity log",
+          hint: "Make sure no entry was changed",
           run: () => navigate("/log?verify=1"),
         },
         {
           id: "export",
           label: "Export project (.tracecase)",
-          hint: "Zip with manifest and hashes",
+          hint: "One file with everything in the project",
           run: async () => {
             try {
               await post<Job>("/api/cases/current/export");
@@ -65,7 +63,7 @@ export function CommandPalette() {
       );
       if (!current.is_workspace) actions.push({ id: "workspace", label: "Back to my workspace", hint: `Leaves ${current.name}`, run: () => toWorkspace(qc) });
     }
-    actions.push({ id: "keys", label: "Keyboard shortcuts", hint: "Every key Trace listens to", key: "?", run: () => setShortcutsOpen(true) });
+    actions.push({ id: "keys", label: "Keyboard shortcuts", hint: "List of all shortcuts", key: "?", run: () => setShortcutsOpen(true) });
     const others: Cmd[] = [...(cases?.recent ?? []), ...(cases?.in_root ?? [])]
       .filter((c) => !c.error && c.path !== cases?.current)
       .map((c) => ({
@@ -104,7 +102,7 @@ export function CommandPalette() {
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
         <Dialog.Content className="fixed top-[14%] left-1/2 z-50 w-[min(640px,92vw)] -translate-x-1/2 overflow-hidden rounded-lg border border-line-strong bg-panel-2 shadow-2xl" aria-describedby={undefined}>
-          <Dialog.Title className="sr-only">Command palette</Dialog.Title>
+          <Dialog.Title className="sr-only">Search</Dialog.Title>
           <div className="flex items-center gap-3 border-b border-line px-4">
             <Search className="h-5 w-5 text-faint" />
             <input
@@ -117,12 +115,12 @@ export function CommandPalette() {
                 // Without preventDefault the same key press also clicks the first button of the window the command opens.
                 if (e.key === "Enter") { e.preventDefault(); choose(filtered[idx]); }
               }}
-              placeholder="Type a command or screen…"
+              placeholder="Search screens, projects and actions…"
               className="h-14 flex-1 bg-transparent text-[17px] outline-none placeholder:text-faint"
             />
           </div>
           <ul className="max-h-96 overflow-y-auto p-1.5">
-            {filtered.length === 0 && <li className="px-3 py-6 text-center text-sm text-faint">No matching commands</li>}
+            {filtered.length === 0 && <li className="px-3 py-6 text-center text-sm text-faint">Nothing found</li>}
             {filtered.map((c, i) => (
               <li key={c.id} ref={i === idx ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}>
                 <button

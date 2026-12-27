@@ -41,7 +41,7 @@ export function Readout({ question, waiting, problem, error, day, times, places,
     text = (
       <>
         <p>The sun stands at {direction(day.azimuth)}.</p>
-        {day.shadow_direction !== null && day.shadow_ratio !== null && <p>Shadows point to {direction(day.shadow_direction)}. Something 1 m tall throws {day.shadow_ratio < 100 ? `${day.shadow_ratio.toFixed(2)} m` : "more than 100 m"} of shadow.</p>}
+        {day.shadow_direction !== null && day.shadow_ratio !== null && <p>Shadows point to {direction(day.shadow_direction)}. A 1 m tall object casts a shadow of {day.shadow_ratio < 100 ? `${day.shadow_ratio.toFixed(2)} m` : "more than 100 m"}.</p>}
         <p className="text-muted">{day.rise.length ? `Up at ${day.rise.map(clock).join(", ")}` : day.highest.elevation > 0 ? "It does not rise that day" : "It stays below the horizon all day"}{day.set.length ? `, down at ${day.set.map(clock).join(", ")}` : ""}. Highest at {clock(day.highest.local)}, {day.highest.elevation.toFixed(1)}°.</p>
       </>
     );
@@ -51,7 +51,7 @@ export function Readout({ question, waiting, problem, error, day, times, places,
     text = times.times.length ? (
       <>
         {times.times.map((t) => <p key={t.from}>{t.morning ? "Before" : "After"} the highest point: {clock(t.from)} to {clock(t.to)}, a window of {about(t.minutes)}.</p>)}
-        {times.times.length > 1 && <p className="text-muted">Give the direction of the shadow to tell them apart.</p>}
+        {times.times.length > 1 && <p className="text-muted">Enter the direction of the shadow to tell them apart.</p>}
       </>
     ) : times.nearest && <p>The closest is {clock(times.nearest.local)}, with the sun {times.nearest.elevation.toFixed(1)}° high at {direction(times.nearest.azimuth)}. Check the day, the place and the marks.</p>;
     text = <>{text}<p className="text-muted">From {from(times.shadow)}.</p></>;
@@ -93,7 +93,7 @@ export function Readout({ question, waiting, problem, error, day, times, places,
       {problem && chart && question === "times" && <div className="mt-2">{chart}</div>}
       {!problem && !err && head && (
         <details className="mt-4 text-[13px] text-muted">
-          <summary className="cursor-pointer hover:text-fg">{question === "day" ? "How this is computed" : "An indicator, not proof. How it is computed and what can make it wrong"}</summary>
+          <summary className="cursor-pointer hover:text-fg">{question === "day" ? "How this is computed" : "Indicator, not proof: method and limits"}</summary>
           <div className="mt-2 max-w-3xl space-y-1.5"><p>{method}.</p>{caveats.length > 0 && <ul className="list-disc space-y-1 pl-5">{caveats.map((c) => <li key={c}>{c}</li>)}</ul>}</div>
         </details>
       )}

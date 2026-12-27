@@ -6,7 +6,7 @@ import { Download, Loader2, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { get, post, type AuditEntry, type LogPage as LogPageT, type VerifyResult } from "@/lib/api";
 import { useDisplayZone } from "@/lib/queries";
 import { formatTime } from "@/lib/time";
-import { errorMessage, shortHash } from "@/lib/format";
+import { errorMessage, shortHash, plural } from "@/lib/format";
 import { toast } from "@/lib/stores";
 import { EmptyState, ErrorState, Loading, PageHeader } from "@/components/ui";
 
@@ -46,10 +46,10 @@ export function LogPage() {
     onSuccess: (r) => {
       setVerify(r);
       void refetch();
-      if (r.ok) toast.success("Audit log chain intact", `${r.count} entries verified`);
-      else toast.error("Audit log chain is BROKEN", `${r.breaks.length} problem(s), first at entry #${r.first_break_id}`);
+      if (r.ok) toast.success("The log is unchanged", `${r.count} entries checked`);
+      else toast.error("The log was changed", `${plural(r.breaks.length, "problem")}, first at entry #${r.first_break_id}`);
     },
-    onError: (e) => toast.error("Verification failed", errorMessage(e)),
+    onError: (e) => toast.error("The check failed", errorMessage(e)),
   });
 
   const asked = useRef(false); // the address changes only after a few renders; one wish is one check
@@ -68,8 +68,8 @@ export function LogPage() {
   return (
     <>
       <PageHeader
-        title="Log"
-        subtitle="Append-only audit log. Each entry's hash covers the previous entry's hash, so any edit, deletion or reordering breaks the chain."
+        title="Activity log"
+        subtitle="Everything done in this project. Each entry is locked to the one before it, so Trace can tell if someone changes the log."
         actions={
           <>
             <a className="btn" href="/api/log/export?format=csv" download>
@@ -79,7 +79,7 @@ export function LogPage() {
               <Download className="h-4 w-4" /> JSONL
             </a>
             <button className="btn btn-primary" onClick={() => runVerify.mutate()} disabled={runVerify.isPending}>
-              {runVerify.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />} Verify chain
+              {runVerify.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />} Check log
             </button>
           </>
         }
@@ -195,10 +195,10 @@ function VerifyBanner({ v, zone, onClose, onJump }: { v: VerifyResult; zone: str
         {v.ok ? <ShieldCheck className="mt-0.5 h-5 w-5 text-ok" /> : <ShieldAlert className="mt-0.5 h-5 w-5 text-danger" />}
         <div className="min-w-0 flex-1">
           <div className={`font-medium ${v.ok ? "text-ok" : "text-danger"}`}>
-            {v.ok ? `Chain intact — ${v.count} entries verified` : `Chain broken — ${v.breaks.length} problem(s) in ${v.count} entries`}
+            {v.ok ? `Log unchanged: ${plural(v.count, "log entry", "log entries")} checked` : `Log changed: ${plural(v.breaks.length, "problem")} in ${plural(v.count, "log entry", "log entries")}`}
           </div>
           <div className="mt-0.5 text-xs text-muted">
-            Verified {formatTime(v.verified_at, zone)} · head hash <span className="mono">{v.last_hash}</span>
+            Checked {formatTime(v.verified_at, zone)} · last hash <span className="mono">{v.last_hash}</span>
           </div>
           {!v.ok && (
             <ul className="mt-3 space-y-1.5">
@@ -219,7 +219,7 @@ function VerifyBanner({ v, zone, onClose, onJump }: { v: VerifyResult; zone: str
               ))}
             </ul>
           )}
-          <div className="mt-2 text-xs text-faint">This check was itself recorded as a new log entry.</div>
+          <div className="mt-2 text-xs text-faint">This check is in the log too.</div>
         </div>
         <button className="text-faint hover:text-fg" onClick={onClose} aria-label="Dismiss"><X className="h-4 w-4" /></button>
       </div>
@@ -250,7 +250,7 @@ function EntryDrawer({ entry, zone, breakInfo, onClose }: { entry: AuditEntry | 
                   <dt className="text-muted">Actor</dt><dd>{entry.actor}</dd>
                   <dt className="text-muted">Action</dt><dd className="mono text-accent">{entry.action}</dd>
                   <dt className="text-muted">Target</dt><dd>{entry.target_type || "—"} {entry.target_id && `#${entry.target_id}`}</dd>
-                  <dt className="text-muted">Prev hash</dt><dd className="mono break-all text-faint">{entry.prev_hash}</dd>
+                  <dt className="text-muted">Previous hash</dt><dd className="mono break-all text-faint">{entry.prev_hash}</dd>
                   <dt className="text-muted">Entry hash</dt><dd className="mono break-all">{entry.entry_hash}</dd>
                 </dl>
                 <div>

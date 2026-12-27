@@ -1,5 +1,6 @@
 import { bounds, cardTitle, groupRect, sourceBadge, str, threadPath, type Card, type CardInfo, type Rect, type Snap } from "./model";
 import { platformLabel } from "@/lib/accounts";
+import { plural } from "@/lib/format";
 
 /** Draws the board as one self-contained SVG (pictures embedded). Built from the data, not from the screen, so
  *  it does not depend on zoom, scrolling or which cards happen to be visible. */
@@ -85,7 +86,7 @@ export function buildSvg(snap: Snap, info: Record<string, CardInfo>, o: ExportOp
 
   for (const { g, r } of frames) {
     out.push(`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="12" fill="${g.color}" fill-opacity="0.05" stroke="${g.color}" stroke-width="1.5" stroke-dasharray="7 5"/>`);
-    one(r.x + 12, r.y + 8, r.w - 24, `${g.name || "Group"} – ${g.card_ids.length} card${g.card_ids.length === 1 ? "" : "s"}`, 12, g.color, true);
+    one(r.x + 12, r.y + 8, r.w - 24, `${g.name || "Group"} – ${plural(g.card_ids.length, "card")}`, 12, g.color, true);
   }
   for (const { e, p } of threads) out.push(`<path d="${p.d}" fill="none" stroke="${e.color}" stroke-width="2"${e.style === "dashed" ? ' stroke-dasharray="7 5"' : ""}/>`);
 

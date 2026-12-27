@@ -20,6 +20,7 @@ from sqlmodel import select
 
 from app.core.case import CaseContext
 from app.core.jobs import JobContext, SubJob
+from app.core.words import count
 from app.models import Account, Evidence, Post, PostMedia
 from app.services import accounts
 from app.services.importer import ImportItem, import_items, remove_tree
@@ -159,7 +160,7 @@ def _store(ctx: CaseContext, platform: str, tree: ExportTree, parsed: ParseResul
     for n, pp in enumerate(parsed.posts):
         if job:
             job.check_cancelled()
-            job.update(0.85 + 0.13 * n / max(total, 1), f"Recording posts {n + 1}/{total}…")
+            job.update(0.85 + 0.13 * n / max(total, 1), f"Adding posts {n + 1}/{total}…")
         fp = pp.fingerprint(account_key)
         media_ids = [eid_for.get(m.path) if m.path else None for m in pp.media]
         if fp in existing_fp:
@@ -245,5 +246,5 @@ def _store(ctx: CaseContext, platform: str, tree: ExportTree, parsed: ParseResul
         "platform": platform, "source": source, "layout": parsed.layout, "counts": counts,
         "warnings": warnings[:50], "missing": [m["uri"] for m in missing][:200]})
     if job:
-        job.update(1.0, f"{label}: {n_new} new post(s), {media_new} media file(s) imported", force=True)
+        job.update(1.0, f"{label}: {count(n_new, 'new post')}, {count(media_new, 'media file')} imported", force=True)
     return result

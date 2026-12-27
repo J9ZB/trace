@@ -163,7 +163,7 @@ def test_report_has_everything_and_its_files_match_the_log(client: Any, stuff: d
     files = {f["name"].rsplit(".", 1)[-1]: f for f in job["result"]["files"][:2]}
     text = client.get(files["md"]["url"]).text
     for want in ("# Harbour", "Which harbour is it?", "## Where it is", "Look at the clock", "## Other pinned items",
-                 "## Everything in the project", "## Timeline", "## Log", "Complete and unchanged", "Hello",
+                 "## All files", "## Timeline", "## Log", "Complete and unchanged", "Hello",
                  "Days that fit", "Times that fit", "Places that fit", "Tester"):
         assert want in text, want
     for sha in (r["sha256"] for r in client.get("/api/evidence").json()["items"]):
@@ -298,7 +298,7 @@ def test_the_ticks_of_the_report_do_what_they_say(client: Any, stuff: dict[str, 
     for pinned, items in ((True, False), (False, True)):
         job = make(client, pinned=pinned, items=items, timeline=False, log=False)
         text = client.get(job["result"]["files"][1]["url"]).text
-        assert ("## Pinned items" in text) is pinned and ("## Everything in the project" in text) is items
+        assert ("## Pinned items" in text) is pinned and ("## All files" in text) is items
 
 
 def test_a_new_item_never_takes_the_number_of_a_deleted_one(client: Any, stuff: dict[str, int]) -> None:

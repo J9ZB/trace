@@ -244,7 +244,7 @@ function Stage({ a, b }: { a: Shot; b: Shot }) {
   const pct = `${cut * 100}%`;
   const clipA = mode === "across" ? `inset(0 calc(100% - ${pct}) 0 0)` : mode === "down" ? `inset(0 0 calc(100% - ${pct}) 0)` : undefined;
   const clipB = mode === "across" ? `inset(0 0 0 ${pct})` : mode === "down" ? `inset(${pct} 0 0 0)` : undefined;
-  const note = lined && (lined.found ? (useLine ? `Lined up: ${lined.agree} of ${lined.matches} matching points agree, ${lined.confidence} confidence.` : "") : "These two share too little to line up by themselves.");
+  const note = lined && (lined.found ? (useLine ? `Lined up: ${lined.agree} of ${lined.matches} matching points agree, ${lined.confidence} confidence.` : "") : "These pictures are too different to line up automatically.");
 
   return (
     <>
@@ -294,9 +294,9 @@ function Stage({ a, b }: { a: Shot; b: Shot }) {
         {MODES.map(([m, label, Icon]) => (
           <button key={m} className={`btn btn-sm ${mode === m ? "border-accent text-accent" : ""}`} aria-pressed={mode === m} onClick={() => setMode(m)}><Icon className="h-4 w-4" /> {label}</button>
         ))}
-        {mode === "blend" && <label className="ml-2 flex w-52 items-center gap-2 text-[13px] text-muted">A<input type="range" min={0} max={1} step={0.01} value={amount} onChange={(e) => setAmount(Number(e.target.value))} aria-label="How much of B" className="min-w-0 flex-1 accent-[var(--color-accent)]" />B</label>}
+        {mode === "blend" && <label className="ml-2 flex w-52 items-center gap-2 text-[13px] text-muted">A<input type="range" min={0} max={1} step={0.01} value={amount} onChange={(e) => setAmount(Number(e.target.value))} aria-label="Opacity of B" className="min-w-0 flex-1 accent-[var(--color-accent)]" />B</label>}
         <span className="mx-1 h-5 w-px bg-line" />
-        <button className={`btn btn-sm ${useLine ? "border-accent text-accent" : ""}`} aria-pressed={useLine} disabled={!ready || !!busy || lined?.found === false} onClick={() => void lineUp()} title="Turn and stretch B so that it lies on A. Works best on flat things and on places seen from nearly the same spot">
+        <button className={`btn btn-sm ${useLine ? "border-accent text-accent" : ""}`} aria-pressed={useLine} disabled={!ready || !!busy || lined?.found === false} onClick={() => void lineUp()} title="Move and stretch B so that it matches A. Works best when both were taken from nearly the same spot">
           {busy === "line" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Scan className="h-4 w-4" />} Line up
         </button>
         {note && <span className={`text-xs ${lined?.found ? "text-muted" : "text-warn"}`} title={lined?.method} data-testid="line-note">{note}</span>}

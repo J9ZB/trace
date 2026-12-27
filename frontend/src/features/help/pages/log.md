@@ -1,7 +1,7 @@
-Everything that was done, in order. Trace writes it by itself.
+Everything that was done, in order. Trace keeps this list automatically.
 
-- Each entry holds the fingerprint of the one before it. If someone changes or removes an entry, the chain breaks.
-- **Verify** walks through the whole chain and names the first entry that does not fit.
+- Each entry is locked to the one before it (with a hash). If someone changes or removes an entry, Trace can tell.
+- **Check log** checks all entries and shows the first one that was changed.
 - Click an entry to see its details. **Export** gives you a table.
 
-This shows that nothing was changed by accident or in a careless way. Someone who can rewrite the whole project could rewrite the log too. If that matters, keep an exported copy somewhere else.
+This finds accidental and simple changes. Someone who can rewrite the whole project could rewrite the log too. If that matters, keep an exported copy somewhere else.

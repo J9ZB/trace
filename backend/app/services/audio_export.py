@@ -20,6 +20,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from app.core.case import CaseContext
+from app.core.words import count
 from app.models import Evidence
 from app.services import audio_dsp as dsp
 from app.services import audio_lab as lab
@@ -185,7 +186,7 @@ def result_csv(ev: Evidence, row: dict[str, Any]) -> bytes:
     kind, res = row["kind"], row["result"]
     text, blocks = result_blocks(kind, res)
     s = row["settings"]
-    about = [f"Trace: {row['title']}", f"Evidence {ev.id}: {ev.original_name}", f"SHA-256: {row['evidence_sha256']}",
+    about = [f"Trace: {row['title']}", f"File {ev.id}: {ev.original_name}", f"SHA-256: {row['evidence_sha256']}",
              f"Channel: {row['channel']}", f"Edits: {lab.describe_recipe(row['recipe'])}",
              "Settings: " + ", ".join(f"{k} = {v}" for k, v in s.items()), f"Result: {text}" if text else "",
              f"Confidence: {res['confidence']}" if res.get("confidence") else "", f"Method: {res['method']}",
@@ -304,7 +305,7 @@ def result_blocks(kind: str, r: dict[str, Any]) -> tuple[str, list[Table]]:
         def sign(q: dict[str, Any]) -> str:
             return (f"noise floor {q['change_db']:+.1f} dB" if q["kind"] == "noise"
                     else f"mains phase jump {q['jump_deg']:+.0f}°")
-        return (f"{len(r['candidates'])} candidate(s). {r['phase_note']}",
+        return (f"{count(len(r['candidates']), 'possible cut')}. {r['phase_note']}",
                 [(["Time (s)", "Signs", "Confidence"],
                   [[f"{c['t']:.2f}", ", ".join(sign(q) for q in c["signs"]), c["confidence"]]
                    for c in r["candidates"]])])
@@ -369,7 +370,7 @@ def report(ctx: CaseContext, ev: Evidence, result_ids: list[int], picture: bytes
     if not rows and not picture:
         raise AudioError("There is nothing to report yet: run an analysis first")
     case = ctx.info()
-    facts: list[list[Any]] = [["File", ev.original_name], ["Evidence number", ev.id], ["SHA-256", ev.sha256],
+    facts: list[list[Any]] = [["File", ev.original_name], ["File number", ev.id], ["SHA-256", ev.sha256],
                               ["Size", f"{ev.size:,} bytes"],
                               ["Project", case.name], ["Made by", ctx.examiner()],
              ["Report made", f"{datetime.now(UTC):%Y-%m-%d %H:%M:%S} UTC"],

@@ -29,7 +29,7 @@ test("phase 9V: a 3D model from one picture", async ({ page }) => {
   test.setTimeout(420_000);
   const errors = watch(page);
   await page.goto("/cases");
-  await page.getByRole("button", { name: /What does it look like from behind/ }).click();
+  await page.getByRole("button", { name: /^Photo to 3D model/ }).click();
   await page.getByTestId("question-file").setInputFiles(mug);
   const dialog = page.getByRole("dialog", { name: "Make a 3D model" });
   await expect(dialog.getByTestId("crop-box")).toBeVisible({ timeout: 30_000 });
@@ -91,7 +91,7 @@ test("phase 9V: compare two pictures, name the phone, open a reflection, mains m
   test.setTimeout(240_000);
   const errors = watch(page);
   await page.goto("/cases");
-  await page.getByRole("button", { name: /Are these two the same/ }).click();
+  await page.getByRole("button", { name: /^Compare pictures/ }).click();
   await page.getByTestId("question-file").setInputFiles(made("wall-a.jpg"));
   const win = page.getByTestId("compare-window");
   await expect(win.getByRole("heading", { name: "Compare it with" })).toBeVisible({ timeout: 30_000 });
@@ -125,7 +125,7 @@ test("phase 9V: compare two pictures, name the phone, open a reflection, mains m
   await expect(win).toHaveCount(0);
 
   // a screenshot names the phones it can come from
-  await page.getByRole("button", { name: /What is hiding in the file/ }).click();
+  await page.getByRole("button", { name: /^Metadata/ }).click();
   await page.getByTestId("question-file").setInputFiles(made("chat.png"));
   const drawer = page.getByTestId("evidence-drawer");
   await expect(drawer.getByTestId("screen-match")).toContainText("iPhone", { timeout: 30_000 });
@@ -134,7 +134,7 @@ test("phase 9V: compare two pictures, name the phone, open a reflection, mains m
   await page.keyboard.press("Escape");
 
   // a mirror ball becomes a flat picture that can be turned
-  await page.getByRole("button", { name: /Was it edited/ }).click();
+  await page.getByRole("button", { name: /^Photo and video viewer/ }).click();
   await page.getByTestId("question-file").setInputFiles(made("ball.jpg"));
   const viewer = page.getByTestId("viewer");
   await expect(viewer).toBeVisible({ timeout: 30_000 });
@@ -149,7 +149,7 @@ test("phase 9V: compare two pictures, name the phone, open a reflection, mains m
   await shot(page, "p9v-30-flat");
   await page.keyboard.press("Escape");
 
-  await page.getByRole("button", { name: /What can I hear/ }).click();
+  await page.getByRole("button", { name: /^Audio analysis/ }).click();
   await page.getByTestId("question-file").setInputFiles(path.join(e2e, "fixtures", "phase7", "enf60.wav"));
   await expect(page).toHaveURL(/audio/, { timeout: 30_000 });
   await page.getByRole("tab", { name: "Analyse" }).click({ timeout: 30_000 });

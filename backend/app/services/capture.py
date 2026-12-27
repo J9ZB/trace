@@ -105,7 +105,7 @@ def _load_page(url: str, work: Path, job: JobContext | None) -> dict[str, Any]:
                 try:
                     page.wait_for_load_state("networkidle", timeout=10_000)
                 except PlaywrightTimeout:
-                    info["note"] = "Network did not go idle within 10 s; captured anyway."
+                    info["note"] = "The page was still loading after 10 seconds and was saved as it was."
                 step(0.3, "Scrolling to load lazy content…")
                 page.evaluate(AUTOSCROLL_JS)
                 info["captured_at"] = utcnow_iso()
@@ -141,7 +141,7 @@ def _load_page(url: str, work: Path, job: JobContext | None) -> dict[str, Any]:
         raise CaptureError(f"The page did not load within {NAV_TIMEOUT_MS // 1000} s: {url}") from exc
     except PlaywrightError as exc:
         msg = str(exc).splitlines()[0]
-        raise CaptureError(f"Could not capture the page: {msg}") from exc
+        raise CaptureError(f"Could not save the page: {msg}") from exc
     return info
 
 
@@ -223,7 +223,7 @@ def capture(ctx: CaseContext, url: str, job: JobContext | None = None, download_
                 row = s.get(Capture, cid)
                 if row:
                     row.finished_at = utcnow_iso()
-                    row.notes = f"Capture failed: {exc}"[:500]
+                    row.notes = f"Could not be saved: {exc}"[:500]
                     s.add(row)
                     s.commit()
             ctx.audit.log("capture.fail", "capture", cid, {"url": url, "error": str(exc)[:500]})
@@ -258,7 +258,7 @@ def capture(ctx: CaseContext, url: str, job: JobContext | None = None, download_
         (work / "capture.json").write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
 
         if job:
-            job.update(0.85, "Importing capture files as evidence…", force=True)
+            job.update(0.85, "Adding the page to the Library…", force=True)
         page_items = [
             ImportItem(page_files["png"], f"{base}_page.png", url, None, None),
             ImportItem(page_files["html"], f"{base}_page.html", url, None, "webcapture"),
@@ -317,7 +317,7 @@ def capture(ctx: CaseContext, url: str, job: JobContext | None = None, download_
             "highlights": [m["id"] for m in marked],
             "account_id": account_id, "post_id": post_id})
         if job:
-            job.update(1.0, f"Captured {row.final_url or url}", force=True)
+            job.update(1.0, f"Saved {row.final_url or url}", force=True)
         return {"capture": capture_dict(row), "new_evidence_ids": new_ids, "media_status": media_status,
                 "counts": {"imported": len(new_ids), "total": len(all_ids)}}
     finally:

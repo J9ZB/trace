@@ -70,7 +70,7 @@ export function ObjectsPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <PageHeader title="Objects" subtitle="Things the object detector found in images and sampled video frames. Every box is an indicator with the model's confidence — check it by eye." />
+      <PageHeader title="Objects" subtitle="Cars, people, animals and other things found in your pictures and videos. The computer can be wrong, so check the results yourself." />
       <div className="flex min-h-0 flex-1 flex-col gap-3 p-6">
         {st ? (
           <ScanBar
@@ -84,7 +84,7 @@ export function ObjectsPage() {
 
         <div className="flex items-center gap-4 text-xs text-muted">
           <label className="flex items-center gap-2">
-            Show boxes with confidence ≥
+            Minimum confidence
             <input
               type="range"
               min={0.25}
@@ -117,7 +117,7 @@ export function ObjectsPage() {
               <EmptyState
                 icon={<ScanSearch className="h-6 w-6" />}
                 title={label ? `No “${label}” at ${Math.round(minConf * 100)}% or more` : "No objects found yet"}
-                body={st && st.coverage.scanned < st.coverage.total ? "Some images and videos have not been scanned — use the button above." : "Lower the confidence to see weaker detections."}
+                body={st && st.coverage.scanned < st.coverage.total ? "Some pictures and videos are not scanned yet. Use the button above." : "Lower the confidence to see weaker detections."}
               />
             ) : (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3" data-testid="object-grid">
@@ -173,7 +173,7 @@ function ItemCard({ it, label, onSimilar }: { it: ItemRow; label: string; onSimi
           <span className="min-w-0 flex-1 truncate font-medium" title={it.name}>
             {it.name}
           </span>
-          <span className="chip border border-warn/30 bg-warn/5 text-warn" title="Indicator: the detector's confidence for its best box">
+          <span className="chip border border-warn/30 bg-warn/5 text-warn" title="How sure the computer is (indicator)">
             {b.label} {Math.round(b.confidence * 100)}%
           </span>
         </div>
@@ -186,7 +186,7 @@ function ItemCard({ it, label, onSimilar }: { it: ItemRow; label: string; onSimi
           <button className="btn btn-sm" onClick={open}>
             <Maximize2 className="h-3.5 w-3.5" /> Viewer
           </button>
-          <button className="btn btn-sm btn-ghost whitespace-nowrap" onClick={onSimilar} data-testid="similar-button" title="Find similar scenes (pHash + shared labels)">
+          <button className="btn btn-sm btn-ghost whitespace-nowrap" onClick={onSimilar} data-testid="similar-button" title="Find similar pictures">
             <Sparkles className="h-3.5 w-3.5" /> Similar
           </button>
           <button className="btn btn-sm btn-ghost ml-auto" onClick={() => openEvidence(it.evidence_id)}>
@@ -211,7 +211,7 @@ function SimilarPanel({ item, minConf, onClose }: { item: ItemRow; minConf: numb
       <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
         <Layers className="h-4 w-4 text-accent" />
         <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold">Similar to {item.name}</h2>
-        <button className="btn btn-ghost btn-sm h-6 px-1.5" onClick={onClose} aria-label="Close similar scenes">
+        <button className="btn btn-ghost btn-sm h-6 px-1.5" onClick={onClose} aria-label="Close similar pictures">
           <X className="h-3.5 w-3.5" />
         </button>
       </div>

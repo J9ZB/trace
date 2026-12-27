@@ -16,13 +16,13 @@ CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 TOOLS: dict[str, dict[str, Any]] = {
     "ffmpeg": {"args": ["-version"], "phase": 1, "winget": "Gyan.FFmpeg",
-               "purpose": "Video/audio decoding, frame extraction"},
+               "purpose": "Opens video and sound"},
     "ffprobe": {"args": ["-version"], "phase": 1, "winget": "Gyan.FFmpeg",
-                "purpose": "Video/audio metadata"},
+                "purpose": "Reads details of video and sound"},
     "exiftool": {"args": ["-ver"], "phase": 1, "winget": "OliverBetz.ExifTool",
-                 "purpose": "Image/video metadata (EXIF, XMP, QuickTime)"},
+                 "purpose": "Reads the metadata of pictures and videos"},
     "tesseract": {"args": ["--version"], "phase": 5, "winget": "UB-Mannheim.TesseractOCR",
-                  "purpose": "OCR (Texts screen)"},
+                  "purpose": "Reads text in pictures"},
 }
 
 

@@ -110,8 +110,8 @@ def build_items(ctx: CaseContext, account_id: int | None = None, include_hidden:
         flag, flag_note = None, ""
         if gap is not None and gap < 0:
             flag = "capture_after_post"
-            flag_note = (f"Captured {gap_label(gap)} after it was posted — impossible as recorded; "
-                         "check the time sources.")
+            flag_note = (f"Taken {gap_label(gap)} after it was posted, which cannot be right. "
+                         "Check where the times come from.")
         items.append({
             "key": key, "lane": "capture", "kind": ev.kind, "evidence_id": ev.id,
             "title": ev.original_name, "text": "", "sha256": ev.sha256,

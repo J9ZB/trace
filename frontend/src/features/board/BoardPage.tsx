@@ -234,7 +234,7 @@ function Board() {
     try {
       const batch = await uploadBatch(files, (p) => setUpload({ text: `Uploading ${p.done} of ${p.total}…`, cancel }), ctrl.signal);
       job = (await post<Job>(`/api/evidence/uploads/${batch}/commit`)).id;
-      setUpload({ text: "Hashing and importing…", cancel });
+      setUpload({ text: "Importing…", cancel });
       const done = await waitForJob<ImportReport>(job);
       void qc.invalidateQueries();
       if (done.status !== "done" || !done.result) throw new Error(done.status === "cancelled" ? "Import cancelled. Files imported before that are in the library." : done.error ?? "Import failed");
@@ -307,7 +307,7 @@ function Board() {
       a.href = `${r.url}${r.url.includes("?") ? "&" : "?"}download=true`;
       a.download = r.name;
       a.click();
-      toast.success("Board exported", `${r.name} is in the exports folder${failed ? `. ${plural(failed, "picture")} could not be loaded and ${failed === 1 ? "is" : "are"} marked “No preview”` : ""}.`);
+      toast.success("Board exported", `${r.name} is in the exports folder${failed ? `. ${plural(failed, "picture")} could not be loaded (marked “No preview”)` : ""}.`);
     } catch (e) {
       toast.error("Export failed", errorMessage(e));
     } finally {
@@ -418,7 +418,7 @@ function Board() {
           <Tool icon={<MousePointer2 />} label="Select" on={mode === "select"} onClick={() => setMode("select")} title="Drag a box around cards to select them" />
           <Tool icon={<Spline />} label="Thread" on={mode === "thread"} onClick={() => setMode(mode === "thread" ? "pan" : "thread")} title="Click one card, then another, to connect them" />
           <Tool icon={<GroupIcon />} label="Group" disabled={!selCards.length} onClick={() => makeGroup(selCards)} title="Put a frame around the selected cards (Ctrl+G)" />
-          <Tool icon={<Trash2 />} label="Delete" disabled={!anySelected} onClick={remove} title="Delete the selection (Delete). Removes it from the board only; the evidence stays." />
+          <Tool icon={<Trash2 />} label="Delete" disabled={!anySelected} onClick={remove} title="Delete the selection (Delete). The files stay in your library." />
           <span className="mx-1 h-5 w-px bg-line-strong" />
           <Tool icon={<Magnet />} label="Snap" on={grid} onClick={() => setGrid((v) => { try { localStorage.setItem("trace.boardSnap", v ? "0" : "1"); } catch { /* private mode */ } return !v; })} title="Snap to the grid" />
           <Tool icon={<Maximize />} label="Fit" disabled={empty} onClick={() => void rf.fitView({ duration: moveMs(300), padding: 0.12, maxZoom: 1.2 })} title="Show the whole board" />
@@ -484,7 +484,7 @@ function Board() {
                 <div className="pointer-events-auto rounded-xl border border-line bg-panel/95 p-2">
                   <EmptyState
                     title="The board is empty"
-                    body="Put evidence, people, posts and notes here, then connect them with threads. Drop files on the canvas or start with the library."
+                    body="Add files, people, posts and notes, then connect them. You can also drop files here."
                     action={<span className="flex justify-center gap-2">
                       <button className="btn btn-primary" onClick={() => setDialog("library")}><Images className="h-4 w-4" /> From library</button>
                       <button className="btn" onClick={() => filesRef.current?.click()}><HardDriveUpload className="h-4 w-4" /> From device</button>
@@ -608,7 +608,7 @@ function Inspector({ snap, cards, groups, edges, onClose, onDelete, onDuplicate,
         <>
           <label><span className="label">Name</span><input className="input" value={group.name} maxLength={300} onChange={(e) => commit((s) => ({ ...s, groups: { ...s.groups, [group.id]: { ...s.groups[group.id], name: e.target.value } } }), `gname:${group.id}`)} data-testid="group-name" /></label>
           <div><span className="label">Colour</span><Swatches value={group.color} onPick={(color) => commit((s) => ({ ...s, groups: { ...s.groups, [group.id]: { ...s.groups[group.id], color } } }), `gcol:${group.id}`)} /></div>
-          <p className="text-xs text-muted">{plural(group.card_ids.length, "card")}. Drag the frame to move them together. Deleting the frame keeps the cards.</p>
+          <p className="text-xs text-muted">{plural(group.card_ids.length, "card")}. Drag the frame to move them together. If you delete the frame, the cards stay.</p>
         </>
       )}
       {card && <CardForm key={card.id} card={card} onEdit={onEdit} />}
@@ -691,7 +691,7 @@ function CardForm({ card, onEdit }: { card: Card; onEdit: (id: string) => void }
           {field("title", "Title", info?.name)}
           {info?.name && <p className="text-xs break-all text-muted">{info.name}</p>}
           {info?.sha256 && <p className="mono text-[11px] break-all text-faint">SHA-256 {info.sha256}</p>}
-          {card.ref_id !== null && <button className="btn btn-sm" onClick={() => ui.setOpenEvidence(card.ref_id)}>Open evidence details</button>}
+          {card.ref_id !== null && <button className="btn btn-sm" onClick={() => ui.setOpenEvidence(card.ref_id)}>Open file details</button>}
         </>
       );
     case "person":

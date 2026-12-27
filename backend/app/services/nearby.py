@@ -115,7 +115,7 @@ def _word(text: str) -> str:
 def _filters(thing: dict[str, Any]) -> list[str]:
     key, name = thing.get("key") or "", " ".join(str(thing.get("name") or "").split())
     if key and key not in THINGS:
-        raise NearbyError("Trace does not know this kind of thing")
+        raise NearbyError("This type of place is not supported")
     if not key and len(name) < 3:
         raise NearbyError("Choose a kind of thing, or type at least 3 letters of a name")
     # without a kind, "name" alone is quick for the server because every name is in its index
@@ -141,7 +141,7 @@ def question(box: tuple[float, float, float, float], things: list[dict[str, Any]
     if not (-90 <= s < n <= 90 and -180 <= w < e <= 180):
         raise NearbyError("Move the map so that the part to search does not cross the edge of the world")
     if not 1 <= len(things) <= 4:
-        raise NearbyError("Ask for one to four things")
+        raise NearbyError("Choose one to four types of places")
     size = area_km2(box)
     if size > MOST_AREA_KM2:
         raise NearbyError(f"The map shows {size:,.0f} km². Zoom in until it is below {MOST_AREA_KM2:,.0f} km².")
@@ -200,7 +200,7 @@ def _ask(q: str) -> dict[str, Any]:
                     time.sleep(4)
                     continue
                 if exc.code == 400:
-                    raise NearbyError("OpenStreetMap did not understand the question. Try simpler words.") from exc
+                    raise NearbyError("OpenStreetMap could not read this search. Try simpler words.") from exc
                 raise NearbyError("OpenStreetMap's search server is busy. Wait a minute and press again, or zoom in."
                                   ) from exc
             except (OSError, ValueError) as exc:

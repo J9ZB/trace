@@ -19,19 +19,19 @@ export function FileMarks({ id }: { id: number }) {
     try {
       const r = await post<{ id: number; name: string; new: boolean }>(`/api/where/marks/${id}/take-out`);
       if (from !== project.tag) return; // another project was opened meanwhile
-      toast.success(r.new ? "Saved as an item of its own" : "It is already in the Library", r.name);
+      toast.success(r.new ? "Saved to the Library" : "It is already in the Library", r.name);
       const ui = useUi.getState();
       if (ui.openEvidence === id) ui.setOpenEvidence(r.id); // not when something else is open by now
       void qc.invalidateQueries();
     } catch (e) {
-      if (from === project.tag) toast.error("Could not take it out", errorMessage(e));
+      if (from === project.tag) toast.error("Could not extract it", errorMessage(e));
     } finally {
       setBusy(false);
     }
   };
   return (
     <section data-testid="file-marks">
-      <h3 className="mb-2 text-[15px] font-semibold">What the file says about itself</h3>
+      <h3 className="mb-2 text-[15px] font-semibold">Signs in the file</h3>
       {error ? <ErrorState error={error} onRetry={() => void refetch()} /> : isLoading || !data ? <p className="text-[13px] text-muted">Reading the file</p> : (
         <>
           {!data.marks.length && <p className="text-[13px]">No label of an AI, an editing program or an app.</p>}
@@ -46,7 +46,7 @@ export function FileMarks({ id }: { id: number }) {
                     {[["Preview inside the file", caseUrl(`/api/where/marks/${id}/preview`)], ["The picture itself", caseUrl(`/api/evidence/${id}/thumb`)]].map(([l, src]) => <figure key={l}><img src={src} alt={l} className="h-32 rounded-md bg-well object-contain" /><figcaption className="mt-1 text-xs text-muted">{l}</figcaption></figure>)}
                   </div>
                 )}
-                {m.kind === "tail" && data.tail && <button className="btn btn-sm mt-2" disabled={busy} onClick={() => void takeOut()}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PackageOpen className="h-3.5 w-3.5" />} Take it out ({formatBytes(data.tail.size)})</button>}
+                {m.kind === "tail" && data.tail && <button className="btn btn-sm mt-2" disabled={busy} onClick={() => void takeOut()}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PackageOpen className="h-3.5 w-3.5" />} Extract ({formatBytes(data.tail.size)})</button>}
               </li>
             ))}
           </ul>

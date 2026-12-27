@@ -76,17 +76,17 @@ interface TagsResponse {
 
 const KIND_FILTERS: { id: string; label: string }[] = [
   { id: "", label: "Everything" },
-  { id: "ocr", label: "Text in images" },
+  { id: "ocr", label: "Text in pictures" },
   { id: "post", label: "Posts" },
   { id: "note", label: "Notes" },
-  { id: "capture", label: "Captured pages" },
+  { id: "capture", label: "Saved pages" },
 ];
 
 const KIND_META: Record<SearchResult["kind"], { label: string; icon: typeof FileText }> = {
-  ocr: { label: "OCR", icon: FileText },
+  ocr: { label: "Picture", icon: FileText },
   post: { label: "Post", icon: MessageSquare },
   note: { label: "Note", icon: StickyNote },
-  capture: { label: "Captured page", icon: Camera },
+  capture: { label: "Saved page", icon: Camera },
 };
 
 const ENTITY_ICON: Record<string, typeof Globe> = { url: Globe, email: Mail, phone: Phone, handle: AtSign, hashtag: Hash, plate: Car };
@@ -115,7 +115,7 @@ export function TextsPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <PageHeader title="Texts" subtitle="Search text read from images and video frames (OCR), post text, notes and captured pages — English and Arabic" />
+      <PageHeader title="Text search" subtitle="Search the text in your pictures, videos, posts, notes and saved pages" />
       <div className="flex min-h-0 flex-1 flex-col gap-3 p-6">
         {status.data ? (
           <ScanBar
@@ -137,7 +137,7 @@ export function TextsPage() {
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-faint" />
             <input
               className="input h-10 w-full pr-9 pl-9 text-sm"
-              placeholder='Search — words match from the start ("harb" finds harbour); use "quotes" for an exact phrase'
+              placeholder='Search. Use "quotes" for an exact phrase'
               value={q}
               dir="auto"
               autoFocus
@@ -167,7 +167,7 @@ export function TextsPage() {
                 title="Type to search"
                 body={
                   <>
-                    Searches every word read by OCR, every post, every note and every captured page. Arabic matches with or without short vowels, and <bdi dir="rtl">أ إ آ</bdi>, <bdi dir="rtl">ى ي</bdi> and{" "}
+                    Searches text in pictures and videos, posts, notes and saved pages. Arabic is found with or without short vowels, and <bdi dir="rtl">أ إ آ</bdi>, <bdi dir="rtl">ى ي</bdi> and{" "}
                     <bdi dir="rtl">ة ه</bdi> count as the same letter.
                   </>
                 }
@@ -177,7 +177,7 @@ export function TextsPage() {
             ) : !results.data ? (
               <Loading label="Searching…" />
             ) : results.data.error ? (
-              <ErrorState error={`That search could not be read: ${results.data.error}`} />
+              <ErrorState error={`This search did not work: ${results.data.error}`} />
             ) : results.data.results.length === 0 ? (
               <EmptyState icon={<Search className="h-6 w-6" />} title={`Nothing found for “${results.data.query}”`} body={`${plural(results.data.index.docs, "document")} searched.`} />
             ) : (
@@ -213,7 +213,7 @@ function Languages({ status }: { status: TextsStatus }) {
     onSuccess: () => {
       setOpen(false);
       void qc.invalidateQueries({ queryKey: ["texts-status"] });
-      toast.success("OCR languages saved", "Items read with other languages show as “older settings” until you run OCR again.");
+      toast.success("Languages saved", "Run “Read text” again to use them on files that were read before.");
     },
     onError: (e) => toast.error("Could not save languages", errorMessage(e)),
   });
@@ -224,7 +224,7 @@ function Languages({ status }: { status: TextsStatus }) {
       </button>
       {open && (
         <div className="absolute top-6 left-0 z-20 w-56 rounded-md border border-line bg-panel-2 p-3 text-xs text-fg shadow-xl">
-          <div className="mb-2 font-medium">OCR languages</div>
+          <div className="mb-2 font-medium">Languages</div>
           {status.available_languages.map((l) => (
             <label key={l} className="flex items-center gap-2 py-0.5">
               <input type="checkbox" className="accent-[var(--color-accent)]" checked={sel.includes(l)} onChange={(e) => setSel((s) => (e.target.checked ? [...s, l] : s.filter((x) => x !== l)))} />
@@ -360,8 +360,8 @@ function EntitiesPanel({ onPick }: { onPick: (v: string) => void }) {
   return (
     <section className="panel" data-testid="entities">
       <div className="border-b border-line px-3 py-2.5">
-        <h2 className="text-[13px] font-semibold">Entities</h2>
-        <p className="mt-0.5 text-xs text-faint">Found by pattern in {plural(q.data.documents, "document")}. Click one to search for it.</p>
+        <h2 className="text-[13px] font-semibold">Names and numbers</h2>
+        <p className="mt-0.5 text-xs text-faint">Links, phone numbers and more, found in {plural(q.data.documents, "document")}. Click one to search for it.</p>
       </div>
       <div className="flex flex-wrap gap-1 border-b border-line p-2">
         {Object.entries(ents).map(([k, v]) => {

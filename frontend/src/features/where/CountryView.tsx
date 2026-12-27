@@ -49,7 +49,7 @@ export function CountryView() {
       </div>
       <div className="flex h-[300px] shrink-0 border-t border-line">
         <section className="min-w-0 flex-1 overflow-y-auto p-5" aria-label="Countries">
-          <h2 className="title text-[26px] !leading-none" data-testid="where-count">{!clues.length ? `${rows.length} countries and territories` : fit.length ? `${plural(fit.length, "place")} ${fit.length === 1 ? "fits" : "fit"}` : "No place fits every clue"}</h2>
+          <h2 className="title text-[26px] !leading-none" data-testid="where-count">{!clues.length ? `${rows.length} countries and territories` : fit.length ? `${plural(fit.length, "place")} possible` : "No place fits every clue"}</h2>
           <p className="mt-1.5 mb-3 max-w-[70ch] text-[13px] text-muted">
             {!clues.length ? "Add a clue on the left to narrow it down." : fit.length ? "A list of what is possible, not proof. Signs, imported cars and roaming phones can mislead." : "Set the clue you trust least to Maybe, or remove it."}
           </p>

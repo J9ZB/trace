@@ -42,7 +42,7 @@ test("phase 9 click-through: landmark map, capture browser, reverse search", asy
   await expect(page.getByText(/2 (new )?(files|items)/).first()).toBeVisible({ timeout: 30_000 });
 
   const nav = page.getByRole("navigation", { name: "Main" });
-  await nav.getByRole("link", { name: /^Landmark/ }).click();
+  await nav.getByRole("link", { name: /^Map/ }).click();
   const map = page.getByTestId("landmark-map");
   await expect(map).toHaveAttribute("data-ready", "1", { timeout: 20_000 });
   await shot(page, "p9-01-empty");
@@ -147,7 +147,7 @@ test("phase 9 click-through: landmark map, capture browser, reverse search", asy
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Where this computer is" }).click();
   await expect(page.getByTestId("found-card")).toContainText("This computer");
-  await page.getByRole("button", { name: "Forget this place" }).click();
+  await page.getByTestId("found-card").getByRole("button", { name: "Close" }).click();
   await page.getByRole("button", { name: "Show everything" }).click();
 
   // --- exports
@@ -180,13 +180,13 @@ test("phase 9 click-through: landmark map, capture browser, reverse search", asy
   // --- a file without a position is placed by hand; one with a position is shown there
   await nav.getByRole("link", { name: /^Library/ }).click();
   await page.getByText("stripped_q95.jpg").first().click();
-  await page.getByRole("button", { name: "Landmark", exact: true }).click();
+  await page.getByRole("button", { name: "Map", exact: true }).click();
   await expect(page.getByTestId("draw-bar")).toContainText("stripped_q95.jpg", { timeout: 20_000 });
   await click(0.5, 0.75);
   await expect(page.getByTestId("pin-detail")).toContainText("stripped_q95.jpg");
   await page.getByRole("button", { name: "Use in Terrain" }).click();
   await expect(page.getByLabel("Latitude")).not.toHaveValue("");
-  await nav.getByRole("link", { name: /^Landmark/ }).click();
+  await nav.getByRole("link", { name: /^Map/ }).click();
 
   // --- second map, own window
   await page.getByTestId("maps-button").click();
@@ -227,8 +227,8 @@ test("phase 9 click-through: landmark map, capture browser, reverse search", asy
   await page.getByTestId("highlights").getByLabel("Note").press("Enter");
   await tabs.first().getByRole("button", { name: "Larger" }).click();
   await expect(tabs.first()).toContainText("110%");
-  await tabs.first().getByRole("button", { name: "Record result" }).click();
-  await expect(page.getByText("Page recorded", { exact: true })).toBeVisible({ timeout: 45_000 });
+  await tabs.first().getByRole("button", { name: "Save page" }).click();
+  await expect(page.getByText("Page saved", { exact: true })).toBeVisible({ timeout: 45_000 });
   await shot(page, "p9-14-browser", true);
   await page.getByRole("button", { name: "Close the browser" }).click();
   await expect(page.getByText("No page is open")).toBeVisible();
@@ -249,7 +249,7 @@ test("phase 9 click-through: landmark map, capture browser, reverse search", asy
   await dialog.getByRole("button", { name: "Done" }).click();
 
   // --- everything is still there after a reload, also on a small window
-  await nav.getByRole("link", { name: /^Landmark/ }).click();
+  await nav.getByRole("link", { name: /^Map/ }).click();
   await page.setViewportSize({ width: 1024, height: 700 });
   await page.reload();
   await expect(pins).toHaveCount(4, { timeout: 20_000 });

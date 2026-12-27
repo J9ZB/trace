@@ -185,7 +185,7 @@ export const useBoard = create<BoardStore>((set, get) => {
 
     send: async (casePath, type, refId, data) => {
       while (running) await running;
-      if (get().loaded && !(await get().flush())) throw new Error("The board has edits that could not be saved yet");
+      if (get().loaded && !(await get().flush())) throw new Error("The board has unsaved changes");
       while (running) await running;
       const gen = generation;
       const request = post<{ card: Card; info: Record<string, CardInfo>; revision: number }>("/api/board/send", { case: casePath, type, ref_id: refId, data, ...DEFAULT_SIZE[type] });
@@ -223,6 +223,6 @@ export const deleteItems = (ids: { cards?: string[]; groups?: string[]; edges?: 
 export async function settleBoard(): Promise<boolean> {
   const b = useBoard.getState();
   if (!b.loaded || (await b.flush()) || useBoard.getState().save !== "error") return true;
-  toast.error("The board is not saved yet", "Open the board, fix or undo the last edit, then try again.");
+  toast.error("The board is not saved yet", "Open the board, undo the last change, then try again.");
   return false;
 }

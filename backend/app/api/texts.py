@@ -73,7 +73,7 @@ def evidence_ocr(evidence_id: int, ctx: CaseContext = Depends(require_case)) -> 
     """All OCR text of one item (every stored frame for a video), with word boxes, for the viewer overlay."""
     with ctx.session() as s:
         if not s.get(Evidence, evidence_id):
-            raise HTTPException(404, "Evidence not found")
+            raise HTTPException(404, "File not found")
         rows = s.exec(select(OcrResult).where(OcrResult.evidence_id == evidence_id)
                       .order_by(col(OcrResult.frame_index))).all()
     return {"evidence_id": evidence_id, "results": [

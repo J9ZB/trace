@@ -15,6 +15,7 @@ from app.api.analysis import start_analysis
 from app.api.deps import require_case
 from app.core.case import CaseContext
 from app.core.jobs import job_to_dict, manager
+from app.core.words import count
 from app.models import (
     Account,
     AuditLog,
@@ -113,7 +114,7 @@ def _get(ctx: CaseContext, evidence_id: int) -> Evidence:
     with ctx.session() as s:
         ev = s.get(Evidence, evidence_id)
     if not ev:
-        raise HTTPException(404, "Evidence not found")
+        raise HTTPException(404, "File not found")
     return ev
 
 
@@ -128,7 +129,7 @@ def patch_evidence(evidence_id: int, body: EvidencePatch,
     with ctx.session() as s:
         ev = s.get(Evidence, evidence_id)
         if not ev:
-            raise HTTPException(404, "Evidence not found")
+            raise HTTPException(404, "File not found")
         diff = {}
         if body.notes is not None and body.notes != ev.notes:
             diff["notes"] = {"from": ev.notes, "to": body.notes}
@@ -219,7 +220,7 @@ def evidence_thumb(evidence_id: int, ctx: CaseContext = Depends(require_case)) -
     ev = _get(ctx, evidence_id)
     p = analysis.thumb_path(ctx, ev)
     if not p.exists():
-        raise HTTPException(404, "No thumbnail (not analysed yet, or not a visual file)")
+        raise HTTPException(404, "No preview for this file yet")
     return FileResponse(p, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
 
 
@@ -273,7 +274,7 @@ def _batch_dir(ctx: CaseContext, batch_id: str) -> Path:
         raise HTTPException(400, "Bad batch id")
     d = ctx.staging / batch_id
     if not d.is_dir():
-        raise HTTPException(404, "Upload batch not found")
+        raise HTTPException(404, "The upload was not found")
     return d
 
 
@@ -311,7 +312,7 @@ def commit_upload(batch_id: str, ctx: CaseContext = Depends(require_case)) -> di
         finally:
             remove_tree(d)
 
-    return job_to_dict(manager.submit("evidence.import", run, ctx.root, f"Importing {len(items)} file(s)"))
+    return job_to_dict(manager.submit("evidence.import", run, ctx.root, f"Importing {count(len(items), 'file')}"))
 
 
 @router.delete("/uploads/{batch_id}")

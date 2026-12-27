@@ -151,7 +151,7 @@ def _link(ctx: CaseContext, post: Post, evidence_ids: list[int]) -> list[int]:
         for eid in evidence_ids:
             ev = s.get(Evidence, eid)
             if not ev:
-                raise HTTPException(404, f"Evidence #{eid} not found")
+                raise HTTPException(404, f"File #{eid} not found")
             if eid in have:
                 continue
             s.add(PostMedia(post_id=post.id or 0, evidence_id=eid, position=pos, uri=ev.original_name))

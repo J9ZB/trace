@@ -40,7 +40,7 @@ const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)
 test("the time and the place come back out of a photo of a shadow", async ({ page }) => {
   test.setTimeout(180_000);
   const errors = await prepare(page, "E2E Sun");
-  await nav(page, /^Sun/);
+  await nav(page, /^Sun and shadow/);
   await expect(page.getByTestId("sun-map")).toHaveAttribute("data-ready", "1", { timeout: 20_000 });
   await expect(page.getByTestId("sun-result")).toContainText("Choose the place");
   await shot(page, "p9p-01-empty");
@@ -61,7 +61,7 @@ test("the time and the place come back out of a photo of a shadow", async ({ pag
   await expect(page.getByLabel("Time", { exact: true })).not.toHaveValue("08:30");
 
   // --- drawn on the map
-  await page.getByRole("radio", { name: /What time was it/ }).click();
+  await page.getByRole("radio", { name: /^Find the time/ }).click();
   await page.getByRole("button", { name: "Draw the shadow on the satellite map" }).click();
   const area = (await page.getByTestId("sun-map").boundingBox())!;
   await page.mouse.click(area.x + area.width / 2, area.y + area.height / 2);
@@ -89,7 +89,7 @@ test("the time and the place come back out of a photo of a shadow", async ({ pag
     body.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
   }, fs.readFileSync(photo).toString("base64"));
   // the viewer opens with it, and leads back here
-  await page.getByRole("button", { name: "Sun", exact: true }).click({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Sun and shadow", exact: true }).click({ timeout: 30_000 });
   const marks = page.getByTestId("photo-marks");
   await expect(marks).toBeVisible();
   await expect(page.getByLabel("View angle, side to side (°)")).toHaveValue(/^65\.\d/);
@@ -118,7 +118,7 @@ test("the time and the place come back out of a photo of a shadow", async ({ pag
   await shot(page, "p9p-07-year");
 
   // --- which places
-  await page.getByRole("radio", { name: /Where could it be/ }).click();
+  await page.getByRole("radio", { name: /^Find the place/ }).click();
   await page.getByLabel("Date", { exact: true }).fill("2025-03-20");
   await page.getByLabel("Time", { exact: true }).fill("08:30");
   await expect(found).toHaveText("Inside the red");
@@ -145,7 +145,7 @@ test("an exercise goes from new to its write-up and survives a reload", async ({
   test.setTimeout(180_000);
   const errors = await prepare(page, "E2E Practice");
   await nav(page, /^Practice/);
-  await expect(page.getByRole("heading", { name: "Can you solve it?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Practice" })).toBeVisible();
   await shot(page, "p9p-10-empty");
   await page.getByLabel(/Exercise number/).fill("7");
   await page.getByRole("button", { name: "Start" }).click();
@@ -214,7 +214,7 @@ test("an exercise goes from new to its write-up and survives a reload", async ({
   await page.getByRole("button", { name: /Press again/ }).click();
   await expect(page.getByTestId("answer")).toContainText("Locked");
   await page.getByLabel("What it really is").fill("30.0444, 31.2357");
-  await page.getByLabel(/What do you take from it/).fill("Check the sun first.");
+  await page.getByLabel(/What did you learn/).fill("Check the sun first.");
   await page.getByRole("button", { name: "Compare" }).click();
   await expect(page.getByTestId("result")).toContainText(/7\d\d m away/);
   await shot(page, "p9p-14-result");
@@ -254,7 +254,7 @@ test("an exercise goes from new to its write-up and survives a reload", async ({
   await shot(page, "p9p-16-list");
 
   // --- a length with its time gives a speed on the map
-  await nav(page, /^Landmark/);
+  await nav(page, /^Map/);
   await expect(page.getByTestId("landmark-map")).toHaveAttribute("data-ready", "1", { timeout: 20_000 });
   await page.keyboard.press("m");
   const map = (await page.getByTestId("landmark-map").boundingBox())!;

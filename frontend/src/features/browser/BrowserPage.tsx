@@ -37,7 +37,7 @@ export function BrowserPage() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <PageHeader title="Browser" subtitle="Opens a clean browser window. Mark text and save pages while you read." actions={state.data?.open && <button className="btn" onClick={() => void post<BrowserState>("/api/browser/close").then((s) => qc.setQueryData(["browser"], s), (e) => toast.error("Could not close the browser", errorMessage(e)))}>Close the browser</button>} />
+      <PageHeader title="Browser" subtitle="Open web pages, highlight text and save the page." actions={state.data?.open && <button className="btn" onClick={() => void post<BrowserState>("/api/browser/close").then((s) => qc.setQueryData(["browser"], s), (e) => toast.error("Could not close the browser", errorMessage(e)))}>Close the browser</button>} />
       <div className="grid flex-1 items-start gap-5 p-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-5">
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (url.trim() && !busy) void open([fullUrl(url)]); }}>
@@ -48,19 +48,19 @@ export function BrowserPage() {
             <button className="btn btn-primary h-10" disabled={!url.trim() || busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} Open page</button>
           </form>
           {state.isLoading ? <Loading /> : state.error ? <ErrorState error={state.error} onRetry={() => void state.refetch()} /> : !tabs.length ? (
-            <EmptyState icon={<Globe className="h-9 w-9" strokeWidth={1.4} />} title="No page is open" body="Pages open in their own window with a small Trace bar at the top. It starts fresh each time, without your own sign-ins or history. Every page you visit there is written to the log." />
+            <EmptyState icon={<Globe className="h-9 w-9" strokeWidth={1.4} />} title="No page is open" body="Pages open in a separate window with a Trace bar at the top. It is a private window: you are not signed in anywhere. Pages you visit there are written to the activity log." />
           ) : (
             <ul className="space-y-3" data-testid="browser-tabs">{tabs.map((t) => <TabCard key={t.id} tab={t} active={t.id === state.data?.active} />)}</ul>
           )}
           <Section title="Saved pages">
-            {pages.error ? <ErrorState error={pages.error} onRetry={() => void pages.refetch()} /> : !pages.data?.items.length ? <p className="text-[13px] text-muted">Nothing saved yet. “Record result” keeps a page as a picture, its HTML and an archive file, each with its hash.</p> : (
+            {pages.error ? <ErrorState error={pages.error} onRetry={() => void pages.refetch()} /> : !pages.data?.items.length ? <p className="text-[13px] text-muted">Nothing saved yet. “Save page” keeps a page as a picture and as files you can open offline.</p> : (
               <div className="space-y-3">{pages.data.items.map((c) => <CaptureCard key={c.id} c={c} compact />)}</div>
             )}
           </Section>
         </div>
         <Section title={`Highlights (${list.length})`}>
           {highlights.isLoading ? <Loading /> : highlights.error ? <ErrorState error={highlights.error} onRetry={() => void highlights.refetch()} /> : !list.length ? (
-            <p className="text-[13px] leading-relaxed text-muted">Select words on a page in the Trace browser and press Highlight. The words are kept here with the address and the time.</p>
+            <p className="text-[13px] leading-relaxed text-muted">Select text on a page and press Highlight. It is kept here with the address and the time.</p>
           ) : <ul className="space-y-4" data-testid="highlights">{list.map((h) => <HighlightCard key={h.id} h={h} onOpen={() => void open([urlAtText(h)])} />)}</ul>}
         </Section>
       </div>
@@ -83,15 +83,15 @@ function TabCard({ tab, active }: { tab: BrowserTab; active: boolean }) {
   const highlight = () => guard("Nothing was highlighted", async () => {
     await post(`/api/browser/tabs/${tab.id}/highlight`);
     await qc.invalidateQueries({ queryKey: ["browser-highlights"] });
-    toast.success("Highlighted", "The words are in the list of highlights.");
+    toast.success("Highlighted", "It is in the list of highlights.");
   });
-  const record = () => guard("The page could not be recorded", async () => {
+  const record = () => guard("The page could not be saved", async () => {
     const j = await post<Job>(`/api/browser/tabs/${tab.id}/record`, {});
     setJob(j.id);
     try {
       const done = await waitForJob<CaptureResult>(j.id);
-      if (done.status === "failed") throw new Error(done.error ?? "Recording failed");
-      if (done.status === "done") toast.success("Page recorded", done.result?.capture.title || done.result?.capture.final_url);
+      if (done.status === "failed") throw new Error(done.error ?? "The page could not be saved");
+      if (done.status === "done") toast.success("Page saved", done.result?.capture.title || done.result?.capture.final_url);
       await qc.invalidateQueries({ queryKey: ["browser-pages"] });
     } finally {
       setJob(null);
@@ -123,8 +123,8 @@ function TabCard({ tab, active }: { tab: BrowserTab; active: boolean }) {
         </div>
         {tab.error && <p className="mb-3 text-[13px] text-danger" role="alert">{tab.error}</p>}
         <div className="flex flex-wrap gap-2">
-          <button className="btn btn-sm btn-primary" disabled={!ready} onClick={() => void record()}>{job || tab.recording ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Record result</button>
-          <button className="btn btn-sm" disabled={!ready} onClick={() => void highlight()} title="Save the words selected on the page"><Highlighter className="h-3.5 w-3.5" /> Highlight</button>
+          <button className="btn btn-sm btn-primary" disabled={!ready} onClick={() => void record()}>{job || tab.recording ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Save page</button>
+          <button className="btn btn-sm" disabled={!ready} onClick={() => void highlight()} title="Save the selected text"><Highlighter className="h-3.5 w-3.5" /> Highlight</button>
           <button className="btn btn-sm" onClick={() => void act("front")}><Maximize2 className="h-3.5 w-3.5" /> Show window</button>
           <button className="btn btn-sm" disabled={!tab.url} onClick={() => void guard("Could not copy", async () => { await navigator.clipboard.writeText(tab.url); toast.success("Address copied"); })}><Copy className="h-3.5 w-3.5" /> Copy link</button>
           {tab.url && <a className="btn btn-sm" href={tab.url} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /> Open in my browser</a>}
@@ -161,7 +161,7 @@ function HighlightCard({ h, onOpen }: { h: Highlight; onOpen: () => void }) {
       <p className="text-xs text-faint" title={h.sha256}>{formatTime(h.created_at, zone)}, SHA-256 <span className="mono">{shortHash(h.sha256)}</span></p>
       <input className="input mt-2 w-full" dir="auto" value={note} maxLength={5000} onChange={(e) => setNote(e.target.value)} onBlur={() => note.trim() !== h.note && void run("The note was not saved", () => patch(`/api/browser/highlights/${h.id}`, { note }))} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} placeholder="Add a note" aria-label="Note" />
       <div className="mt-2 flex gap-1.5">
-        <button className="btn btn-sm" onClick={onOpen} title="Open the page and scroll to these words, if they are still there">Open at these words</button>
+        <button className="btn btn-sm" onClick={onOpen} title="Open the page and scroll to this text, if it is still there">Open at this text</button>
         <button className={`btn btn-sm ${sure ? "btn-danger" : ""}`} onBlur={() => setSure(false)} onClick={() => (sure ? void run("The highlight was not deleted", () => api(`/api/browser/highlights/${h.id}`, { method: "DELETE" })) : setSure(true))}><Trash2 className="h-3.5 w-3.5" /> {sure ? "Press again to delete" : "Delete"}</button>
       </div>
     </li>

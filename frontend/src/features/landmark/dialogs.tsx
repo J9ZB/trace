@@ -65,7 +65,7 @@ export function PhotoDialog({ start, title = "Photo on the pin", whole = false, 
           </>
         )}
       </div>
-      {kind === "video" && !whole && <p className="mt-3 text-xs text-muted">A video is shown with its first frame. For another frame, open the video in the viewer, stop at the frame and press Landmark there.</p>}
+      {kind === "video" && !whole && <p className="mt-3 text-xs text-muted">A video is shown with its first frame. For another frame, open the video in the viewer, stop at the frame and press Map there.</p>}
     </Modal>
   );
 }
@@ -105,7 +105,7 @@ export function BoardDialog({ pins, mapId, base, places, zoom, casePath, onClose
         <><p className="mb-2 text-sm">{state.done} of {state.all} added</p><ProgressBar value={state.done / state.all} /></>
       ) : (
         <p className="text-sm text-muted">
-          {there === null && !failed ? "Looking at the board" : fresh.length ? `${plural(fresh.length, "pin")} will become map cards, each with a small picture of the map around it.${fresh.length < pins.length ? ` ${plural(pins.length - fresh.length, "pin")} already there will be left alone.` : ""}` : "All pins of this map are on the board already."}
+          {there === null && !failed ? "Checking the board" : fresh.length ? `${plural(fresh.length, "pin")} will become map cards, each with a small picture of the map around it.${fresh.length < pins.length ? ` ${plural(pins.length - fresh.length, "pin")} already there stay as they are.` : ""}` : "All pins of this map are on the board already."}
         </p>
       )}
       {failed && <p className="mt-3 text-sm text-danger" role="alert">{failed}</p>}

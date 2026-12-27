@@ -8,6 +8,7 @@ import { useDisplayZone } from "@/lib/queries";
 import { EmptyState, ErrorState, Loading } from "@/components/ui";
 import { PostCard } from "@/features/posts/PostCard";
 import { AccountFilter } from "./LibraryPage";
+import { plural } from "@/lib/format";
 
 const LIMIT = 200;
 
@@ -57,11 +58,11 @@ export function PostsView({ account, setAccount }: { account: string; setAccount
         <button className="btn btn-sm" onClick={() => setDesc(!desc)} title="Sort by posted time">
           {desc ? <ArrowDownWideNarrow className="h-4 w-4" /> : <ArrowUpNarrowWide className="h-4 w-4" />} {desc ? "Newest first" : "Oldest first"}
         </button>
-        <span className="ml-auto text-xs text-muted">{query.data ? `${total.toLocaleString("en-US")} post${total === 1 ? "" : "s"}${filtered ? " match" : ""} · times in ${zone}` : ""}</span>
+        <span className="ml-auto text-xs text-muted">{query.data ? `${plural(total, "post")}${filtered ? " (filtered)" : ""}, times in ${zone}` : ""}</span>
       </div>
       {query.isLoading ? <Loading /> : query.error ? <ErrorState error={query.error} onRetry={() => query.refetch()} /> : total === 0 ? (
         filtered ? <EmptyState icon={<MessageSquareText className="h-8 w-8" />} title="No posts match these filters" /> : (
-          <EmptyState icon={<MessageSquareText className="h-8 w-8" />} title="No posts yet" body="Import a Facebook, Instagram or TikTok export, or record a post by hand." action={<Link className="btn btn-primary" to="/collect?tab=facebook">Import an export</Link>} />
+          <EmptyState icon={<MessageSquareText className="h-8 w-8" />} title="No posts yet" body="Import a Facebook, Instagram or TikTok export, or add a post by hand." action={<Link className="btn btn-primary" to="/collect?tab=facebook">Import an export</Link>} />
         )
       ) : (
         <>

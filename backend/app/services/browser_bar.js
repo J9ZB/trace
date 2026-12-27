@@ -32,12 +32,12 @@
     b.addEventListener("click", (e) => e.isTrusted && fn());
     return b;
   };
-  const mark = button("Highlight", "Save the marked text with this address and the time", () => {
+  const mark = button("Highlight", "Save the selected text with the address and the time", () => {
     const h = grab();
     if (h) say({ do: "highlight", ...h });
-    else note("Mark some text on the page first");
+    else note("Select some text on the page first");
   });
-  const record = button("Record result", "Save this page as evidence: picture, HTML and MHTML", () => {
+  const record = button("Save page", "Save this page as a picture, HTML and MHTML", () => {
     busy(true);
     say({ do: "record" });
   }, "main");
@@ -56,7 +56,7 @@
   };
   const busy = (on) => {
     record.disabled = on;
-    if (on) note("Recording this page…", true);
+    if (on) note("Saving this page…", true);
   };
 
   const paint = new CSSStyleSheet();

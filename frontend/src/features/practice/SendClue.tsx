@@ -34,7 +34,7 @@ export function SendClue({ start, onClose }: { start: Partial<ClueValues>; onClo
   return (
     <Modal title="Use as a clue" onClose={onClose} width={760}>
       {all.isLoading ? <Loading /> : all.error ? <ErrorState error={all.error} onRetry={() => void all.refetch()} /> : !usable.length ? (
-        <div className="space-y-4 py-4"><p className="text-[15px] text-muted">There is no exercise with a question yet. Add one first, then come back: what you entered here stays.</p><Link className="btn btn-primary" to="/practice" onClick={onClose}>Open Practice</Link></div>
+        <div className="space-y-4 py-4"><p className="text-[15px] text-muted">There is no exercise with a question yet. Add one first. What you entered here is kept.</p><Link className="btn btn-primary" to="/practice" onClick={onClose}>Open Practice</Link></div>
       ) : (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">

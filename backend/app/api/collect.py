@@ -44,7 +44,7 @@ def _batch_to_tree(batch: Path) -> tuple[Path, str]:
     """Rebuild the uploaded files under batch/tree/<relative path>. A single zip is returned as-is."""
     metas = sorted(batch.glob("*.json"))
     if not metas:
-        raise HTTPException(400, "The upload batch is empty")
+        raise HTTPException(400, "No files were uploaded")
     if len(metas) == 1:
         meta = json.loads(metas[0].read_text(encoding="utf-8"))
         if meta["name"].lower().endswith(".zip"):
@@ -120,7 +120,7 @@ def start_capture(body: CaptureIn, ctx: CaseContext = Depends(require_case)) -> 
             res["analysis_job"] = start_analysis(ctx, evidence_ids=res["new_evidence_ids"])["id"]
         return res
 
-    return job_to_dict(manager.submit("url.capture", run, ctx.root, f"Capturing {url}"))
+    return job_to_dict(manager.submit("url.capture", run, ctx.root, f"Saving {url}"))
 
 
 @router.get("/captures")
@@ -140,5 +140,5 @@ def get_capture(capture_id: int, ctx: CaseContext = Depends(require_case)) -> di
     with ctx.session() as s:
         c = s.get(Capture, capture_id)
     if not c:
-        raise HTTPException(404, "Capture not found")
+        raise HTTPException(404, "Saved page not found")
     return capture_svc.capture_dict(c)

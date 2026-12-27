@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { PinButton } from "@/features/pinned/PinButton";
 import { api, post } from "@/lib/api";
 import { toast } from "@/lib/stores";
-import { errorMessage } from "@/lib/format";
+import { errorMessage, plural } from "@/lib/format";
 import { LineChart } from "./LineChart";
 import { MainsMap } from "./MainsMap";
 import { signed, fmtHz, fmtTime } from "./scale";
@@ -147,7 +147,7 @@ function Body({ r, onSeek }: { r: Result; onSeek: (t: number) => void }) {
       return (
         <>
           <p className="mb-2">
-            {q.found ? `${q.candidates.length} place(s) to listen to. ` : "No candidate edit points were found. "}
+            {q.found ? `${plural(q.candidates.length, "place")} to listen to. ` : "No possible cuts were found. "}
             {q.phase_note}
           </p>
           {q.found && (
@@ -223,7 +223,7 @@ export function ResultCard({ r, evidenceId, shown, onShow, inReport, onReport, o
         <p className="mt-1">{r.result.method}</p>
         {r.result.caveats?.slice(1).map((c: string) => <p key={c} className="mt-1">{c}</p>)}
         <p className="mt-1">
-          Channel {r.channel}, {r.recipe.length ? `${r.recipe.length} edit(s) applied` : "original sound"}, {Object.entries(r.settings).filter(([k]) => k !== "reference_sha256").map(([k, v]) => `${k} ${v}`).join(", ")}
+          Channel {r.channel}, {r.recipe.length ? `${plural(r.recipe.length, "edit")} applied` : "original sound"}, {Object.entries(r.settings).filter(([k]) => k !== "reference_sha256").map(([k, v]) => `${k} ${v}`).join(", ")}
         </p>
       </details>
       <footer className="mt-2 flex flex-wrap items-center gap-1 border-t border-line pt-2">

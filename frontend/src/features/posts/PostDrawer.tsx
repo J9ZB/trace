@@ -101,7 +101,7 @@ function Body({ id }: { id: number }) {
                     </div>
                   ))}
                 </div>
-                <p className="mt-2 text-xs text-faint">Taken / uploaded times, IP and location above are what the platform export recorded, not values read from the files.</p>
+                <p className="mt-2 text-xs text-faint">These times, IP and location come from the social media export, not from the files.</p>
               </div>
             )}
             <Notes id={p.id} notes={p.notes} />

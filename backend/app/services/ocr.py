@@ -58,11 +58,11 @@ def resolve(languages: list[str] | None = None) -> tuple[str, str, str]:
     have = available_languages()
     missing = [lang for lang in want if lang not in have]
     if missing:
-        raise OcrUnavailable(f"OCR language data missing: {', '.join(missing)}. Run scripts\\get-models.ps1.")
+        raise OcrUnavailable(f"These languages are not installed: {', '.join(missing)}. Run scripts\\get-models.ps1.")
     for d in tessdata_dirs():
         if all((d / f"{lang}.traineddata").exists() for lang in want):
             return exe, str(d), "+".join(want)
-    raise OcrUnavailable("The chosen OCR languages are in different tessdata folders. Run scripts\\get-models.ps1.")
+    raise OcrUnavailable("The chosen languages are stored in different folders. Run scripts\\get-models.ps1.")
 
 
 def tesseract_version() -> str:

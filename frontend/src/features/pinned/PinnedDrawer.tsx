@@ -123,7 +123,7 @@ function Drawer({ casePath }: { casePath: string }) {
             {!data.pins.length && !data.sections.length && (
               <div className="px-4 pt-8">
                 <p className="title text-[27px] text-balance">Nothing pinned yet</p>
-                <p className="mt-3 text-[13.5px] leading-relaxed text-muted">Press <b className="text-fg">Pin</b> on a file, a video frame, a post, a place, a sound result, a horizon or a sun check. It stays here, on every screen, and goes into your report in this order.</p>
+                <p className="mt-3 text-[13.5px] leading-relaxed text-muted">Press <b className="text-fg">Pin</b> on a file, a video frame, a post or a place to keep it here. You can make a report from your pinned items.</p>
               </div>
             )}
             {filtered && !shown.size && <p className="px-4 pt-6 text-[13px] text-muted">Nothing pinned fits this search.</p>}
@@ -177,10 +177,10 @@ function SectionHead({ s, first, last, onStep, onEdit, onDelete }: { s: PinSecti
           onBlur={(e) => { const name = e.target.value.trim(); if (!name) e.target.value = s.name; else if (name !== s.name) onEdit({ name }); }} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
         <button className="btn btn-ghost btn-sm" onClick={() => onStep(-1)} disabled={first} aria-label={`Move section ${s.name} up`} title="Move up"><ArrowUp className="h-3.5 w-3.5" /></button>
         <button className="btn btn-ghost btn-sm" onClick={() => onStep(1)} disabled={last} aria-label={`Move section ${s.name} down`} title="Move down"><ArrowDown className="h-3.5 w-3.5" /></button>
-        <button className="btn btn-ghost btn-sm" onClick={onDelete} aria-label={`Delete section ${s.name}`} title="Delete this section. What is in it stays pinned."><Trash2 className="h-3.5 w-3.5" /></button>
+        <button className="btn btn-ghost btn-sm" onClick={onDelete} aria-label={`Delete section ${s.name}`} title="Delete this section. Its items stay pinned."><Trash2 className="h-3.5 w-3.5" /></button>
       </div>
       {edit || s.text ? (
-        <Note key={s.text} label="Text of the section" value={s.text} placeholder="What this part is about. It is printed in the report." focus={edit && !s.text} onSave={(text) => { onEdit({ text }); setEdit(false); }} />
+        <Note key={s.text} label="Text of the section" value={s.text} placeholder="Text for the report" focus={edit && !s.text} onSave={(text) => { onEdit({ text }); setEdit(false); }} />
       ) : <button className="text-xs text-faint hover:text-fg" onClick={() => setEdit(true)}>Write a text for the report</button>}
     </div>
   );
@@ -227,7 +227,7 @@ function Row({ pin: p, open, casePath, onToggle, onStep, onNote, onRemove }: { p
       </div>
       {open && (
         <div className="mt-1 space-y-2 pr-1 pl-5">
-          <Note key={p.note} label="Note" value={p.note} placeholder="Why this matters. It is printed in the report." onSave={onNote} />
+          <Note key={p.note} label="Note" value={p.note} placeholder="Note, also shown in the report" onSave={onNote} />
           <div className="flex flex-wrap gap-1.5">
             {!p.gone && (
               <>

@@ -53,7 +53,7 @@ test("phase 8 click-through: viewpoints, horizon, map, 3D, skyline comparison, e
   await page.locator('input[type="file"]').first().setInputFiles(photo);
   const nav = page.getByRole("navigation", { name: "Main" });
   await nav.getByRole("link", { name: /^Terrain/ }).click();
-  await expect(page.getByText("A viewpoint is a place where someone may have stood")).toBeVisible();
+  await expect(page.getByText("Add one to see the skyline from there")).toBeVisible();
   await expect(page.getByTestId("terrain-map")).toHaveAttribute("data-ready", "1", { timeout: 20_000 });
   await shot(page, "p8-01-empty");
 
@@ -75,7 +75,7 @@ test("phase 8 click-through: viewpoints, horizon, map, 3D, skyline comparison, e
   // wrong input is explained and cannot be saved
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByLabel("Latitude").fill("95");
-  await expect(page.getByText(/Give a latitude from -85 to 85/)).toBeVisible();
+  await expect(page.getByText(/Enter a latitude from -85 to 85/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Save and calculate" })).toBeDisabled();
   // pick on the map
   await page.getByRole("button", { name: "Pick on the map" }).click();

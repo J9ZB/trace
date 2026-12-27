@@ -66,7 +66,7 @@ def export_case(ctx: CaseContext, job: JobContext | None = None) -> dict[str, An
             for i, (src, arc) in enumerate(entries):
                 if job:
                     job.check_cancelled()
-                    job.update(i / total, f"Archiving {arc}")
+                    job.update(i / total, f"Packing {arc}")
                 sha, md5, size = hash_file(src)
                 manifest_files.append({"path": arc, "sha256": sha, "md5": md5, "size": size})
                 comp = zipfile.ZIP_STORED if src.suffix.lower() in STORED_EXT else zipfile.ZIP_DEFLATED
@@ -91,7 +91,7 @@ def export_case(ctx: CaseContext, job: JobContext | None = None) -> dict[str, An
         os.replace(tmp_out, out)
 
     if job:
-        job.update(0.99, "Hashing archive…", force=True)
+        job.update(0.99, "Finishing the project file…", force=True)
     sha, md5, size = hash_file(out)
     if job:
         job.update(1.0, f"Exported {out.name}", force=True)

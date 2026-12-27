@@ -74,10 +74,10 @@ test("phase 3 click-through: timeline lanes, flags, timezone, events, exports, 2
   await expect(page).toHaveURL(/\/collect$/);
   await page.getByRole("radio", { name: "Project" }).click();
   await page.getByTestId("file-input").setInputFiles([path.join(fixtures, "late_capture.jpg"), path.join(fixtures, "early_capture.jpg")]);
-  await expect(page.getByTestId("import-analysis")).toContainText("Metadata analysis finished", { timeout: 60_000 });
+  await expect(page.getByTestId("import-analysis")).toContainText("Metadata is ready", { timeout: 60_000 });
 
   // --- a manual post at 2024-05-10 11:00 Qatar (08:00Z) with both photos attached (same files → linked, not copied)
-  await page.getByRole("tab", { name: "Manual post entry" }).click();
+  await page.getByRole("tab", { name: "Add a post" }).click();
   await page.getByLabel("Platform").selectOption("x");
   await page.getByLabel("Handle").fill("timeline.subject");
   await page.getByLabel("Post text").fill("Two photos from the square #timeline");
@@ -93,7 +93,7 @@ test("phase 3 click-through: timeline lanes, flags, timezone, events, exports, 2
   await expect(page.getByTestId("timeline-range")).toContainText("3 items");
   await expect(page.getByTestId("timeline-range")).toContainText("from 2024-05-09 10:00:00 UTC+3");
   await expect(page.getByTestId("timeline-range")).toContainText("to 2024-05-10 12:00:00 UTC+3, span 1 d 2 h");
-  await expect(page.getByTestId("timeline-flags")).toContainText("1 item(s) captured after they were posted");
+  await expect(page.getByTestId("timeline-flags")).toContainText("1 item taken after posting");
   await shot(page, "p3-01-timeline-small");
 
   // hovering the connector end shows the gap; clicking the late photo shows the flag in the side panel
@@ -102,19 +102,19 @@ test("phase 3 click-through: timeline lanes, flags, timezone, events, exports, 2
   const media = (await page.evaluate(() => window.__timeline!.hits())).filter((h) => h.key.startsWith("ev:")).sort((a, b) => b.x - a.x);
   const [lateKey, earlyKey] = [media[0].key, media[1].key];
   await clickItem(page, (k) => k === lateKey);
-  await expect(panel).toContainText("captured 1 h after posting");
-  await expect(panel).toContainText("impossible as recorded");
+  await expect(panel).toContainText("taken 1 h after posting");
+  await expect(panel).toContainText("which cannot be right");
   await expect(panel).toContainText("EXIF DateTimeOriginal");
   const [hx, hy] = await itemPoint(page, (k) => k === lateKey);
   await page.mouse.move(hx - 2, hy);
   await page.mouse.move(hx, hy);
-  await expect(page.getByTestId("timeline-tooltip")).toContainText("Captured 1 h after it was posted");
+  await expect(page.getByTestId("timeline-tooltip")).toContainText("Taken 1 h after it was posted");
   await shot(page, "p3-02-flag-selected");
   await clickItem(page, (k) => k === earlyKey);
-  await expect(panel).toContainText("posted 1 d 1 h after capture");
+  await expect(panel).toContainText("posted 1 d 1 h after it was taken");
 
   // --- by post time: both photos move to the post time
-  await page.getByRole("radio", { name: "By post time" }).click();
+  await page.getByRole("radio", { name: "By time posted" }).click();
   await expect(page.getByTestId("timeline-range")).toContainText("from 2024-05-09 10:00:00 UTC+3"); // range still covers the capture times
   // the canvas redraws on its next frame, so wait for the new positions: both items, stacked at the same time
   await expect.poll(() => page.evaluate(() => {
@@ -122,14 +122,14 @@ test("phase 3 click-through: timeline lanes, flags, timezone, events, exports, 2
     return { items: xs.length, places: new Set(xs).size };
   })).toEqual({ items: 2, places: 1 });
   await shot(page, "p3-03-by-post-time");
-  await page.getByRole("radio", { name: "By capture time" }).click();
+  await page.getByRole("radio", { name: "By time taken" }).click();
 
   // --- external events from CSV (mixed timezones)
   await importCsv(page, "events_small.csv");
   await expect(page.getByTestId("timeline-range")).toContainText("7 items");
   await expect(page.getByTestId("timeline-range")).toContainText("from 2024-05-02 12:00:00 UTC+3"); // 09:00Z protest
   await clickItem(page, (k) => k.startsWith("event:"));
-  await expect(panel).toContainText("External event");
+  await expect(panel).toContainText("Event");
 
   // --- timezone switch shifts every label by the offset
   const tickCheck = async (offsetH: number) => {
@@ -192,7 +192,7 @@ test("phase 3 click-through: timeline lanes, flags, timezone, events, exports, 2
   expect(csv).toContain("capture_after_post");
 
   await page.getByRole("button", { name: "Fit" }).click();
-  await page.getByRole("button", { name: "Until marker" }).click();
+  await page.getByRole("button", { name: "End line" }).click();
   await expect(page.getByTestId("timeline-until")).toBeVisible();
   // drag the marker's handle (on the axis, 75 % across) to 40 % across: before the photos and the post
   {
@@ -218,7 +218,7 @@ test("phase 3 click-through: timeline lanes, flags, timezone, events, exports, 2
   expect(doc.count).toBeLessThan(7);
   expect(doc.items.every((i: { placed_utc: string }) => i.placed_utc <= doc.until)).toBe(true);
   await shot(page, "p3-06-until-marker");
-  await page.getByRole("button", { name: "Remove until marker" }).click();
+  await page.getByRole("button", { name: "Remove end line" }).click();
 
   await page.getByRole("group", { name: "Export" }).getByRole("button", { name: "PNG" }).click();
   await expect(exp).toContainText(".png");
@@ -241,7 +241,7 @@ test("phase 3 click-through: timeline lanes, flags, timezone, events, exports, 2
   expect(colours.colours).toBeGreaterThan(30); // not blank
 
   await page.getByRole("button", { name: "Legend" }).click();
-  await expect(page.getByTestId("timeline-legend")).toContainText("Captured after posting");
+  await expect(page.getByTestId("timeline-legend")).toContainText("Taken after posting");
   await shot(page, "p3-07-legend-exported");
   await page.getByRole("button", { name: "Legend" }).click();
 

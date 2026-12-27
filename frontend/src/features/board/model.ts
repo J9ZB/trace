@@ -1,6 +1,7 @@
 /** The board as plain data, and pure functions on it. No React and no network here, so all of it is unit-tested. */
 
 export type CardType = "media" | "person" | "post" | "link" | "note" | "text" | "map" | "model";
+import { plural } from "@/lib/format";
 
 export interface Card {
   id: string;
@@ -356,8 +357,7 @@ export function matches(c: Card, info: CardInfo | undefined, q: string): boolean
 }
 
 export const counts = (s: Snap): string => {
-  const n = (k: number, w: string) => `${k} ${w}${k === 1 ? "" : "s"}`;
-  return [n(Object.keys(s.cards).length, "card"), n(Object.keys(s.groups).length, "group"), n(Object.keys(s.edges).length, "thread")].join(", ");
+  return [plural(Object.keys(s.cards).length, "card"), plural(Object.keys(s.groups).length, "group"), plural(Object.keys(s.edges).length, "thread")].join(", ");
 };
 
 /** Only web addresses become links: never javascript: or file:. */

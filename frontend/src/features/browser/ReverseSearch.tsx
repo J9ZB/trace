@@ -61,7 +61,7 @@ function Dialog({ id, frame, onClose }: { id: number; frame: number | null; onCl
     <Modal title="Reverse image search" onClose={onClose} width={720} top>
       {!ready ? (
         <>
-          <p className="mb-3 text-[13px] text-muted">Drag over the picture to search only for that part. One building or one sign often finds more than the whole picture.</p>
+          <p className="mb-3 text-[13px] text-muted">Drag over the picture to search for only that part. One building or sign often gives better results than the whole picture.</p>
           <CropBox src={caseUrl(`/api/browser/reverse/picture/${id}${frame !== null ? `?frame=${frame}` : ""}`)} crop={crop} onChange={setCrop} className="max-h-[38vh]" />
           <div className="mt-2 h-8">{crop && <button className="btn btn-sm" onClick={() => setCrop(null)}>Whole picture</button>}</div>
           {engines.error && <ErrorState error={engines.error} onRetry={() => void engines.refetch()} />}
@@ -69,7 +69,7 @@ function Dialog({ id, frame, onClose }: { id: number; frame: number | null; onCl
             <legend className="label">Search on</legend>
             {engines.data?.map((e) => <label key={e.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!off.includes(e.id)} onChange={(x) => setOff((o) => (x.target.checked ? o.filter((i) => i !== e.id) : [...o, e.id]))} /> {e.name}</label>)}
           </fieldset>
-          <p className="mt-4 text-[13px] leading-relaxed text-muted">Trace copies the picture and opens the pages. Nothing is sent until you paste the picture there; then that company has it. The copy holds no camera, time or location data.</p>
+          <p className="mt-4 text-[13px] leading-relaxed text-muted">Trace copies the picture and opens the websites. Paste the picture there with Ctrl+V. Nothing is sent before you paste it, and the copy has no camera or location data.</p>
           <div className="mt-5 flex flex-wrap justify-end gap-2">
             <button className="btn" disabled={!chosen.length || !!busy} onClick={() => void start(false)}>{busy === "copy" && <Loader2 className="h-4 w-4 animate-spin" />} Copy, use my browser</button>
             <button className="btn btn-primary" disabled={!chosen.length || !!busy} onClick={() => void start(true)}>{busy === "inside" && <Loader2 className="h-4 w-4 animate-spin" />} Copy and open in Trace's browser</button>
@@ -78,7 +78,7 @@ function Dialog({ id, frame, onClose }: { id: number; frame: number | null; onCl
       ) : (
         <>
           <div className="flex gap-4">
-            <img src={caseUrl(ready.url)} alt="The copy that was prepared" className="max-h-44 max-w-[45%] rounded bg-well object-contain" />
+            <img src={caseUrl(ready.url)} alt="The copied picture" className="max-h-44 max-w-[45%] rounded bg-well object-contain" />
             <div className="min-w-0 flex-1 space-y-2 text-[13px]">
               <p className="text-base font-semibold" role="status">{copied ? "The picture is copied." : "The picture is ready."}</p>
               <p className="text-muted">{copied ? "On each page, click where it says and press Ctrl+V." : "This browser did not allow copying it. Save the copy and drop the file on the search page."}</p>
@@ -97,7 +97,7 @@ function Dialog({ id, frame, onClose }: { id: number; frame: number | null; onCl
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-[13px] text-muted">Found something? In Trace's browser, press Record result and the result is saved with its hash.</p>
+          <p className="mt-4 text-[13px] text-muted">Found something? Press Save page in Trace's browser to keep it.</p>
           <div className="mt-5 flex justify-end gap-2"><button className="btn" onClick={() => setReady(null)}>Search another part</button><button className="btn btn-primary" onClick={onClose}>Done</button></div>
         </>
       )}

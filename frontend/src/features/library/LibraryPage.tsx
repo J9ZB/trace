@@ -9,7 +9,7 @@ import { get, type CaptureRecord, type LibraryItem } from "@/lib/api";
 import { useCurrentCase, useDisplayZone } from "@/lib/queries";
 import { useUi } from "@/lib/stores";
 import { formatTime } from "@/lib/time";
-import { formatBytes, formatDuration } from "@/lib/format";
+import { formatBytes, formatDuration, plural } from "@/lib/format";
 import { EmptyState, ErrorState, Loading } from "@/components/ui";
 import { KindChip, Thumb } from "@/components/evidence";
 
@@ -27,7 +27,7 @@ function loadView(): View {
 const VIEWS = [
   { id: "media", label: "Media" },
   { id: "posts", label: "Posts" },
-  { id: "captures", label: "Captures" },
+  { id: "captures", label: "Saved pages" },
 ] as const;
 
 export function LibraryPage() {
@@ -142,7 +142,7 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
   return (
     <>
       <div className="flex items-center gap-3 px-6 pt-4 text-xs text-muted">
-        <span className="flex-1">{query.data ? `${total.toLocaleString("en-US")} item${total === 1 ? "" : "s"}${filtered ? " match the filters" : ""}, times in ${zone}` : "Everything you put in"}</span>
+        <span className="flex-1">{query.data ? `${plural(total, "item")}${filtered ? " (filtered)" : ""}, times in ${zone}` : "All your files"}</span>
         <div className="flex rounded-md border border-line-strong p-0.5">
           <button className={`rounded px-2 py-1 ${view === "grid" ? "bg-raised text-accent" : "text-faint"}`} onClick={() => setView("grid")} aria-label="Grid view" aria-pressed={view === "grid"}>
             <LayoutGrid className="h-4 w-4" />
@@ -156,7 +156,7 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-56 flex-1">
             <Search className="pointer-events-none absolute top-2 left-2.5 h-4 w-4 text-faint" />
-            <input className="input pl-8" placeholder="Search name, hash, camera, notes…" value={qInput} onChange={(e) => setQInput(e.target.value)} />
+            <input className="input pl-8" placeholder="Search name, camera, notes…" value={qInput} onChange={(e) => setQInput(e.target.value)} />
           </div>
           <select className="input w-32" value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind">
             <option value="">All kinds</option>
@@ -164,8 +164,8 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
           </select>
           <select className="input w-32" value={gps} onChange={(e) => setGps(e.target.value)} aria-label="Location">
             <option value="">Any location</option>
-            <option value="true">Has GPS</option>
-            <option value="false">No GPS</option>
+            <option value="true">With location</option>
+            <option value="false">Without location</option>
           </select>
           <AccountFilter value={account} onChange={setAccount} />
           <select className="input w-37" value={source} onChange={(e) => setSource(e.target.value)} aria-label="Source">
@@ -173,13 +173,13 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
             {Object.entries(SOURCE_LABEL).filter(([k]) => k !== "manual").map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
           <select className="input w-37" value={analysed} onChange={(e) => setAnalysed(e.target.value)} aria-label="Analysis state">
-            <option value="">Analysed or not</option>
+            <option value="">Any state</option>
             <option value="true">Analysed</option>
             <option value="false">Not analysed yet</option>
           </select>
           <select className="input w-37" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by">
             <option value="id">Sort: import order</option>
-            <option value="captured">Sort: capture time</option>
+            <option value="captured">Sort: date taken</option>
             <option value="name">Sort: name</option>
             <option value="size">Sort: size</option>
           </select>
@@ -199,9 +199,9 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
             ) : (
               <EmptyState
                 icon={<Images className="h-9 w-9" strokeWidth={1.4} />}
-                title="No evidence yet"
-                body="Import files on the Collect screen. They are hashed and analysed automatically."
-                action={<Link to="/collect" className="btn btn-primary">Go to Collect</Link>}
+                title="No files yet"
+                body="Drop files anywhere, or choose them on the Import screen."
+                action={<Link to="/collect" className="btn btn-primary">Import files</Link>}
               />
             )}
           </div>
@@ -237,9 +237,9 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
                     <KindChip kind={it.kind} />
                     <span className="truncate">{formatBytes(it.size)}</span>
                   </div>
-                  <div className={`mt-1 flex items-center gap-1 truncate text-xs ${it.capture_time_weak ? "text-warn" : "text-muted"}`} title={it.capture_time_weak ? "Weak time source: file modified time" : "Capture time"}>
+                  <div className={`mt-1 flex items-center gap-1 truncate text-xs ${it.capture_time_weak ? "text-warn" : "text-muted"}`} title={it.capture_time_weak ? "Only the date of the file is known, not when it was taken" : "Date taken"}>
                     <Clock className="h-3 w-3 shrink-0" />
-                    {it.capture_time_utc ? formatTime(it.capture_time_utc, zone, { seconds: false }) : "No capture time"}
+                    {it.capture_time_utc ? formatTime(it.capture_time_utc, zone, { seconds: false }) : "No date"}
                   </div>
                 </div>
               </button>
@@ -254,7 +254,7 @@ function MediaView({ account, setAccount }: { account: string; setAccount: (a: s
                   <th className="w-14 px-3 py-2 font-medium" />
                   <th className="px-3 py-2 font-medium">Name</th>
                   <th className="px-3 py-2 font-medium">Kind</th>
-                  <th className="px-3 py-2 font-medium">Captured</th>
+                  <th className="px-3 py-2 font-medium">Taken</th>
                   <th className="px-3 py-2 font-medium">Dimensions / duration</th>
                   <th className="px-3 py-2 font-medium">GPS</th>
                   <th className="px-3 py-2 font-medium">Size</th>

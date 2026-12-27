@@ -392,7 +392,7 @@ def test_capture_failure_is_reported_and_audited(client, open_case):
     port = s.getsockname()[1]
     s.close()  # nothing listens here now
     job = _capture(client, f"http://127.0.0.1:{port}/", expect="failed")
-    assert job["error"].startswith("Could not capture the page")
+    assert job["error"].startswith("Could not save the page")
     assert len(audit(client, "capture.fail")) == 1
     assert client.post("/api/collect/capture", json={"url": "file:///C:/Windows"}).status_code == 400
     assert client.get("/api/evidence").json()["total"] == 0

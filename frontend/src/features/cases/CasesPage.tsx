@@ -24,7 +24,7 @@ import { settleBoard } from "@/features/board/store";
 import { useCurrentCase, useDisplayZone } from "@/lib/queries";
 import { waitForJob } from "@/lib/ws";
 import { toast, useUi } from "@/lib/stores";
-import { errorMessage, formatBytes, plural, shortHash } from "@/lib/format";
+import { errorMessage, formatBytes, noun, plural, shortHash } from "@/lib/format";
 import { formatTime, localTimeZone } from "@/lib/time";
 import { ErrorState, Field, Loading, ProgressBar, Section } from "@/components/ui";
 import { JobProgress } from "@/components/JobProgress";
@@ -54,13 +54,13 @@ export function CasesPage() {
       </Lamp>
       <div className="space-y-12 p-8">
         <SetupStrip />
-        <Questions />
+        <Tools />
         <Contents c={current} />
         <section aria-labelledby="projects">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 id="projects" className="title text-[34px]">Projects</h2>
-              <p className="mt-1 max-w-2xl text-[13px] text-muted">You never need one. Make a project when you want the files, notes and maps of one subject kept apart.</p>
+              <p className="mt-1 max-w-2xl text-[13px] text-muted">Optional. Use a project to keep the files, notes and maps of one topic together.</p>
             </div>
             {!showNew && <button className="btn" onClick={() => setShowNew(true)}><Plus className="h-4 w-4" /> New project</button>}
           </div>
@@ -112,7 +112,7 @@ function Start({ c }: { c: CaseInfo }) {
 
   return (
     <div data-testid="current-case">
-      <h1 dir="auto" className="title line-clamp-3 max-w-5xl pb-[0.12em] text-[clamp(56px,8vw,112px)] !leading-[0.88] break-words" title={c.name}>{c.is_workspace ? "Drop it in, find out" : c.name}</h1>
+      <h1 dir="auto" className="title line-clamp-3 max-w-5xl pb-[0.12em] text-[clamp(56px,8vw,112px)] !leading-[0.88] break-words" title={c.name}>{c.is_workspace ? "Drop a file to start" : c.name}</h1>
       {c.description && <p dir="auto" className="mt-4 line-clamp-2 max-w-2xl text-[16px] leading-relaxed text-lamp-ink">{c.description}</p>}
       <form className="mt-5 flex max-w-3xl flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void go(); }}>
         <input className="h-13 min-w-0 flex-[1_1_20rem] rounded-md border border-lamp-ink/45 bg-lamp-deep/80 px-4 text-[16px] text-fg outline-none placeholder:text-lamp-ink focus:border-accent" dir="auto" value={text} onChange={(e) => { setText(e.target.value); setWords(""); }} placeholder="Paste a link, coordinates or the name of a place" aria-label="Link, coordinates or place name" spellCheck={false} />
@@ -139,28 +139,28 @@ function Start({ c }: { c: CaseInfo }) {
 
 const PICTURES = "image/*,video/*";
 
-/** Starts from what you want to know, not from the name of a tool. */
-function Questions() {
+/** The tools that begin with a file, and the ones that begin with a place or a time. */
+function Tools() {
   const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
   const then = useRef<(id: number) => void>(() => undefined);
   const { openViewer, setReverse, setOpenEvidence, setMaker, setCompare } = useUi();
   const list: [string, string, LucideIcon, string, (id: number) => void][] = [
-    ["Where else is it online?", "Reverse search with Google, Yandex, Bing and TinEye", ScanSearch, PICTURES, (id) => setReverse({ id, frame: null })],
-    ["Was it edited?", "Error levels, noise, copied areas, sharper detail", Wand2, PICTURES, (id) => openViewer({ id })],
-    ["What is hiding in the file?", "Camera, time, position and every other tag", FileSearch, "", (id) => setOpenEvidence(id)],
-    ["What does it look like from behind?", "A 3D model of anything, made from one photo", Box, "image/*", (id) => setMaker({ id, frame: null })],
-    ["Are these two the same?", "Two pictures laid over each other, lined up and compared", Images, "image/*", (id) => setCompare({ a: { id, frame: null }, b: null })],
-    ["What can I hear?", "Spectrogram, power hum, cuts and quiet sounds", AudioWaveform, "audio/*,video/*", (id) => navigate(`/audio?id=${id}`)],
+    ["Reverse image search", "Search with Google Lens, Yandex, Bing and TinEye", ScanSearch, PICTURES, (id) => setReverse({ id, frame: null })],
+    ["Photo and video viewer", "Zoom, sharpen, brighten and check for editing", Wand2, PICTURES, (id) => openViewer({ id })],
+    ["Metadata", "Camera, date, location and everything else in a file", FileSearch, "", (id) => setOpenEvidence(id)],
+    ["Photo to 3D model", "Turn one photo into a 3D model", Box, "image/*", (id) => setMaker({ id, frame: null })],
+    ["Compare pictures", "Slide, blend or line up two pictures", Images, "image/*", (id) => setCompare({ a: { id, frame: null }, b: null })],
+    ["Audio analysis", "Spectrogram, noise filters, mains hum and cuts", AudioWaveform, "audio/*,video/*", (id) => navigate(`/audio?id=${id}`)],
   ];
   const places: [string, string, LucideIcon, string][] = [
-    ["Where is this place?", "Pins, photos, distances and areas on satellite maps", MapPin, "/landmark"],
-    ["Which hills are those?", "The skyline from any point on Earth, next to your photo", Mountain, "/terrain"],
-    ["Which country is it?", "Sockets, signs and phone numbers, things nearby, the weather", Earth, "/where"],
-    ["What time was it?", "The clock, the date or the place, from a shadow", Sun, "/sun"],
-    ["How does it fit together?", "People, posts, photos and maps on one wall", Network, "/board"],
-    ["When did it happen?", "Everything with a time, in order", Clock, "/timeline"],
-    ["Can I solve this one?", "OSINT exercises: your clues, your answer, then the solution", Lightbulb, "/practice"],
+    ["Map", "Satellite map with pins, photos and measurements", MapPin, "/landmark"],
+    ["Find location", "Find the country, nearby places and past weather", Earth, "/where"],
+    ["Terrain", "Compare hills and skylines with your photo", Mountain, "/terrain"],
+    ["Sun and shadow", "Find the time, date or place from a shadow", Sun, "/sun"],
+    ["Board", "Connect people, posts, photos and maps", Network, "/board"],
+    ["Timeline", "Photos, posts and events in order of time", Clock, "/timeline"],
+    ["OSINT practice", "Solve exercises and check your answers", Lightbulb, "/practice"],
   ];
   const row = (title: string, sub: string, Icon: LucideIcon, onClick: () => void) => (
     <li key={title}>
@@ -174,7 +174,7 @@ function Questions() {
     </li>
   );
   return (
-    <section aria-label="What do you want to know?" data-testid="questions">
+    <section aria-label="Tools" data-testid="questions">
       <input ref={input} type="file" hidden data-testid="question-file" onChange={(e) => { void takeIn(filesFromInput(e.target.files), (items) => then.current(items[0].id)); e.target.value = ""; }} />
       <div className="grid gap-x-14 lg:grid-cols-2">
         <ul>{list.map(([t, s, I, accept, open]) => row(t, s, I, () => {
@@ -206,7 +206,7 @@ function NewCaseForm({ onClose }: { onClose: () => void }) {
     mutationFn: () => post<CaseInfo>("/api/cases", { name, description, timezone_default: tz, examiner_name: examiner }),
     onSuccess: async (c) => {
       await caseChanged(qc);
-      toast.success("Project made", c.path);
+      toast.success("Project made", c.name);
       onClose();
       navigate("/collect");
     },
@@ -233,7 +233,7 @@ function NewCaseForm({ onClose }: { onClose: () => void }) {
         <Field label="Project name *">
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus required placeholder="e.g. The photo from the harbour" />
         </Field>
-        <Field label="Your name" hint="Optional. Written next to every step in the log.">
+        <Field label="Your name" hint="Optional. Shown in the activity log.">
           <input className="input" value={examiner} onChange={(e) => setExaminer(e.target.value)} placeholder="Name or nickname" />
         </Field>
         <Field label="Timezone" hint={tzValid ? "Used to show times when the clock below is set to “Project”." : "This timezone is not known. Pick one from the list."}>
@@ -281,11 +281,11 @@ function Latest({ count }: { count: number }) {
 }
 
 const KIND_NAMES: Record<string, [string, string]> = {
-  image: ["photo or image", "photos and images"],
+  image: ["picture", "pictures"],
   video: ["video", "videos"],
   audio: ["audio file", "audio files"],
   document: ["document", "documents"],
-  webcapture: ["page capture", "page captures"],
+  webcapture: ["saved page", "saved pages"],
   model3d: ["3D model", "3D models"],
   other: ["other file", "other files"],
 };
@@ -334,9 +334,9 @@ function Contents({ c }: { c: CaseInfo }) {
         </div>
       </div>
       <dl className="flex flex-wrap gap-x-12 gap-y-5">
-        {kinds.map(([k, n]) => fact(k, n ?? 0, (KIND_NAMES[k] ?? KIND_NAMES.other)[n === 1 ? 0 : 1]))}
-        {fact("posts", c.post_count, c.post_count === 1 ? "post" : "posts")}
-        {fact("log", c.log_count, c.log_count === 1 ? "step in the log" : "steps in the log")}
+        {kinds.map(([k, n]) => fact(k, n ?? 0, noun(n ?? 0, ...(KIND_NAMES[k] ?? KIND_NAMES.other))))}
+        {fact("posts", c.post_count, noun(c.post_count, "post"))}
+        {fact("log", c.log_count, noun(c.log_count, "log entry", "log entries"))}
       </dl>
       <div className="mono mt-4 truncate text-faint" title={c.path}>{c.path}</div>
       {exports && exports.length > 0 && (
@@ -484,14 +484,14 @@ function ImportArchive() {
   });
 
   return (
-    <Section title="Bring one back from an archive (.tracecase)">
+    <Section title="Import a project (.tracecase)">
       <p className="mb-4 text-[13px] text-muted">
-        Every file is checked against the list and the hashes inside the archive. If anything does not match, nothing is imported.
+        Open a project that was exported from Trace. Every file is checked first.
       </p>
       <div className="flex flex-wrap gap-2">
         <input ref={fileRef} type="file" accept=".tracecase,.zip" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
         <button className="btn" disabled={busy} onClick={() => fileRef.current?.click()}>
-          <Upload className="h-4 w-4" /> Choose archive…
+          <Upload className="h-4 w-4" /> Choose file…
         </button>
       </div>
       <form
@@ -501,7 +501,7 @@ function ImportArchive() {
           if (path.trim()) void run(() => post<Job>("/api/cases/import-path", { path: path.trim().replace(/^"|"$/g, "") }));
         }}
       >
-        <input className="input" placeholder="Or paste the path of the archive" value={path} onChange={(e) => setPath(e.target.value)} />
+        <input className="input" placeholder="Or paste the path of the file" value={path} onChange={(e) => setPath(e.target.value)} />
         <button className="btn" type="submit" disabled={!path.trim() || busy}>Import</button>
       </form>
       {upload !== null && (
@@ -514,12 +514,12 @@ function ImportArchive() {
       {result?.ok === true && (
         <div className="mt-4 rounded-md border border-ok/40 bg-ok/8 p-3 text-[13px]" data-testid="import-result">
           <div className="flex items-center gap-2 font-medium text-ok">
-            <ShieldCheck className="h-4 w-4" /> Archive verified and imported
+            <ShieldCheck className="h-4 w-4" /> Project imported
           </div>
           <ul className="mt-2 space-y-0.5 text-xs text-muted">
-            <li>{plural(result.r.files_verified, "file")} matched the manifest</li>
-            <li>{plural(result.r.evidence_verified, "item")} matched the recorded SHA-256</li>
-            <li>Log chain: {result.r.audit_chain_ok ? "intact" : <span className="text-danger">broken, look at the Log after opening</span>}</li>
+            <li>{plural(result.r.files_verified, "file")} checked</li>
+            <li>{plural(result.r.evidence_verified, "item")} unchanged</li>
+            <li>Activity log: {result.r.audit_chain_ok ? "intact" : <span className="text-danger">changed, see the activity log</span>}</li>
             <li className="mono truncate">Archive SHA-256 {result.r.archive_sha256}</li>
             <li className="mono truncate">{result.r.path}</li>
           </ul>

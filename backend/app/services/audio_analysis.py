@@ -596,7 +596,7 @@ def edits(r: Reader, t0: float, t1: float, mains: int | None = None, check: Chec
                   "moment; flagged from "
                   "6 dB in a third of the bands. Mains phase: straight lines fitted to 3 s before and after; flagged "
                   "from 25°.",
-        "caveats": ["Candidates to listen to, not proof of editing. Doors, fans, level control, pauses in recording "
+        "caveats": ["Places to listen to, not proof of editing. Doors, fans, level control, pauses in recording "
                     "and turning the "
                     "microphone cause the same signs.",
                     "A careful edit in a quiet room can leave no sign at all."],

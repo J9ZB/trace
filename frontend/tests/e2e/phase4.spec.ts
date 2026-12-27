@@ -72,7 +72,7 @@ test("phase 4 click-through: viewer, interpolation, filters, forensic views, ver
   await page.getByRole("button", { name: "Create and open" }).click();
   await expect(page).toHaveURL(/\/collect$/);
   await page.getByTestId("file-input").setInputFiles(["spliced.jpg", "clone.png", "filters_base.png", "frames.mp4"].map((f) => path.join(fixtures, f)));
-  await expect(page.getByTestId("import-analysis")).toContainText("Metadata analysis finished", { timeout: 90_000 });
+  await expect(page.getByTestId("import-analysis")).toContainText("Metadata is ready", { timeout: 90_000 });
 
   // --- open the spliced photo from the evidence drawer
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /^Library/ }).click();
@@ -84,7 +84,7 @@ test("phase 4 click-through: viewer, interpolation, filters, forensic views, ver
   await settled(page);
   let p = (await probe(page))!;
   expect([p.width, p.height]).toEqual([640, 480]);
-  await expect(viewer).toContainText("Existing pixels re-displayed — nothing generated. Enlargement by interpolation.");
+  await expect(viewer).toContainText("Real pixels only, nothing added");
   await shot(page, "p4-01-viewer-open");
 
   // --- zoom around the cursor, pixel readout, 1:1, interpolation tiles
@@ -111,7 +111,7 @@ test("phase 4 click-through: viewer, interpolation, filters, forensic views, ver
   await viewer.getByRole("button", { name: "Error level analysis" }).click();
   await settled(page);
   await expect(page.getByTestId("step-report")).toContainText("mean error");
-  await expect(viewer).toContainText("Editing checks are indicators");
+  await expect(viewer).toContainText("These checks give hints, not proof of editing");
   await shot(page, "p4-04-ela");
 
   // --- swipe compare: drag the divider
@@ -133,8 +133,8 @@ test("phase 4 click-through: viewer, interpolation, filters, forensic views, ver
   await viewer.getByRole("button", { name: /^Versions \(1\)/ }).click();
   await expect(page.getByTestId("versions-list")).toContainText("Error level analysis");
   await page.getByTestId("versions-list").getByRole("button", { name: "Verify" }).click();
-  await expect(page.getByTestId("verify-result")).toContainText("Stored file matches its recorded SHA-256");
-  await expect(page.getByTestId("verify-result")).toContainText("identical pixels");
+  await expect(page.getByTestId("verify-result")).toContainText("The file is unchanged");
+  await expect(page.getByTestId("verify-result")).toContainText("same picture");
   await shot(page, "p4-06-versions-verify");
   // saving the same pixels again does not create a second version
   await dismissToasts(page);
@@ -143,7 +143,7 @@ test("phase 4 click-through: viewer, interpolation, filters, forensic views, ver
   await expect(viewer.getByRole("button", { name: /^Versions \(1\)/ })).toBeVisible();
 
   // --- stacked adjustments + crop drawn on the image
-  await viewer.getByRole("button", { name: "Process" }).click();
+  await viewer.getByRole("button", { name: "Edit" }).click();
   await viewer.getByRole("button", { name: "Clear" }).click();
   await viewer.getByRole("button", { name: "CLAHE (local contrast)" }).click();
   await viewer.getByRole("button", { name: "Unsharp mask" }).click();
@@ -222,11 +222,11 @@ test("phase 4 click-through: viewer, interpolation, filters, forensic views, ver
   expect((await probe(page))!.expectedUrl).toContain("frame=37");
   await shot(page, "p4-13-video-frame38");
   await dismissToasts(page);
-  await viewer.getByRole("button", { name: "Grab frame" }).click();
+  await viewer.getByRole("button", { name: "Save frame" }).click();
   await expect(page.getByTestId("toaster")).toContainText("Frame saved");
   await viewer.getByRole("button", { name: /^Versions \(1\)/ }).click();
   await expect(page.getByTestId("versions-list")).toContainText("Frame 38");
-  await viewer.getByRole("button", { name: "Process" }).click();
+  await viewer.getByRole("button", { name: "Edit" }).click();
   await viewer.getByRole("button", { name: "Play" }).click();
   await expect.poll(async () => (await probe(page))!.playing, { timeout: 10_000 }).toBe(true);
   await page.waitForTimeout(600);
@@ -250,7 +250,7 @@ test("phase 4 click-through: viewer, interpolation, filters, forensic views, ver
 
   // --- the audit log has the derived files, verify and export
   await page.keyboard.press("Escape");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /^Log/ }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /^Activity log/ }).click();
   await expect(page.locator("body")).toContainText("derived.create");
   await expect(page.locator("body")).toContainText("viewer.export");
 

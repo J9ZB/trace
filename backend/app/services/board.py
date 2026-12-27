@@ -192,7 +192,7 @@ def _check_ref(s: Session, ctx: CaseContext, typ: str, ref: int | None, data: di
     elif typ in ("media", "model"):
         ev = s.get(Evidence, ref)
         if not ev:
-            raise BoardError(f"Evidence {ref} does not exist")
+            raise BoardError(f"File {ref} does not exist")
         if (ev.kind == "model3d") != (typ == "model"):
             raise BoardError(f"{ev.original_name} cannot be shown on a {typ} card")
         if (did := data.get("derived_id")) is not None:

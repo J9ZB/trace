@@ -1,70 +1,71 @@
-import {
-  AudioWaveform,
-  CircleHelp,
-  Earth,
-  Clock,
-  FileText,
-  FolderInput,
-  Globe,
-  House,
-  Images,
-  type LucideIcon,
-  Lightbulb,
-  MapPin,
-  Mountain,
-  Network,
-  ScanSearch,
-  ScrollText,
-  Settings,
-  Sun,
-  UserRound,
-  ChartColumn,
-} from "lucide-react";
-
-/** Phase that is currently built. Bump at the end of every phase. */
-export const BUILT_PHASE = 11;
+import { AudioWaveform, ChartColumn, CircleHelp, Clock, Earth, FileText, FolderInput, FolderOpen, Globe, House, Images, type LucideIcon, Lightbulb, MapPin, Mountain, Network, ScanSearch, ScrollText, Settings, Sun } from "lucide-react";
 
 export interface NavItem {
   path: string;
   label: string;
   icon: LucideIcon;
-  /** phase in which the screen becomes usable */
-  phase: number;
-  needsCase: boolean;
   description: string;
 }
 
-export const NAV: NavItem[] = [
-  { path: "/cases", label: "Home", icon: House, phase: 0, needsCase: false, description: "Start here: files, links, places and projects" },
-  { path: "/collect", label: "Collect", icon: FolderInput, phase: 0, needsCase: true, description: "Import files, platform exports, page captures and manual posts" },
-  { path: "/library", label: "Library", icon: Images, phase: 1, needsCase: true, description: "Everything you put in, with filters" },
-  { path: "/analysis", label: "Analysis", icon: ChartColumn, phase: 1, needsCase: true, description: "Metadata dashboard, duplicates, GPS" },
-  { path: "/texts", label: "Texts", icon: FileText, phase: 5, needsCase: true, description: "OCR and post text search" },
-  { path: "/objects", label: "Objects", icon: ScanSearch, phase: 5, needsCase: true, description: "Object detection browser" },
-  { path: "/board", label: "Board", icon: Network, phase: 6, needsCase: true, description: "People, posts, photos and maps on one wall" },
-  { path: "/timeline", label: "Timeline", icon: Clock, phase: 3, needsCase: true, description: "Capture, post and external-event timeline" },
-  { path: "/audio", label: "Audio Lab", icon: AudioWaveform, phase: 7, needsCase: true, description: "Spectrogram and ENF analysis" },
-  { path: "/terrain", label: "Terrain", icon: Mountain, phase: 8, needsCase: true, description: "Horizon, 3D ground and skyline comparison" },
-  { path: "/landmark", label: "Landmark", icon: MapPin, phase: 9, needsCase: true, description: "Satellite map with pins, photos and measurements" },
-  { path: "/browser", label: "Browser", icon: Globe, phase: 9, needsCase: true, description: "Browse, highlight and record web pages" },
-  { path: "/sun", label: "Sun", icon: Sun, phase: 9, needsCase: true, description: "Time, date and place from sun and shadow" },
-  { path: "/where", label: "Where", icon: Earth, phase: 11, needsCase: true, description: "Countries from clues, things that stand together, and the sky of a day" },
-  { path: "/practice", label: "Practice", icon: Lightbulb, phase: 9, needsCase: true, description: "Work through OSINT exercises and check yourself" },
-  { path: "/session", label: "Session", icon: UserRound, phase: 0, needsCase: true, description: "Your details, the accounts you look at, and work sessions" },
-  { path: "/settings", label: "Settings", icon: Settings, phase: 0, needsCase: false, description: "Your defaults, helper programs and folders" },
-  { path: "/help", label: "Help", icon: CircleHelp, phase: 10, needsCase: false, description: "What every screen does and how to use it" },
-  { path: "/log", label: "Log", icon: ScrollText, phase: 0, needsCase: true, description: "Audit log, chain verification, export" },
+export interface NavGroup {
+  /** heading above the items; the first group has none */
+  title: string;
+  items: NavItem[];
+}
+
+export const NAV_GROUPS: NavGroup[] = [
+  { title: "", items: [{ path: "/cases", label: "Home", icon: House, description: "Add files, open links, find places" }] },
+  {
+    title: "Files",
+    items: [
+      { path: "/collect", label: "Import", icon: FolderInput, description: "Add files, a social media export, a web page or a post" },
+      { path: "/library", label: "Library", icon: Images, description: "All your files, posts and saved pages" },
+    ],
+  },
+  {
+    title: "Inspect",
+    items: [
+      { path: "/analysis", label: "Metadata", icon: ChartColumn, description: "Camera, date, location and duplicates of all your files" },
+      { path: "/texts", label: "Text search", icon: FileText, description: "Search the text in pictures, videos, posts and pages" },
+      { path: "/objects", label: "Objects", icon: ScanSearch, description: "Cars, people and other things found in your pictures" },
+      { path: "/audio", label: "Audio", icon: AudioWaveform, description: "Spectrogram, filters and mains hum" },
+    ],
+  },
+  {
+    title: "Location",
+    items: [
+      { path: "/landmark", label: "Map", icon: MapPin, description: "Satellite map with pins, photos and measurements" },
+      { path: "/where", label: "Find location", icon: Earth, description: "Find the country, nearby places and past weather" },
+      { path: "/terrain", label: "Terrain", icon: Mountain, description: "Hills and skylines in 3D, compared with your photo" },
+      { path: "/sun", label: "Sun and shadow", icon: Sun, description: "Find the time, date or place from a shadow" },
+    ],
+  },
+  {
+    title: "Work",
+    items: [
+      { path: "/board", label: "Board", icon: Network, description: "Connect people, posts, photos and maps" },
+      { path: "/timeline", label: "Timeline", icon: Clock, description: "Photos, posts and events in order of time" },
+      { path: "/browser", label: "Browser", icon: Globe, description: "Browse the web, highlight text and save pages" },
+      { path: "/practice", label: "Practice", icon: Lightbulb, description: "Solve OSINT exercises and check your answers" },
+    ],
+  },
+  {
+    title: "Trace",
+    items: [
+      { path: "/session", label: "Project", icon: FolderOpen, description: "Project details, accounts and work sessions" },
+      { path: "/log", label: "Activity log", icon: ScrollText, description: "Everything that was done in this project" },
+      { path: "/settings", label: "Settings", icon: Settings, description: "Language, defaults, folders and helper programs" },
+      { path: "/help", label: "Help", icon: CircleHelp, description: "How to use every screen" },
+    ],
+  },
 ];
 
-/** Number keys 1 to 9 open the first nine screens that are built, in menu order. */
-export const DIGIT_NAV: NavItem[] = NAV.filter((n) => n.phase <= BUILT_PHASE).slice(0, 9);
+export const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
+
+/** Number keys 1 to 9 open the first nine screens, in menu order. */
+export const DIGIT_NAV: NavItem[] = NAV.slice(0, 9);
 
 export function digitFor(path: string): string | null {
   const i = DIGIT_NAV.findIndex((n) => n.path === path);
   return i < 0 ? null : String(i + 1);
-}
-
-/** In production builds, screens from future phases are hidden entirely. */
-export function visibleNav(): NavItem[] {
-  return import.meta.env.DEV ? NAV : NAV.filter((n) => n.phase <= BUILT_PHASE);
 }

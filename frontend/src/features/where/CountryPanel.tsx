@@ -36,7 +36,7 @@ export function CountryPanel() {
       <Chosen c={c} />
       <Found c={c} />
       <div className="space-y-5">
-        <h2 className="text-[15px] font-semibold">What do you see or hear?</h2>
+        <h2 className="text-[15px] font-semibold">Add a clue</h2>
         <Choice c={c} kind="side" name="Cars drive on the" options={[["L", "Left"], ["R", "Right"]]} />
         <Choice c={c} kind="half" name="Half of the world" options={[["N", "Northern"], ["S", "Southern"]]} hint="Far from the equator, the noon sun stands in the south in the northern half and in the north in the southern half." />
         <Choice c={c} kind="hz" name="Mains hum" options={[["50", "50 Hz"], ["60", "60 Hz"]]} hint="The Audio Lab measures it in a recording." />
@@ -65,7 +65,7 @@ export function CountryPanel() {
 }
 
 function Chosen({ c }: { c: Clues }) {
-  if (!c.clues.length) return <p className="text-[13px] leading-relaxed text-muted">Add everything you notice in the picture, the sound or the text. Each clue takes countries off the map.</p>;
+  if (!c.clues.length) return <p className="text-[13px] leading-relaxed text-muted">Add everything you notice in the picture, the sound or the text. Each clue removes countries from the map.</p>;
   return (
     <section>
       <div className="mb-1 flex items-baseline justify-between"><h2 className="text-[15px] font-semibold">Your clues</h2><button className="btn btn-ghost btn-sm" onClick={c.clear}>Remove all</button></div>

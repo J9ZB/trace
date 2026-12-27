@@ -24,7 +24,7 @@ class RunRequest(BaseModel):
 
 
 def start_analysis(ctx: CaseContext, force: bool = False, evidence_ids: list[int] | None = None) -> dict[str, Any]:
-    label = "Re-analysing all evidence" if force else "Analysing new evidence"
+    label = "Reading all files again" if force else "Reading new files"
 
     def work(j: JobContext) -> Any:
         result = analysis.run(ctx, j, force, evidence_ids)
@@ -156,7 +156,7 @@ def report_file(name: str, ctx: CaseContext = Depends(require_case)) -> FileResp
         raise HTTPException(404)
     f = ctx.exports / name
     if not f.exists():
-        raise HTTPException(404, "Not generated yet — run the analysis first.")
+        raise HTTPException(404, "Not made yet. Read the metadata first.")
     media = "text/csv; charset=utf-8" if name.endswith(".csv") else "text/markdown; charset=utf-8"
     return FileResponse(f, media_type=media, filename=f"{ctx.info().slug}-{name}", content_disposition_type="inline")
 

@@ -121,7 +121,7 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
   const updateStep = useCallback((uid: number, values: StepValues) => setSteps((ss) => ss.map((s) => (s.uid === uid ? { ...s, values } : s))), []);
   const onToolChange = useCallback((t: Tool) => editStep && updateStep(editStep.uid, applyTool(editStep.values, t)), [editStep, updateStep]);
   const addStep = (op: OpSchema) => {
-    if (steps.length >= (ops.data?.max_steps ?? 24)) return toast.error("Too many steps", `At most ${ops.data?.max_steps} steps in one recipe.`);
+    if (steps.length >= (ops.data?.max_steps ?? 24)) return toast.error("Too many steps", `At most ${ops.data?.max_steps} steps.`);
     const s: EditorStep = { uid: uidSeq++, enabled: true, values: defaults(op) };
     if (op.op === "reflection" && state?.width && state.height) {
       const side = Math.min(state.width, state.height) / 2; // a ball is round, so start with a circle in the middle
@@ -261,7 +261,7 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
     setEditing(null);
     if (d.frame_index !== null) goFrame(d.frame_index);
     setTab("process");
-    toast.info("Recipe loaded", `${d.label} — the canvas now re-runs it on the original.`);
+    toast.info("Steps loaded", `${d.label} is applied to the original.`);
   };
 
   const ev = info.data?.evidence;
@@ -271,8 +271,8 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
   const zoomPct = state ? Math.round(state.view.scale * 100) : 100;
 
   const frameKey = isVideo ? shownFrame : null;
-  const detections = dets.data?.detections ?? [];
-  const ocrResults = ocrRes.data?.results ?? [];
+  const detections = useMemo(() => dets.data?.detections ?? [], [dets.data]);
+  const ocrResults = useMemo(() => ocrRes.data?.results ?? [], [ocrRes.data]);
   const boxFrames = useMemo(() => {
     const src = overlay === "objects" ? detections.map((d) => d.frame_index) : overlay === "ocr" ? ocrResults.map((r) => r.frame_index) : [];
     return [...new Set(src.filter((n): n is number => n !== null))].sort((a, b) => a - b);
@@ -306,19 +306,19 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
           )}
         </div>
         {isVideo && (
-          <button className="btn btn-sm" disabled={save.isPending || playing} onClick={() => save.mutate({ recipe: [], frame })} title="Save this exact frame as a derived file (hashed, recorded)">
-            <Camera className="h-3.5 w-3.5" /> Grab frame
+          <button className="btn btn-sm" disabled={save.isPending || playing} onClick={() => save.mutate({ recipe: [], frame })} title="Save this frame as a picture">
+            <Camera className="h-3.5 w-3.5" /> Save frame
           </button>
         )}
         <button
           className="btn btn-sm btn-primary"
           disabled={save.isPending || !fullRecipe.length || playing}
           onClick={() => save.mutate({ recipe: fullRecipe, frame: isVideo ? frame : null })}
-          title={fullRecipe.length ? "Save the processed image as a derived version with its recipe" : "Add an adjustment or an editing check first"}
+          title={fullRecipe.length ? "Save the edited picture as a new version, with its steps" : "Add an adjustment or an editing check first"}
         >
           {save.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Save version
         </button>
-        <button className="btn btn-sm" disabled={exportView.isPending || playing || !ev} onClick={() => exportView.mutate()} title="Export what you see (processed, full resolution) as PNG to the exports folder">
+        <button className="btn btn-sm" disabled={exportView.isPending || playing || !ev} onClick={() => exportView.mutate()} title="Save the edited picture in full size to the exports folder">
           <Download className="h-3.5 w-3.5" /> Export PNG
         </button>
         <PinButton kind="evidence" id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
@@ -338,7 +338,7 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
             close();
             setOpenEvidence(id);
           }}
-          title="Close the viewer and open the evidence details"
+          title="Close the viewer and open the file details"
         >
           <Info className="h-3.5 w-3.5" /> Details
         </button>
@@ -469,12 +469,12 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
                 className={`btn btn-sm h-6 shrink-0 ${compare ? "border-accent/50 text-accent" : "btn-ghost"}`}
                 disabled={!fullRecipe.length || !!editStep}
                 onClick={() => setCompare((c) => !c)}
-                title={fullRecipe.length ? "Swipe between the original and the processed image" : "Add a step to compare"}
+                title={fullRecipe.length ? "Slide between the original and the edited picture" : "Add a step to compare"}
                 data-testid="compare-toggle"
               >
-                <Columns2 className="h-3.5 w-3.5" /> Swipe compare
+                <Columns2 className="h-3.5 w-3.5" /> Before and after
               </button>
-              {compare && state && fullRecipe.length > 0 && state.width !== info.data.width && <span className="text-warn">Geometry steps change the size — compare shows the processed image only</span>}
+              {compare && state && fullRecipe.length > 0 && state.width !== info.data.width && <span className="text-warn">Crop and rotate change the size, so only the edited picture is shown</span>}
               {(detections.length > 0 || ocrResults.length > 0) && (
                 <label className="flex shrink-0 items-center gap-1.5" title={dets.data?.method}>
                   Boxes
@@ -494,8 +494,8 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
               <span className="mono ml-auto shrink-0 text-faint" data-testid="pixel-readout">
                 {hover ? `x ${hover.x} · y ${hover.y}${hover.rgb ? ` · RGB ${hover.rgb.join(" ")}` : ""}` : state ? `${state.width} × ${state.height} px` : ""}
               </span>
-              <span className="min-w-0 truncate text-faint" title="Existing pixels re-displayed — nothing generated. Enlargement by interpolation. The viewer never generates detail: enlargement only interpolates between existing pixels.">
-                Existing pixels re-displayed — nothing generated. Enlargement by interpolation.
+              <span className="min-w-0 truncate text-faint" title="The viewer only shows pixels that are in the file. Zooming in adds no new detail.">
+                Real pixels only, nothing added
               </span>
             </div>
           </div>
@@ -505,7 +505,7 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
             <div className="flex shrink-0 gap-1 border-b border-line px-3">
               {(
                 [
-                  ["process", "Process"],
+                  ["process", "Edit"],
                   ["versions", `Versions (${info.data.derived.length})`],
                   ["info", "Info"],
                 ] as const
@@ -578,7 +578,7 @@ function VideoBar(props: {
         <button className="btn btn-sm btn-ghost px-1.5" onClick={() => goFrame(frame - 1)} disabled={playing} aria-label="Previous frame">
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <button className="btn btn-sm w-9 px-0" onClick={onPlay} disabled={!canPlay} aria-label={playing ? "Pause" : "Play"} title={canPlay ? "Play / pause (space)" : "This browser cannot play this codec — step through frames instead"}>
+        <button className="btn btn-sm w-9 px-0" onClick={onPlay} disabled={!canPlay} aria-label={playing ? "Pause" : "Play"} title={canPlay ? "Play / pause (space)" : "This video format cannot be played here. Step through the frames instead"}>
           {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
         </button>
         <button className="btn btn-sm btn-ghost px-1.5" onClick={() => goFrame(frame + 1)} disabled={playing} aria-label="Next frame">
@@ -620,7 +620,7 @@ function VideoBar(props: {
             aria-label="Go to frame number"
           />
         </label>
-        {!canPlay && <span className="text-xs text-warn">Playback not supported by this browser — frame stepping works</span>}
+        {!canPlay && <span className="text-xs text-warn">This format cannot be played, but you can step through the frames</span>}
       </div>
       <div className="flex gap-1 overflow-x-auto px-3 pb-2" aria-label="Frames in viewer">
         {strip.map((n) => (
@@ -674,7 +674,7 @@ function ProcessPanel(props: {
       {isVideo && playing && <div className="rounded-md border border-line bg-panel-2 p-2 text-xs text-muted">Pause to apply the steps to the current frame.</div>}
       <div>
         <div className="mb-1.5 flex items-center">
-          <div className="label mb-0 flex-1">Recipe {steps.length > 0 && <span className="text-faint">· {plural(steps.length, "step")}, applied top to bottom</span>}</div>
+          <div className="label mb-0 flex-1">Steps {steps.length > 0 && <span className="text-faint">· {plural(steps.length, "step")}, applied top to bottom</span>}</div>
           {steps.length > 0 && (
             <button className="btn btn-sm btn-ghost h-6" onClick={() => (setSteps([]), setEditing(null))}>
               Clear
@@ -682,7 +682,7 @@ function ProcessPanel(props: {
           )}
         </div>
         {steps.length === 0 ? (
-          <div className="rounded-md border border-dashed border-line p-3 text-xs text-muted">No steps: the original pixels are shown. Add adjustments or editing checks below. Nothing is changed in the original file.</div>
+          <div className="rounded-md border border-dashed border-line p-3 text-xs text-muted">This is the original. Add an adjustment or a check below. The file itself is never changed.</div>
         ) : (
           <ol className="space-y-1.5" data-testid="recipe-steps">
             {steps.map((s, i) => {
@@ -731,13 +731,13 @@ function ProcessPanel(props: {
         )}
         {hasForensic && (
           <p className="mt-2 flex gap-1.5 text-xs leading-relaxed text-warn">
-            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" /> Editing checks are indicators that need interpretation, not proof of editing. Note the method and settings with any finding.
+            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" /> These checks give hints, not proof of editing.
           </p>
         )}
       </div>
       {(["adjust", "geometry", "forensic"] as const).map((g) => (
         <div key={g}>
-          <div className="label">{g === "adjust" ? "Add adjustment" : g === "geometry" ? "Add geometry" : "Add an editing check"}</div>
+          <div className="label">{g === "adjust" ? "Add adjustment" : g === "geometry" ? "Crop, rotate and stretch" : "Add an editing check"}</div>
           <div className="grid grid-cols-2 gap-1.5">
             {ops
               .filter((o) => o.group === g)
@@ -864,7 +864,7 @@ function VersionsPanel({ info, onLoad, onReveal }: { info: ViewerInfo; onLoad: (
     }
   };
   if (!info.derived.length)
-    return <div className="rounded-md border border-dashed border-line p-3 text-xs text-muted">No saved versions yet. “Save version” stores the processed image with its recipe{info.kind === "video" ? "; “Grab frame” stores the current frame" : ""}. Each is hashed and recorded in the log.</div>;
+    return <div className="rounded-md border border-dashed border-line p-3 text-xs text-muted">No saved versions yet. “Save version” keeps the edited picture with its steps{info.kind === "video" ? "; “Save frame” keeps the current frame" : ""}. </div>;
   return (
     <ul className="space-y-2" data-testid="versions-list">
       {[...info.derived].reverse().map((d) => {
@@ -878,7 +878,7 @@ function VersionsPanel({ info, onLoad, onReveal }: { info: ViewerInfo; onLoad: (
                   {d.label}
                 </div>
                 <div className="text-muted">
-                  #{d.id} · {d.kind === "frame" ? "grabbed frame" : `${plural(d.recipe.length, "step")}`}
+                  #{d.id} · {d.kind === "frame" ? "saved frame" : `${plural(d.recipe.length, "step")}`}
                   {d.frame_index !== null && ` · frame ${d.frame_index + 1}`}
                 </div>
                 <div className="text-faint">
@@ -891,11 +891,11 @@ function VersionsPanel({ info, onLoad, onReveal }: { info: ViewerInfo; onLoad: (
             </div>
             <div className="mt-2 flex flex-wrap gap-1">
               {d.recipe.length > 0 && (
-                <button className="btn btn-sm h-6" onClick={() => onLoad(d)} title="Load this recipe into the editor">
-                  Load recipe
+                <button className="btn btn-sm h-6" onClick={() => onLoad(d)} title="Load these steps into the editor">
+                  Use these steps
                 </button>
               )}
-              <button className="btn btn-sm h-6" onClick={() => verify(d)} disabled={res === "running"} title="Check the stored file's hash and re-run the recipe on the original">
+              <button className="btn btn-sm h-6" onClick={() => verify(d)} disabled={res === "running"} title="Check that the file is unchanged and that the steps give the same picture">
                 {res === "running" ? <Loader2 className="h-3 w-3 animate-spin" /> : <ShieldCheck className="h-3 w-3" />} Verify
               </button>
               <SendToBoard className="btn btn-sm h-6" type="media" refId={d.evidence_id} data={{ derived_id: d.id, title: d.label || undefined, recipe: d.recipe, ...(d.frame_index !== null ? { frame: d.frame_index } : {}) }} />
@@ -913,9 +913,9 @@ function VersionsPanel({ info, onLoad, onReveal }: { info: ViewerInfo; onLoad: (
               <div className={`mt-2 flex gap-1.5 rounded border p-2 text-xs ${res.ok ? "border-ok/40 bg-ok/10 text-ok" : "border-danger/40 bg-danger/10 text-danger"}`} data-testid="verify-result">
                 {res.ok ? <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> : <ShieldAlert className="h-3.5 w-3.5 shrink-0" />}
                 <div>
-                  <div>{res.file_ok ? "Stored file matches its recorded SHA-256." : `Stored file does not match its recorded SHA-256${res.file_error ? ` (${res.file_error})` : ""}.`}</div>
-                  <div>{res.reproduced ? "Re-running the recipe on the original gives identical pixels." : "Re-running the recipe gives different pixels (tool versions may differ)."}</div>
-                  {!res.parent_ok && <div>The parent item's hash changed.</div>}
+                  <div>{res.file_ok ? "The file is unchanged." : `The file was changed${res.file_error ? ` (${res.file_error})` : ""}.`}</div>
+                  <div>{res.reproduced ? "The steps give exactly the same picture." : "The steps give a different picture (the program version may differ)."}</div>
+                  {!res.parent_ok && <div>The original file was changed.</div>}
                 </div>
               </div>
             )}
@@ -961,12 +961,12 @@ function InfoPanel({ info, ops, state, recipe, frame }: { info: ViewerInfo; ops:
         </div>
       )}
       <div className="space-y-1.5 text-muted">
-        <p>Every view is computed from the stored original, which is read-only and never changed. Saved versions record the exact recipe and tool versions; “Verify” re-runs the recipe and compares pixel hashes.</p>
+        <p>The original file is never changed. A saved version remembers its steps, and “Verify” repeats them to check the result.</p>
         {v && <p>Frame numbers count from 1 here. Records store the 0-based index and the frame's timestamp from the container, so the numbering is right for variable frame rates too.</p>}
         <p>Enlargement: nearest shows each stored pixel as a square. Bilinear, bicubic and Lanczos are computed on the server with OpenCV for the visible window; they blend neighbouring pixels and add no detail.</p>
       </div>
       <div>
-        <div className="label">Current recipe (JSON)</div>
+        <div className="label">Current steps (JSON)</div>
         <pre className="mono max-h-48 overflow-auto rounded-md border border-line bg-bg p-2 text-xs text-muted">{JSON.stringify(recipe, null, 1)}</pre>
       </div>
       <div>

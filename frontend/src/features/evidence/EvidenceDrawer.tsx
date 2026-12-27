@@ -72,7 +72,7 @@ function DrawerBody({ id }: { id: number }) {
         {(ev.kind === "audio" || (ev.kind === "video" && !!md?.audio_channels)) && (
           <Dialog.Close asChild>
             <button className={`btn btn-sm ${ev.kind === "audio" ? "btn-primary" : ""}`} onClick={() => navigate(`/audio?id=${ev.id}`)} title="Spectrogram, mains hum, edit points, filters">
-              <AudioWaveform className="h-3.5 w-3.5" /> Open in Audio Lab
+              <AudioWaveform className="h-3.5 w-3.5" /> Open in Audio
             </button>
           </Dialog.Close>
         )}
@@ -97,8 +97,8 @@ function DrawerBody({ id }: { id: number }) {
         <Tabs.List className="flex shrink-0 gap-1 border-b border-line px-5">
           {[
             ["overview", "Overview"],
-            ["exif", "ExifTool"],
-            ["ffprobe", "ffprobe"],
+            ["exif", "All metadata"],
+            ["Video and sound", "Video and sound"],
             ["hashes", "Hashes"],
             ["history", `History (${data.audit.length})`],
           ].map(([v, l]) => (
@@ -117,10 +117,10 @@ function DrawerBody({ id }: { id: number }) {
                 <div>{md.errors.map((e, i) => <div key={i}>{e}</div>)}</div>
               </div>
             )}
-            {!md && <div className="rounded-md border border-line bg-panel-2 p-3 text-xs text-muted">Not analysed yet. Run “Analyse now” on the Analysis screen.</div>}
+            {!md && <div className="rounded-md border border-line bg-panel-2 p-3 text-xs text-muted">Not analysed yet. Press “Analyse now” on the Metadata screen.</div>}
             <Facts
               rows={[
-                ["Captured", md?.capture_time_utc ? <span className={md.capture_time_weak ? "text-warn" : ""}>{formatTime(md.capture_time_utc, zone)}</span> : "—"],
+                ["Taken", md?.capture_time_utc ? <span className={md.capture_time_weak ? "text-warn" : ""}>{formatTime(md.capture_time_utc, zone)}</span> : "—"],
                 ["Time source", md?.capture_time_source ? <span className={md.capture_time_weak ? "text-warn" : "text-muted"}>{md.capture_time_source}{md.tz_offset ? ` · offset ${md.tz_offset}` : ""}</span> : "—"],
                 ["Location", md?.gps_lat != null ? (
                   <span className="flex items-center gap-1.5">
@@ -144,9 +144,9 @@ function DrawerBody({ id }: { id: number }) {
                   : []),
                 ...(ev.kind === "image"
                   ? ([
-                      ["Format", [md?.codec, md?.jpeg_quality != null && `JPEG quality ≈ ${md.jpeg_quality} (estimated from quantisation tables)`].filter(Boolean).join(" · ") || "—"],
-                      ["Metadata", md?.has_exif == null ? "—" : md.has_exif ? "EXIF/XMP present" : md.metadata_stripped ? <span className="text-warn">None — consistent with platform re-encode or removal (indicator)</span> : "None"],
-                      ["EXIF thumbnail", md?.thumb_mismatch == null ? "None embedded" : md.thumb_mismatch ? <span className="text-warn">Differs from main image — pHash distance {md.thumb_distance} bits (indicator)</span> : `Matches main image (distance ${md.thumb_distance} bits)`],
+                      ["Format", [md?.codec, md?.jpeg_quality != null && `JPEG quality ≈ ${md.jpeg_quality} (estimated)`].filter(Boolean).join(" · ") || "—"],
+                      ["Metadata", md?.has_exif == null ? "—" : md.has_exif ? "Yes" : md.metadata_stripped ? <span className="text-warn">None. Common after an upload to social media (indicator)</span> : "None"],
+                      ["Preview in the file", md?.thumb_mismatch == null ? "None" : md.thumb_mismatch ? <span className="text-warn">Differs from the picture, may be edited: difference {md.thumb_distance} of 64 (indicator)</span> : `Matches the picture (difference ${md.thumb_distance} of 64)`],
                     ] as [string, React.ReactNode][])
                   : []),
                 ["Duplicates", data.duplicate_groups.length ? data.duplicate_groups.map((g) => <DupLink key={g.group_id} g={g} />) : "None found"],
@@ -156,15 +156,15 @@ function DrawerBody({ id }: { id: number }) {
             <Provenance data={data} />
             {(ev.kind === "image" || ev.kind === "video") && <DerivedFiles id={ev.id} />}
             <Facts
-              title="Evidence record"
+              title="File"
               rows={[
                 ["SHA-256", <HashLine key="s" v={ev.sha256} />],
                 ["MD5", <HashLine key="m" v={ev.md5} />],
                 ["Size", `${formatBytes(ev.size)} (${ev.size.toLocaleString("en-US")} bytes)`],
-                ["Type", `${ev.mime} (detected from content)`],
+                ["Type", `${ev.mime} `],
                 ["Imported", formatTime(ev.imported_at, zone)],
                 ["Source", <span key="src" className="mono break-all text-muted">{ev.original_path || ev.original_name}</span>],
-                ["Source modified", ev.source_mtime ? formatTime(ev.source_mtime, zone) : "Unknown"],
+                ["Last changed", ev.source_mtime ? formatTime(ev.source_mtime, zone) : "Unknown"],
                 ["Stored as", <span key="st" className="mono break-all text-muted">{ev.stored_path}</span>],
               ]}
             />
@@ -178,16 +178,16 @@ function DrawerBody({ id }: { id: number }) {
                 <JsonTree data={md.exiftool} filter={filter} />
               </>
             ) : (
-              <div className="text-sm text-muted">No ExifTool output for this item.</div>
+              <div className="text-sm text-muted">No metadata for this file.</div>
             )}
           </Tabs.Content>
 
-          <Tabs.Content value="ffprobe">
-            {md?.ffprobe ? <JsonTree data={md.ffprobe} /> : <div className="text-sm text-muted">ffprobe is only run for video and audio.</div>}
+          <Tabs.Content value="Video and sound">
+            {md?.ffprobe ? <JsonTree data={md.ffprobe} /> : <div className="text-sm text-muted">Only videos and sound files have these details.</div>}
           </Tabs.Content>
 
           <Tabs.Content value="hashes" className="space-y-4">
-            <Facts rows={[["SHA-256", <HashLine key="s" v={ev.sha256} />], ["MD5", <HashLine key="m" v={ev.md5} />], ["Decoded pixels SHA-256", md?.pixel_sha256 ? <HashLine key="p" v={md.pixel_sha256} /> : "—"]]} />
+            <Facts rows={[["SHA-256", <HashLine key="s" v={ev.sha256} />], ["MD5", <HashLine key="m" v={ev.md5} />], ["SHA-256 of the pixels", md?.pixel_sha256 ? <HashLine key="p" v={md.pixel_sha256} /> : "—"]]} />
             {data.hashes.length > 0 && (
               <div className="overflow-hidden rounded-md border border-line">
                 <table className="w-full text-xs">
@@ -210,7 +210,7 @@ function DrawerBody({ id }: { id: number }) {
             )}
             {md?.jpeg_qtables && (
               <div>
-                <div className="label">JPEG quantisation tables</div>
+                <div className="label">JPEG compression tables</div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {Object.entries(md.jpeg_qtables).map(([k, t]) => (
                     <div key={k} className="rounded-md border border-line p-2">
@@ -283,7 +283,7 @@ function HashLine({ v }: { v: string }) {
   );
 }
 
-const METHOD_LABEL: Record<string, string> = { pixels: "identical pixels", phash: "perceptual hash", video_keyframes: "video keyframes" };
+const METHOD_LABEL: Record<string, string> = { pixels: "same picture", phash: "similar picture", video_keyframes: "similar video" };
 
 function DupLink({ g }: { g: EvidenceDetail["duplicate_groups"][number] }) {
   const setOpen = useUi((s) => s.setOpenEvidence);
@@ -326,7 +326,7 @@ function Notes({ id, notes }: { id: number; notes: string }) {
   );
 }
 
-const CAPTURE_ROLE: Record<string, string> = { png: "full-page screenshot", html: "rendered HTML", mhtml: "MHTML archive", json: "capture record (headers, redirects)", media: "media downloaded with yt-dlp" };
+const CAPTURE_ROLE: Record<string, string> = { png: "full-page screenshot", html: "page HTML", mhtml: "MHTML archive", json: "page details", media: "media downloaded with yt-dlp" };
 
 /** Subject account, posts this file belongs to (with what the platform export recorded) and the capture that produced it. */
 function Provenance({ data }: { data: EvidenceDetail }) {
@@ -343,10 +343,10 @@ function Provenance({ data }: { data: EvidenceDetail }) {
         )}
         {capture && (
           <div className="flex gap-3">
-            <span className="w-[140px] shrink-0 text-muted">Page capture</span>
+            <span className="w-[140px] shrink-0 text-muted">Saved page</span>
             <span className="min-w-0">
               {CAPTURE_ROLE[capture.role] ?? capture.role} of <span className="mono break-all text-xs">{capture.final_url || capture.url}</span>
-              <span className="block text-xs text-faint">captured {formatTime(capture.captured_at, zone)}{capture.http_status != null ? ` · HTTP ${capture.http_status}` : ""} · capture #{capture.id}</span>
+              <span className="block text-xs text-faint">saved {formatTime(capture.captured_at, zone)}{capture.http_status != null ? ` · HTTP ${capture.http_status}` : ""} · saved page #{capture.id}</span>
             </span>
           </div>
         )}
@@ -372,7 +372,7 @@ function Provenance({ data }: { data: EvidenceDetail }) {
               </button>
               {recorded.length > 0 && (
                 <div className="mt-2 border-t border-line pt-2 text-xs">
-                  <span className="text-muted">Recorded by the platform export: </span>
+                  <span className="text-muted">From the social media export: </span>
                   <span className="mono">{recorded.join(" · ")}</span>
                 </div>
               )}
@@ -408,7 +408,7 @@ function DerivedFiles({ id }: { id: number }) {
             key={d.id}
             className="overflow-hidden rounded-md border border-line bg-panel-2 text-left text-xs hover:border-accent/60"
             onClick={() => openViewer({ id, recipe: d.recipe, frame: d.frame_index })}
-            title={d.recipe.length ? "Open in the viewer with this recipe" : "Open this frame in the viewer"}
+            title={d.recipe.length ? "Open in the viewer with the same steps" : "Open this frame in the viewer"}
           >
             <img src={caseUrl(`/api/viewer/derived/${d.id}/thumb?max_side=200`)} alt="" className="h-24 w-full bg-bg object-contain" />
             <div className="p-1.5">

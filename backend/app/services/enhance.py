@@ -514,7 +514,7 @@ def _check_param(spec: OpSpec, prm: P, v: Any, i: int) -> Any:
 def validate_recipe(recipe: Any) -> list[dict[str, Any]]:
     """Check every step and fill in defaults. Returns the normalised recipe (what is recorded)."""
     if not isinstance(recipe, list):
-        raise RecipeError("A recipe is a list of steps")
+        raise RecipeError("The steps are not valid")
     if len(recipe) > MAX_STEPS:
         raise RecipeError(f"At most {MAX_STEPS} steps")
     out = []

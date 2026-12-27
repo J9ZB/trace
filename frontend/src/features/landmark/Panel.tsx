@@ -71,7 +71,7 @@ function OpenElsewhere({ lat, lon }: { lat: number; lon: number }) {
   const open = async (url: string) => {
     try {
       await post("/api/browser/open", { urls: [url], tab: null });
-      toast.info("Opened in Trace's browser", "You can highlight text and record the page there.");
+      toast.info("Opened in Trace's browser", "You can highlight text and save the page there.");
     } catch (e) {
       toast.error("Could not open the page", errorMessage(e));
     }
@@ -87,7 +87,7 @@ function OpenElsewhere({ lat, lon }: { lat: number; lon: number }) {
         })}
       </div>
       <label className="mt-2 flex items-center gap-2 text-xs text-muted">
-        <input type="checkbox" checked={inside} onChange={(e) => { setInside(e.target.checked); localStorage.setItem("trace.landmark.inside", e.target.checked ? "1" : "0"); }} /> Open in Trace's browser, where pages can be recorded
+        <input type="checkbox" checked={inside} onChange={(e) => { setInside(e.target.checked); localStorage.setItem("trace.landmark.inside", e.target.checked ? "1" : "0"); }} /> Open in Trace's browser, where you can save the page
       </label>
     </div>
   );
@@ -131,7 +131,7 @@ export function PinDetail({ pin, busy, onPatch, onPlace, onPhoto, onDelete, onBo
         </div>
         {pin.how && <p className="mt-2 text-xs text-muted">{pin.how[0].toUpperCase() + pin.how.slice(1)}</p>}
       </div>
-      <Field label="Note"><Text aria-label="Note" area value={pin.note} placeholder="Why this place matters" onSave={(note) => onPatch({ note })} /></Field>
+      <Field label="Note"><Text aria-label="Note" area value={pin.note} placeholder="Notes about this place" onSave={(note) => onPatch({ note })} /></Field>
       <div>
         <span className="label">Photo</span>
         {pin.evidence_id !== null ? (
@@ -156,7 +156,7 @@ export function PinDetail({ pin, busy, onPatch, onPlace, onPhoto, onDelete, onBo
       <div className="flex flex-wrap gap-1.5 border-t border-line pt-4">
         <PinButton kind="place" id={pin.id} />
         <button className="btn btn-sm" disabled={busy === "board"} onClick={onBoard} data-testid="pin-to-board">{busy === "board" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Network className="h-3.5 w-3.5" />} Send to board</button>
-        <button className="btn btn-sm" onClick={onTerrain} title="Calculate the skyline that can be seen from here"><Mountain className="h-3.5 w-3.5" /> Use in Terrain</button>
+        <button className="btn btn-sm" onClick={onTerrain} title="Show the skyline from here"><Mountain className="h-3.5 w-3.5" /> Use in Terrain</button>
         <DeleteButton what="pin" onDelete={onDelete} />
       </div>
       <p className="text-xs text-faint">Drag the pin on the map to move it.</p>
@@ -180,8 +180,8 @@ function TimeTaken({ value, onSave }: { value: number | null; onSave: (seconds: 
     if (next !== value) onSave(next);
   };
   return (
-    <div role="group" aria-label="Time it took" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && save()} onKeyDown={(e) => e.key === "Enter" && save()}>
-      <span className="label">Time it took</span>
+    <div role="group" aria-label="Travel time" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && save()} onKeyDown={(e) => e.key === "Enter" && save()}>
+      <span className="label">Travel time</span>
       <div className="flex items-center gap-1.5 text-[13px] text-muted">
         {["h", "min", "s"].map((u, i) => <label key={u} className="flex items-center gap-1.5"><input className="input w-16 text-right tabular-nums" inputMode="decimal" value={v[i]} placeholder="0" aria-label={{ h: "Hours", min: "Minutes", s: "Seconds" }[u]} onChange={(e) => setV((o) => o.map((x, k) => (k === i ? e.target.value : x)))} /> {u}</label>)}
       </div>
@@ -207,7 +207,7 @@ export function ShapeDetail({ shape, pins, onPatch, onDelete, onCentre }: { shap
           {speed && (
             <div className="mt-3" data-testid="speed">
               <div className="title text-[30px] tabular-nums">{speed.km_h.toLocaleString("en-US", { maximumFractionDigits: 1 })} km/h</div>
-              <p className="mt-1 text-[13px] text-muted tabular-nums">{speed.mph.toFixed(1)} mph, {speed.knots.toFixed(1)} knots, {speed.m_s.toFixed(1)} m/s. Average along the line drawn, so the true speed was at least this if the way had bends you did not draw.</p>
+              <p className="mt-1 text-[13px] text-muted tabular-nums">{speed.mph.toFixed(1)} mph, {speed.knots.toFixed(1)} knots, {speed.m_s.toFixed(1)} m/s. Average speed along your line. If the real route had more bends, it was faster.</p>
             </div>
           )}
         </div>

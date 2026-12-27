@@ -6,7 +6,7 @@ import { JobProgress } from "@/components/JobProgress";
 import { EmptyState, ErrorState, Field, Loading, Section } from "@/components/ui";
 import { get, post, put, type Job } from "@/lib/api";
 import { caseUrl } from "@/lib/caseSwitch";
-import { errorMessage } from "@/lib/format";
+import { errorMessage, plural } from "@/lib/format";
 import { compass } from "@/lib/geo";
 import { toast } from "@/lib/stores";
 import { waitForJob } from "@/lib/ws";
@@ -233,7 +233,7 @@ function Desk({ id, frame, q, saved, viewpoints, azimuth, onAzimuth }: { id: num
             )}
             {problem && <p className="text-xs text-danger">{problem}</p>}
             <div className="flex items-center gap-2 pt-1">
-              <button className="btn btn-primary" disabled={!!busy || !!problem || known < 20 || !viewpoints.length} onClick={() => void run("compare")}>{busy === "compare" && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Compare with {viewpoints.length === 1 ? "1 viewpoint" : `${viewpoints.length} viewpoints`}</button>
+              <button className="btn btn-primary" disabled={!!busy || !!problem || known < 20 || !viewpoints.length} onClick={() => void run("compare")}>{busy === "compare" && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Compare with {plural(viewpoints.length, "viewpoint")}</button>
               <button className="btn" disabled={!!busy || !!problem || clean} onClick={() => void run("save")}>Save</button>
             </div>
             {!viewpoints.length ? <p className="text-xs text-warn">Add at least one viewpoint first.</p> : known < 20 ? <p className="text-xs text-faint">Draw a longer piece of the skyline to compare.</p> : !clean && <p className="text-xs text-faint">Not saved yet. Comparing saves it.</p>}

@@ -257,7 +257,7 @@ def found(ctx: CaseContext) -> list[dict[str, Any]]:
     for ev, res in last.items():
         if res.get("found") and res.get("mains") in (50, 60) and ev in names:
             add("hz", f"{res['mains']} Hz", [str(res["mains"])],
-                f"Hum measured in the Audio Lab, confidence {res.get('confidence', '')}",
+                f"Hum measured on the Audio screen, confidence {res.get('confidence', '')}",
                 {"kind": "item", "id": ev, "name": names[ev]})
     order = ("phone", "web", "money", "hz", "speech", "script")
     return sorted(clues.values(), key=lambda c: (order.index(c["kind"]), -c["count"]))

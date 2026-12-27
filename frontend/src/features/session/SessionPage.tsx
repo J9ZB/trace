@@ -15,7 +15,7 @@ export function SessionPage() {
   if (!c) return <Loading />;
   return (
     <>
-      <PageHeader title="Session" subtitle="Your details, the accounts you look at, and work sessions. Every change is written to the log." />
+      <PageHeader title="Project" subtitle="Name and details, the accounts you look at, and work sessions" />
       <div className="mx-auto max-w-4xl space-y-5 p-6">
         <ExamSessions />
         <Accounts />
@@ -60,7 +60,7 @@ function CaseInfoForm({ c }: { c: CaseInfo }) {
           <Field label="Name *">
             <input className="input" value={form.name} onChange={set("name")} required />
           </Field>
-          <Field label="Your name" hint="Written next to every new step in the log.">
+          <Field label="Your name" hint="Shown in the activity log.">
             <input className="input" value={form.examiner_name} onChange={set("examiner_name")} />
           </Field>
         </div>
@@ -195,7 +195,7 @@ function AccountRowView({ a, onCurrent, busy }: { a: AccountRow; onCurrent: (id:
       <div className="min-w-0 flex-1">
         <div className="truncate"><span className="font-medium">@{a.handle}</span>{a.display_name && <span className="text-muted"> · {a.display_name}</span>} <span className="chip ml-1 bg-raised text-xs text-muted">{platformLabel(a.platform)}</span>{a.current && <span className="chip ml-1 bg-accent/12 text-xs text-accent">looking at now</span>}</div>
         <div className="text-xs text-faint">
-          <Link className="hover:text-accent" to={`/library?view=posts&account=${a.id}`}>{plural(a.post_count, "post")}</Link> · <Link className="hover:text-accent" to={`/library?account=${a.id}`}>{plural(a.evidence_count, "file")}</Link> · <Link className="hover:text-accent" to={`/library?view=captures&account=${a.id}`}>{plural(a.capture_count, "capture")}</Link>
+          <Link className="hover:text-accent" to={`/library?view=posts&account=${a.id}`}>{plural(a.post_count, "post")}</Link> · <Link className="hover:text-accent" to={`/library?account=${a.id}`}>{plural(a.evidence_count, "file")}</Link> · <Link className="hover:text-accent" to={`/library?view=captures&account=${a.id}`}>{plural(a.capture_count, "saved page")}</Link>
           {a.profile_url && <> · <a className="mono hover:text-accent" href={a.profile_url} target="_blank" rel="noreferrer noopener">{a.profile_url}</a></>}
           {a.notes && <> · {a.notes}</>}
         </div>

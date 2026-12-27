@@ -56,10 +56,10 @@ export function photoBody(p: PhotoMarks | null): PhotoBody | null {
 export function shadowBody(v: Inputs, measured: Measured | null): ShadowBody | string {
   if (v.how === "photo") {
     if (!v.photo) return "Choose the photo with the shadow.";
-    if (!v.photo.base || !v.photo.tip) return "Mark the foot of the object and the end of its shadow on the photo.";
-    if (!photoBody(v.photo)) return "Give the view angle of the camera, between 3° and 150°.";
+    if (!v.photo.base || !v.photo.tip) return "Mark the bottom of the object and the end of its shadow on the photo.";
+    if (!photoBody(v.photo)) return "Enter the view angle of the camera, between 3° and 150°.";
     if (!measured) return "Reading the photo.";
-    if (measured.sun_height === undefined && measured.shadow_direction === undefined) return "Mark the top of the object too, or give the direction the camera looked.";
+    if (measured.sun_height === undefined && measured.shadow_direction === undefined) return "Mark the top of the object too, or enter the direction the camera looked.";
     return {
       ...(measured.sun_height !== undefined ? { sun_height: measured.sun_height, low: measured.low, high: measured.high } : {}),
       ...(measured.shadow_direction !== undefined ? { shadow_direction: measured.shadow_direction, direction_error: Math.min(90, Math.max(0.1, measured.direction_error)) } : {}),
@@ -69,14 +69,14 @@ export function shadowBody(v: Inputs, measured: Measured | null): ShadowBody | s
   if (v.how === "lengths") {
     const [o, s] = [num(v.object), num(v.shadow)];
     if (o !== null && s !== null) Object.assign(out, { object: o, shadow: s, error_pct: num(v.errorPct) ?? 3 });
-    else if ((o !== null) !== (s !== null) && !v.direction.trim()) return "Give both lengths: the object and its shadow.";
+    else if ((o !== null) !== (s !== null) && !v.direction.trim()) return "Enter both lengths: the object and its shadow.";
   } else {
     const h = num(v.height);
     if (h !== null) Object.assign(out, { sun_height: h, height_error: num(v.heightError) ?? 2 });
   }
   const d = num(v.direction);
   if (d !== null) Object.assign(out, { shadow_direction: ((d % 360) + 360) % 360, direction_error: num(v.directionError) ?? 5 });
-  if (!Object.keys(out).length) return v.how === "lengths" ? "Give the length of an object and its shadow, or only the direction of the shadow." : "Give the height of the sun, or only the direction of the shadow.";
+  if (!Object.keys(out).length) return v.how === "lengths" ? "Enter the length of an object and its shadow, or only the direction of the shadow." : "Enter the height of the sun, or only the direction of the shadow.";
   return out;
 }
 

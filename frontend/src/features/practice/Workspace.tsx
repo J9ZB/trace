@@ -141,7 +141,7 @@ function Media({ ex, send, onTaken }: { ex: Exercise; send: Send; onTaken: (item
               <p className="mt-1.5 truncate text-[13px]" title={m.name} dir="auto">{m.name}</p>
               <div className="mt-1.5 flex gap-1">
                 {visual && <>{tool("Search the web for it", ScanSearch, () => useUi.getState().setReverse({ id: m.id, frame }))}{tool("Put it on the map", Satellite, () => navigate(`/landmark?${new URLSearchParams({ evidence: String(m.id), label: m.name, ...(frame !== null ? { frame: "0" } : {}) })}`))}{tool("Read its shadows", Sun, () => navigate(`/sun?evidence=${m.id}${frame !== null ? "&frame=0" : ""}`))}</>}
-                <span className="ml-auto">{tool("Take out of this exercise", X, () => void send("DELETE", `/api/practice/${ex.id}/media/${m.id}`))}</span>
+                <span className="ml-auto">{tool("Remove from this exercise", X, () => void send("DELETE", `/api/practice/${ex.id}/media/${m.id}`))}</span>
               </div>
             </li>
           );
@@ -217,7 +217,7 @@ function WriteUp({ ex, onClose }: { ex: Exercise; onClose: () => void }) {
   const main = made?.files.filter((f) => /\.(pdf|md)$/.test(f.name)) ?? [];
   return (
     <Modal title="Write-up" onClose={onClose} width={620}>
-      <p className="text-[14px] text-muted">Your questions, clues with their pictures, ideas, answers and what you took from it, as a PDF and as a text file (Markdown) with its pictures next to it.</p>
+      <p className="text-[14px] text-muted">Your questions, clues, pictures, ideas and answers, as a PDF and a Markdown file.</p>
       {open > 0 && <p className="mt-3 text-[13.5px] text-warn">{open === ex.tasks.length ? "No answer is locked yet." : `${open} of ${ex.tasks.length} answers are not locked yet.`} They are marked as open in the write-up.</p>}
       {failed && <p className="mt-3 text-[13.5px] text-danger" role="alert">{failed}</p>}
       {made && (

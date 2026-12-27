@@ -70,7 +70,7 @@ def _times(local: str, end: str | None, tz: str) -> tuple[str, str | None, str]:
 def _check_refs(ctx: CaseContext, evidence_id: int | None, post_id: int | None) -> None:
     with ctx.session() as s:
         if evidence_id is not None and not s.get(Evidence, evidence_id):
-            raise HTTPException(404, f"Evidence #{evidence_id} not found")
+            raise HTTPException(404, f"File #{evidence_id} not found")
         if post_id is not None and not s.get(Post, post_id):
             raise HTTPException(404, f"Post #{post_id} not found")
 

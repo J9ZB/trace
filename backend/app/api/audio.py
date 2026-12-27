@@ -42,7 +42,7 @@ def _ev(ctx: CaseContext, evidence_id: int) -> Evidence:
     with ctx.session() as s:
         ev, md = s.get(Evidence, evidence_id), s.get(Metadata, evidence_id)
     if not ev:
-        raise HTTPException(404, "Evidence not found")
+        raise HTTPException(404, "File not found")
     if not lab.has_sound(ev, md):
         raise HTTPException(400, "This item has no sound")
     return ev
@@ -307,7 +307,7 @@ def enf_compare(evidence_id: int, body: CompareIn, ctx: CaseContext = Depends(re
     try:
         src = lab.get_result(ctx, evidence_id, body.result_id)
         if src.kind != "enf":
-            raise AudioError("Pick an ENF result to compare")
+            raise AudioError("Choose a mains hum result to compare")
         trace = json.loads(src.result_json)["trace"]
         ref_t, ref_f, start = an.parse_enf_csv(body.csv)
         res = an.enf_compare(trace["t"], trace["f"], ref_t, ref_f)

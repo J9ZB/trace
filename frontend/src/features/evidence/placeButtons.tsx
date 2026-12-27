@@ -38,8 +38,8 @@ export function LandmarkButton({ id, frame, disabled }: Props) {
     setBusy(false);
   };
   return (
-    <button className="btn btn-sm" onClick={() => void run()} disabled={busy || disabled} title="Put this on the Landmark map">
-      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Satellite className="h-3.5 w-3.5" />} Landmark
+    <button className="btn btn-sm" onClick={() => void run()} disabled={busy || disabled} title="Put this on the map">
+      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Satellite className="h-3.5 w-3.5" />} Map
     </button>
   );
 }
@@ -55,7 +55,7 @@ export function SunButton({ id, frame, disabled }: Props) {
   };
   return (
     <button className="btn btn-sm" onClick={go} disabled={disabled} title="Read the time, the date or the place from its shadows">
-      <Sun className="h-3.5 w-3.5" /> Sun
+      <Sun className="h-3.5 w-3.5" /> Sun and shadow
     </button>
   );
 }
@@ -72,7 +72,7 @@ export function ReverseButton({ id, frame, disabled }: Props) {
 export function CompareButton({ id, frame, disabled }: Props) {
   const setCompare = useUi((s) => s.setCompare);
   return (
-    <button className="btn btn-sm" onClick={() => setCompare({ a: { id, frame }, b: null })} disabled={disabled} title="Lay another picture over this one">
+    <button className="btn btn-sm" onClick={() => setCompare({ a: { id, frame }, b: null })} disabled={disabled} title="Compare with another picture">
       <Images className="h-3.5 w-3.5" /> Compare
     </button>
   );

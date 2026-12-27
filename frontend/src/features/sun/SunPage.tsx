@@ -21,9 +21,9 @@ import { SunMap } from "./SunMap";
 import type { CheckBody, DayResult, How, Inputs, ManyDays, Measured, OneDay, PhotoInfo, PhotoMarks, PlacesResult, Question, SavedCheck } from "./types";
 
 const QUESTIONS: [Question, string, string][] = [
-  ["day", "Where is the sun?", "You know the place and the time."],
-  ["times", "What time was it?", "You know the place and see a shadow."],
-  ["places", "Where could it be?", "You know the exact time and see a shadow."],
+  ["day", "Sun position", "For a place and a time"],
+  ["times", "Find the time", "From a place and a shadow"],
+  ["places", "Find the place", "From an exact time and a shadow"],
 ];
 const HOWS: [How, string][] = [["lengths", "Lengths"], ["photo", "On a photo"], ["height", "Sun height"]];
 
@@ -206,7 +206,7 @@ export function SunPage() {
   return (
     <div className="flex h-full min-w-0">
       <div className="flex w-[392px] shrink-0 flex-col overflow-y-auto border-r border-line bg-bg" data-testid="sun-panel">
-        <h1 className="sr-only">Sun</h1>
+        <h1 className="sr-only">Sun and shadow</h1>
         <div className="border-b border-line p-5 pb-3" role="radiogroup" aria-label="What do you want to know?">
           {QUESTIONS.map(([q, title, sub]) => (
             <button key={q} role="radio" aria-checked={v.question === q} onClick={() => ask(q)} className="group block w-full py-2 text-left">

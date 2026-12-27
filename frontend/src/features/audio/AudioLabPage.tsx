@@ -5,7 +5,7 @@ import { AudioWaveform, Eraser, Globe, Loader2, MousePointer2, PanelRight, Penci
 import { useSettings } from "@/features/settings/settings";
 import { get, post, type Job } from "@/lib/api";
 import { toast } from "@/lib/stores";
-import { errorMessage, formatDuration } from "@/lib/format";
+import { errorMessage, formatDuration, plural } from "@/lib/format";
 import { waitForJob } from "@/lib/ws";
 import { JobProgress } from "@/components/JobProgress";
 import { Modal } from "@/components/Modal";
@@ -37,10 +37,10 @@ export function AudioLabPage() {
 
   return (
     <>
-      <PageHeader title="Audio Lab" subtitle="See, measure and filter the sound of a recording or a video" />
+      <PageHeader title="Audio" subtitle="Look at the sound of a recording or a video, measure it and clean it up" />
       {items.data.length ? (
         <div className="mx-auto max-w-4xl p-6">
-          <h2 className="mb-4 text-[22px] font-semibold tracking-tight">{id ? "That file has no sound. Pick another." : "Which recording?"}</h2>
+          <h2 className="mb-4 text-[22px] font-semibold tracking-tight">{id ? "That file has no sound. Pick another." : "Choose a recording"}</h2>
           <ul className="panel divide-y divide-line overflow-hidden" data-testid="audio-items">
             {items.data.map((i) => (
               <li key={i.id}>
@@ -435,11 +435,11 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
               <Pick label="Window" value={st.win} width="w-20" options={schema.window_sizes.map((v) => ({ v, l: String(v) }))} onChange={(win) => patch({ win })} />
               <Pick label="Shape" width="w-24" value={st.window} options={schema.windows.map((v) => ({ v, l: WINDOW_NAMES[v] ?? v }))} onChange={(window) => patch({ window })} />
               <Slider label="Overlap" value={st.overlap} min={0} max={95} step={5} unit=" %" onChange={(overlap) => patch({ overlap })} />
-              <button className="btn btn-sm" onClick={() => void spec.refetch()} title="Compute the picture again from the sound">Re-analyse</button>
+              <button className="btn btn-sm" onClick={() => void spec.refetch()} title="Draw the spectrogram again">Re-analyse</button>
             </Group>
             <Group two label="Scale">
               <Pick label="Frequency" value={st.scale} width="w-20" options={schema.scales.map((v) => ({ v, l: SCALE_NAMES[v] }))} onChange={(scale) => patch({ scale })} />
-              <Toggle on={ultra} disabled={nyquist <= 20000} title={nyquist <= 20000 ? `This file holds nothing above ${nyquist / 1000} kHz` : `Show everything up to ${nyquist / 1000} kHz`} onChange={(v) => { setUltra(v); setView((x) => ({ ...x, f0: v ? x.f0 : Math.min(x.f0, 19000), f1: v ? nyquist : Math.min(x.f1, 20000) })); }}>
+              <Toggle on={ultra} disabled={nyquist <= 20000} title={nyquist <= 20000 ? `This file has no sound above ${nyquist / 1000} kHz` : `Show everything up to ${nyquist / 1000} kHz`} onChange={(v) => { setUltra(v); setView((x) => ({ ...x, f0: v ? x.f0 : Math.min(x.f0, 19000), f1: v ? nyquist : Math.min(x.f1, 20000) })); }}>
                 Ultrasonic
               </Toggle>
             </Group>
@@ -466,8 +466,8 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
               <Slider label="To" value={hi} min={-100} max={0} step={5} unit=" dB" onChange={(v) => setLevels({ lo: Math.min(lo, v - 5), hi: v })} />
             </Group>
             <Group two label="Picture">
-              <Toggle on={st.clean} title="Take away steady background noise. Changes the picture only, never the sound" onChange={(clean) => patch({ clean })}>Clean</Toggle>
-              <Toggle on={st.sharpen} title="Make thin steady lines such as harmonics stand out" onChange={(sharpen) => patch({ sharpen })}>Sharpen</Toggle>
+              <Toggle on={st.clean} title="Remove steady background noise from the picture. The sound stays the same" onChange={(clean) => patch({ clean })}>Clean</Toggle>
+              <Toggle on={st.sharpen} title="Make thin steady lines stand out" onChange={(sharpen) => patch({ sharpen })}>Sharpen</Toggle>
               <Toggle on={st.hires} title="Twice the pixels and 95 % overlap. Slower" onChange={(hires) => patch({ hires })}>Hi-res</Toggle>
               <Toggle on={grid} title="Grid lines (G)" onChange={setGrid}>Grid</Toggle>
             </Group>
@@ -503,7 +503,7 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
                   </span>
                 ))
               ) : (
-                <span className="text-[12px] text-muted">None. You hear and see the original.</span>
+                <span className="text-[12px] text-muted">None. This is the original.</span>
               )}
               {history.steps.length > 0 && <button className="btn btn-sm" disabled={editing} onClick={() => void apply([])}>Back to original</button>}
             </Group>
@@ -536,7 +536,7 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
             <Group label={`${sound.recipe.length ? "With your edits" : "Unedited"}, 24-bit${selection ? ", selected time only" : ""}`}>
               <button className="btn btn-sm" disabled={!!saving} onClick={() => void save("wav", async () => [await post<Exported>(`/api/audio/${id}/export/wav`, { recipe: sound.recipe, t0: selection?.t0, t1: selection?.t1 })])}>{saving === "wav" && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Sound (WAV)</button>
             </Group>
-            <Group label={`File facts, this view and ${inReport.length} result${inReport.length === 1 ? "" : "s"}`}>
+            <Group label={`File facts, this view and ${plural(inReport.length, "result")}`}>
               <button className="btn btn-sm btn-primary" disabled={!!saving} onClick={() => void save("report", async () => (await post<{ files: Exported[] }>(`/api/audio/${id}/report`, { results: inReport, view: viewIn() })).files)}>{saving === "report" && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Report (PDF and Markdown)</button>
             </Group>
           </>
@@ -681,7 +681,7 @@ function NoteModal({ onClose, onSave }: { onClose: () => void; onSave: (text: st
           if (text.trim()) onSave(text.trim());
         }}
       >
-        <input className="input" autoFocus maxLength={200} value={text} onChange={(e) => setText(e.target.value)} aria-label="Note" placeholder="What is heard here?" />
+        <input className="input" autoFocus maxLength={200} value={text} onChange={(e) => setText(e.target.value)} aria-label="Note" placeholder="Describe what you hear" />
         <div className="mt-4 flex justify-end gap-2">
           <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
           <button className="btn btn-primary" disabled={!text.trim()}>Add note</button>

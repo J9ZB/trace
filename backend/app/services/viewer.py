@@ -238,7 +238,7 @@ def save_derived(ctx: CaseContext, ev: Evidence, frame: int | None, recipe_in: A
         set_read_only(dest)
     fsha, md5, size = hash_file(dest)
     if fsha != sha:
-        raise ViewerError("The saved file's hash does not match what was written; nothing recorded")
+        raise ViewerError("The saved file's hash does not match what was written, so nothing was saved")
     ftime = None
     if ev.kind == "video" and frame is not None:
         ftime = video_index(ctx, ev)["times"][frame]
@@ -290,7 +290,7 @@ def verify_derived(ctx: CaseContext, d: Derived) -> dict[str, Any]:
     with ctx.session() as s:
         ev = s.get(Evidence, d.evidence_id)
     if not ev:
-        raise ViewerError("The parent evidence item is gone")
+        raise ViewerError("The original file is gone from the Library")
     out: dict[str, Any] = {"derived_id": d.id, "verified_at": utcnow_iso()}
     try:
         fsha, _md5, _size = hash_file(derived_file(ctx, d))

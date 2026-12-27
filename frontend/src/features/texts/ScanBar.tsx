@@ -29,7 +29,7 @@ async function start(kind: "ocr" | "objects", force: boolean) {
     const job = await post<Job>(kind === "ocr" ? "/api/texts/run" : "/api/objects/run", { force });
     useJobs.getState().upsert(job);
   } catch (e) {
-    toast.error(kind === "ocr" ? "Could not start OCR" : "Could not start object detection", errorMessage(e));
+    toast.error(kind === "ocr" ? "Could not start reading text" : "Could not start finding objects", errorMessage(e));
   }
 }
 
@@ -75,7 +75,7 @@ export function ScanBar({ kind, status, detail }: { kind: "ocr" | "objects"; sta
       <span className="ml-auto flex gap-2">
         {!job && pending > 0 && (
           <button className="btn btn-sm btn-primary" onClick={() => start(kind, false)} data-testid={`${kind}-run`}>
-            <Play className="h-3.5 w-3.5" /> {kind === "ocr" ? "Read text" : "Detect objects"} in {pending} {pending === 1 ? "item" : "items"}
+            <Play className="h-3.5 w-3.5" /> {kind === "ocr" ? "Read text" : "Find objects"} in {plural(pending, "file")}
           </button>
         )}
         {!job && c.scanned > 0 && (

@@ -52,7 +52,7 @@ function ReportDialog({ name }: { name: string }) {
     <Modal title={made ? "Your report is ready" : "Make a report"} onClose={close} width={660}>
       {made ? (
         <div data-testid="report-ready">
-          <p className="mb-4 text-[13.5px] text-muted">Everything is in the exports folder of the project. The Markdown file opens in Word, Notion or any text editor; its pictures lie next to it.</p>
+          <p className="mb-4 text-[13.5px] text-muted">Saved in the exports folder of the project. The Markdown file opens in Notion or any text editor, with its pictures next to it.</p>
           <ul className="space-y-1.5">
             {made.files.filter((x) => /\.(pdf|md|csv)$/.test(x.name)).map((x) => (
               <li key={x.name} className="flex items-center gap-3 rounded-md bg-panel-2 px-3 py-2.5">
@@ -74,7 +74,7 @@ function ReportDialog({ name }: { name: string }) {
       ) : (
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void makeReport(f, now, name, zone); }}>
           <Field label="Title"><input className="input" value={f.title} maxLength={200} disabled={busy} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
-          <Field label="What it is about" hint="Optional. Printed at the top: what you wanted to find out, and what you did not look at.">
+          <Field label="What it is about" hint="Optional. Shown at the top of the report.">
             <textarea className="input h-auto min-h-[84px] py-2" dir="auto" value={f.scope} maxLength={20000} disabled={busy} onChange={(e) => setF({ ...f, scope: e.target.value })} />
           </Field>
           <fieldset>
@@ -84,7 +84,7 @@ function ReportDialog({ name }: { name: string }) {
               {tick("board", "The board", cards ? `As it is now, ${plural(cards, "card")}` : "The board is empty", !cards)}
               {tick("items", "List of all files", "Everything in the project, with SHA-256")}
               {tick("timeline", "Timeline", "Every photo, post and event with a time")}
-              {tick("log", "Log and hashes", "What was done, and whether the log is intact")}
+              {tick("log", "Activity log and hashes", "What was done, and whether the log was changed")}
             </div>
           </fieldset>
           {board.error && <ErrorState error={board.error} onRetry={() => void board.refetch()} />}

@@ -98,7 +98,7 @@ def for_evidence(evidence_id: int, min_conf: float = Query(0.25, ge=0, le=1),
                  ctx: CaseContext = Depends(require_case)) -> dict[str, Any]:
     with ctx.session() as s:
         if not s.get(Evidence, evidence_id):
-            raise HTTPException(404, "Evidence not found")
+            raise HTTPException(404, "File not found")
         dets = s.exec(select(Detection).where(Detection.evidence_id == evidence_id,
                                               Detection.confidence >= min_conf)
                       .order_by(col(Detection.frame_index), col(Detection.confidence).desc())).all()
@@ -116,7 +116,7 @@ def similar(evidence_id: int, min_conf: float = Query(0.4, ge=0, le=1), limit: i
     object (Jaccard overlap of detected labels). score = 0.6 × (1 − distance/64) + 0.4 × overlap."""
     with ctx.session() as s:
         if not s.get(Evidence, evidence_id):
-            raise HTTPException(404, "Evidence not found")
+            raise HTTPException(404, "File not found")
         hashes: dict[int, list[str]] = defaultdict(list)
         for h in s.exec(select(PHash)).all():
             hashes[h.evidence_id].append(h.phash)
@@ -127,7 +127,7 @@ def similar(evidence_id: int, min_conf: float = Query(0.4, ge=0, le=1), limit: i
         evs = {e.id: e for e in s.exec(select(Evidence).where(col(Evidence.kind).in_(("image", "video")))).all()}
     mine = hashes.get(evidence_id, [])
     if not mine:
-        return {"items": [], "problem": "This item has no perceptual hash yet (run analysis first).",
+        return {"items": [], "problem": "This file has not been read yet. Press Analyse now on the Metadata page.",
                 "method": similar.__doc__}
     out: list[dict[str, Any]] = []
     for eid, hs in hashes.items():

@@ -78,7 +78,7 @@ export function DropAnywhere() {
       {over && (
         <div className="pointer-events-none fixed inset-0 z-[90] flex items-end bg-blood/95 p-10" data-testid="drop-overlay">
           <div>
-            <p className="title text-[clamp(64px,11vw,168px)] !leading-[0.86]">Let go</p>
+            <p className="title text-[clamp(64px,11vw,168px)] !leading-[0.86]">Drop to add</p>
             <p className="mt-9 max-w-xl text-[17px] text-white">Trace keeps a copy and {where || "opens it"}. Your own file stays where it is, unchanged.</p>
           </div>
         </div>

@@ -46,12 +46,12 @@ function New() {
   };
   return (
     <section className="border-b border-line px-8 pt-9 pb-8">
-      <h1 className="title text-[clamp(56px,7vw,104px)] !leading-[0.86]">Can you solve it?</h1>
+      <h1 className="title text-[clamp(56px,7vw,104px)] !leading-[0.86]">Practice</h1>
       <form className="mt-7 flex max-w-2xl gap-2" onSubmit={(e) => { e.preventDefault(); void add(); }}>
         <input dir="auto" autoFocus className="input min-w-0 flex-1 !h-10 !text-[16px]" maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Exercise number, link or a title of your own" aria-label="Exercise number, link or a title of your own" />
         <button className="btn btn-primary btn-lg" disabled={!what || busy}>Start</button>
       </form>
-      <p className="mt-3 max-w-2xl text-[13.5px] text-muted">A number from 1 to 999 means one of the OSINT exercises by Sofia Santos on gralhix.com. Trace loads nothing from there by itself: you open the page and save the picture. <button className="inline-flex items-center gap-1 text-fg underline underline-offset-2 hover:text-accent" onClick={() => void browse()}>See her list <ExternalLink className="h-3 w-3" /></button></p>
+      <p className="mt-3 max-w-2xl text-[13.5px] text-muted">A number opens one of the OSINT exercises by Sofia Santos on gralhix.com. Open the page and save the picture yourself; Trace does not download it. <button className="inline-flex items-center gap-1 text-fg underline underline-offset-2 hover:text-accent" onClick={() => void browse()}>See her list <ExternalLink className="h-3 w-3" /></button></p>
     </section>
   );
 }
@@ -67,7 +67,7 @@ function Exercises() {
         <div className="grid gap-x-12 gap-y-10 px-8 py-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
           <section>
             <h2 className="title mb-3 text-[32px]">Your exercises</h2>
-            {!data.exercises.length ? <p className="max-w-lg text-[15px] text-muted">None yet. Each one gets a place for its picture, your clues, the ideas you ruled out and your answer. The answer is locked before you see the solution, so you find out how good it really was.</p> : (
+            {!data.exercises.length ? <p className="max-w-lg text-[15px] text-muted">None yet. Each exercise has a place for the picture, your clues, your ideas and your answer. Lock your answer before you read the solution, then compare them.</p> : (
               <ul>
                 {data.exercises.map((e) => (
                   <li key={e.id} className="border-t border-line first:border-t-0">
@@ -111,12 +111,12 @@ function Dots({ s }: { s: Skill }) {
 function Progress({ list }: { list: Skill[] }) {
   return (
     <section data-testid="progress">
-      <h2 className="title mb-3 text-[32px]">How close you get</h2>
+      <h2 className="title mb-3 text-[32px]">Your results</h2>
       <table className="w-full text-left text-[13.5px] tabular-nums">
-        <thead><tr className="text-[13px] text-muted"><th className="py-2 pr-4 font-medium">Question</th><th className="pr-4 font-medium">Checked</th><th className="pr-4 font-medium">Typical miss</th><th className="font-medium">Each one, in order</th></tr></thead>
+        <thead><tr className="text-[13px] text-muted"><th className="py-2 pr-4 font-medium">Question</th><th className="pr-4 font-medium">Checked</th><th className="pr-4 font-medium">Median error</th><th className="font-medium">All answers</th></tr></thead>
         <tbody>{list.map((s) => <tr key={s.kind} className="border-t border-line align-middle"><td className="py-2.5 pr-4 font-medium">{KINDS[s.kind]}</td><td className="pr-4">{s.all.length}</td><td className="pr-4">{s.typical}<span className="block text-xs text-muted">Last: {s.last}</span></td><td><Dots s={s} /></td></tr>)}</tbody>
       </table>
-      <p className="mt-3 max-w-lg text-xs text-muted">Only answers you locked before you entered the solution. The typical miss is the middle one: half were closer. A dot on the line is as good as exact, the top is thousands of kilometres, a year or 100 % off.</p>
+      <p className="mt-3 max-w-lg text-xs text-muted">Counts answers you locked before you entered the solution. Half of them were closer than the median error. Lower dots are better.</p>
     </section>
   );
 }

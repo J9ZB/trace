@@ -38,7 +38,7 @@ test("phase 1 click-through: import → auto-analysis → library → drawer →
   await page.getByTestId("file-input").setInputFiles(files);
   await expect(page.getByTestId("import-report")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("import-analysis")).toBeVisible();
-  await expect(page.getByTestId("import-analysis")).toContainText("Metadata analysis finished", { timeout: 120_000 });
+  await expect(page.getByTestId("import-analysis")).toContainText("Metadata is ready", { timeout: 120_000 });
   await expect(page.getByTestId("analysis-status")).toContainText("Analysis up to date");
   await expect(page.getByTestId("analysis-status")).toContainText("20/20");
   await shot(page, "p1-01-import-analysed");
@@ -53,11 +53,11 @@ test("phase 1 click-through: import → auto-analysis → library → drawer →
   await shot(page, "p1-02-library-grid");
 
   // filters: has GPS → 3 images + video_a + video_a_small
-  await page.getByLabel("Location").selectOption("true");
-  await expect(page.getByText(/item.* match the filters/)).toBeVisible();
+  await page.getByRole("main").getByLabel("Location").selectOption("true");
+  await expect(page.getByText(/items? \(filtered\)/)).toBeVisible();
   const gpsCount = await grid.locator(":scope > div").count();
   expect(gpsCount).toBeGreaterThanOrEqual(4);
-  await page.getByLabel("Location").selectOption("");
+  await page.getByRole("main").getByLabel("Location").selectOption("");
   // camera make is searchable: 3 GPS images + exif_no_offset + 2 thumbnail fixtures carry EXIF "TraceCam"
   await page.getByPlaceholder(/Search name/).fill("TraceCam");
   await expect(grid.locator(":scope > div")).toHaveCount(6);
@@ -80,7 +80,7 @@ test("phase 1 click-through: import → auto-analysis → library → drawer →
   await expect(drawer).toContainText("24.7136");
   await expect(drawer).toContainText("TraceCam");
   await shot(page, "p1-04-drawer-overview");
-  await drawer.getByRole("tab", { name: "ExifTool" }).click();
+  await drawer.getByRole("tab", { name: "All metadata" }).click();
   await expect(drawer).toContainText("DateTimeOriginal");
   await shot(page, "p1-05-drawer-exiftool");
   await drawer.getByRole("tab", { name: "Hashes" }).click();
@@ -92,16 +92,16 @@ test("phase 1 click-through: import → auto-analysis → library → drawer →
 
   // drawer on a video → ffprobe tab
   await list.getByText("video_b.mp4").click();
-  await drawer.getByRole("tab", { name: "ffprobe" }).click();
+  await drawer.getByRole("tab", { name: "Video and sound" }).click();
   await expect(drawer).toContainText("h264");
   await shot(page, "p1-06-drawer-ffprobe");
   await page.keyboard.press("Escape");
 
   // --- analysis dashboard
-  await nav(page, "Analysis");
+  await nav(page, "Metadata");
   await expect(page).toHaveURL(/\/analysis$/);
   const tiles = page.getByTestId("stat-tiles");
-  await expect(tiles).toContainText("Images analysed");
+  await expect(tiles).toContainText("Images");
   await expect(tiles).toContainText("Duplicate groups");
   const clusters = page.getByTestId("dup-clusters");
   await expect(clusters).toBeVisible();
@@ -117,7 +117,7 @@ test("phase 1 click-through: import → auto-analysis → library → drawer →
   await expect(clusters.getByText("same_pixels_2.png")).toHaveCount(1);
 
   // threshold 0 → stricter (near-dup resized/crop drop out of the perceptual cluster)
-  const slider = page.getByLabel("pHash threshold");
+  const slider = page.getByLabel("Allowed difference");
   await slider.fill("0");
   await expect(page.getByText("0 bits", { exact: true })).toBeVisible();
   await expect(clusters).not.toContainText("near_dup_crop_q70.jpg");
@@ -125,7 +125,7 @@ test("phase 1 click-through: import → auto-analysis → library → drawer →
   await slider.fill("8");
 
   // image stats
-  await page.getByRole("tab", { name: "Image stats" }).click();
+  await page.getByRole("tab", { name: "Images" }).click();
   const imgs = page.getByTestId("image-stats");
   await expect(imgs).toBeVisible();
   await expect(imgs).toContainText("stripped_q75.jpg");
@@ -135,14 +135,14 @@ test("phase 1 click-through: import → auto-analysis → library → drawer →
   expect(csv.suggestedFilename()).toMatch(/\.csv$/);
 
   // video stats
-  await page.getByRole("tab", { name: "Video stats" }).click();
+  await page.getByRole("tab", { name: "Videos" }).click();
   const vids = page.getByTestId("video-stats");
   await expect(vids.locator("tbody tr")).toHaveCount(3);
   await expect(vids).toContainText("h264");
   await shot(page, "p1-10-video-stats");
 
   // GPS
-  await page.getByRole("tab", { name: "GPS points" }).click();
+  await page.getByRole("tab", { name: "Locations" }).click();
   await expect(page.getByTestId("gps-map").locator("canvas")).toBeVisible();
   const gpsTable = page.getByTestId("gps-table");
   await expect(gpsTable).toContainText("gps_lima.jpg");

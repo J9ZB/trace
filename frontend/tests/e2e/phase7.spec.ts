@@ -57,12 +57,12 @@ test("phase 7 click-through: view, play, measure, draw, edit, analyse, compare, 
   await page.getByRole("button", { name: "Create and open" }).click();
   await expect(page).toHaveURL(/\/collect$/);
   const main = page.getByRole("navigation", { name: "Main" });
-  await main.getByRole("link", { name: /^Audio Lab/ }).click();
+  await main.getByRole("link", { name: /^Audio/ }).click();
   await expect(page.getByText("No sound yet")).toBeVisible();
   await page.screenshot({ path: path.join(e2e, "screens", "p7-01-empty.png") });
   await page.getByRole("button", { name: "Import files" }).click();
   await page.locator('input[type="file"]').first().setInputFiles(FILES.map((f) => path.join(fixtures, f)));
-  await main.getByRole("link", { name: /^Audio Lab/ }).click();
+  await main.getByRole("link", { name: /^Audio/ }).click();
   await expect(page.getByTestId("audio-items").getByRole("listitem")).toHaveCount(FILES.length, { timeout: 90_000 });
   await page.screenshot({ path: path.join(e2e, "screens", "p7-02-list.png") });
 
@@ -192,7 +192,7 @@ test("phase 7 click-through: view, play, measure, draw, edit, analyse, compare, 
   // --- from the library
   await main.getByRole("link", { name: /^Library/ }).click();
   await page.getByText("clip_with_sound.mp4").first().click();
-  await page.getByRole("button", { name: "Open in Audio Lab" }).click();
+  await page.getByRole("button", { name: "Open in Audio" }).click();
   await expect(page).toHaveURL(/\/audio\?id=\d+/);
   await expect(page.getByTestId("spectrogram")).toBeVisible({ timeout: 30_000 });
   await shot(page, "p7-16-video-sound");

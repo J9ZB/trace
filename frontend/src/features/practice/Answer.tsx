@@ -4,7 +4,7 @@ import { Loader2, Lock } from "lucide-react";
 import { Field } from "@/components/ui";
 import { pinTitle, shapeTitle, type MapInfo, type Project } from "@/features/landmark/types";
 import { get, post, project } from "@/lib/api";
-import { errorMessage } from "@/lib/format";
+import { errorMessage, plural } from "@/lib/format";
 import { formatLength, type LonLat } from "@/lib/geo";
 import { formatTime } from "@/lib/time";
 import { draftOf, doubtful, parsePlace, spentText, valueOf, type Draft } from "./model";
@@ -80,8 +80,8 @@ function FromLandmark({ kind, onUse }: { kind: Kind; onUse: (d: Partial<Draft>) 
         : kind === "speed" ? m.shapes.flatMap((s): [string, Partial<Draft>][] => (s.measure.speed ? [[`${shapeTitle(s, m.pins)}, ${s.measure.speed.km_h.toFixed(1)} km/h`, { value: String(+s.measure.speed.km_h.toFixed(2)), unit: "km/h" }]] : [])) : []);
   if (!found.length) return null;
   return (
-    <select className="input" value="" aria-label="Take it from the Landmark map" onChange={(e) => e.target.value && onUse(found[Number(e.target.value)][1])}>
-      <option value="">Take it from the Landmark map…</option>
+    <select className="input" value="" aria-label="Pick on the map" onChange={(e) => e.target.value && onUse(found[Number(e.target.value)][1])}>
+      <option value="">Pick on the map…</option>
       {found.map(([label], i) => <option key={i} value={i}>{label}</option>)}
     </select>
   );
@@ -159,7 +159,7 @@ export function Answer({ task, zone, send, storeTime }: { task: Task; zone: stri
       {task.result && !editing && (
         <div data-testid="result">
           <div className="title text-[44px] !leading-[0.95] text-accent">{task.result.verdict ? VERDICTS[task.result.verdict] : task.result.text}</div>
-          {task.locked_spent_s !== null && <p className="mt-2 text-[13px] text-muted">Answered after {spentText(task.locked_spent_s)}{task.hints.length ? `, with ${task.hints.length === 1 ? "1 hint" : `${task.hints.length} hints`}` : ", without hints"}{task.sure ? `. You were ${LEVELS[task.sure].toLowerCase()}` : ""}.</p>}
+          {task.locked_spent_s !== null && <p className="mt-2 text-[13px] text-muted">Answered after {spentText(task.locked_spent_s)}{task.hints.length ? `, with ${plural(task.hints.length, "hint")}` : ", without hints"}{task.sure ? `. You were ${LEVELS[task.sure].toLowerCase()}` : ""}.</p>}
         </div>
       )}
       <section className="space-y-3">
@@ -187,7 +187,7 @@ export function Answer({ task, zone, send, storeTime }: { task: Task; zone: stri
       {locked && (solved ? block("Solution", (
         <>
           <p className="text-[17px] break-words tabular-nums" dir="auto">{task.solution?.text}</p>
-          {task.lesson && <div><span className="label">What you take from it</span><p className="text-[14px] whitespace-pre-wrap" dir="auto">{task.lesson}</p></div>}
+          {task.lesson && <div><span className="label">What you learned</span><p className="text-[14px] whitespace-pre-wrap" dir="auto">{task.lesson}</p></div>}
           <button className="btn btn-sm" onClick={() => { setReal(draftOf(task.kind, task.solution)); setLesson(task.lesson); setEditing(true); }}>Correct the solution or the note</button>
         </>
       )) : block("Solution", (
@@ -199,7 +199,7 @@ export function Answer({ task, zone, send, storeTime }: { task: Task; zone: stri
               {(Object.keys(VERDICTS) as Verdict[]).map((k) => <button key={k} type="button" role="radio" aria-checked={verdict === k} className={`btn btn-sm ${verdict === k ? "border-accent text-accent" : ""}`} onClick={() => setVerdict(k)}>{VERDICTS[k]}</button>)}
             </div>
           )}
-          <Field label="What do you take from it? (optional)"><textarea dir="auto" className="input min-h-[72px]" maxLength={5000} value={lesson} placeholder="Which clue you missed, which tool would have helped" onChange={(e) => setLesson(e.target.value)} /></Field>
+          <Field label="What did you learn? (optional)"><textarea dir="auto" className="input min-h-[72px]" maxLength={5000} value={lesson} placeholder="For example: a clue you missed" onChange={(e) => setLesson(e.target.value)} /></Field>
           <div className="flex gap-2">
             <button className="btn btn-primary" disabled={busy || !truth || (task.kind === "name" && !verdict)}>Compare</button>
             {editing && <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>Cancel</button>}

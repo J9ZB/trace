@@ -41,7 +41,7 @@ test("from a new project to a finished report", async ({ page }) => {
   // --- import and analysis
   const names = ["gps_riyadh.jpg", "gps_lima.jpg", "near_dup_original.jpg", "video_a.mp4", "hum_50hz.wav"];
   await page.getByTestId("file-input").setInputFiles(names.map((n) => path.join(fixtures, n)));
-  await expect(page.getByTestId("import-analysis")).toContainText("Metadata analysis finished", { timeout: 120_000 });
+  await expect(page.getByTestId("import-analysis")).toContainText("Metadata is ready", { timeout: 120_000 });
   await expect(page.getByTestId("rail-timeline")).toContainText(/\d/);
 
   // --- pin from the details, and a frame from the viewer
@@ -126,7 +126,7 @@ test("from a new project to a finished report", async ({ page }) => {
 
   // --- the report
   await page.keyboard.press("Control+k");
-  await page.getByPlaceholder("Type a command or screen…").fill("report");
+  await page.getByPlaceholder("Search screens, projects and actions…").fill("report");
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Make a report" });
   await dialog.getByLabel("Title").fill("The street with the sign");
@@ -149,9 +149,9 @@ test("from a new project to a finished report", async ({ page }) => {
   await page.getByRole("button", { name: "Done" }).click();
 
   // --- the log is whole, with the pins and the report in it
-  await nav(page, /^Log/);
-  await page.getByRole("button", { name: /^Verify/ }).click();
-  await expect(page.getByTestId("verify-result")).toContainText("Chain intact");
+  await nav(page, /^Activity log/);
+  await page.getByRole("button", { name: "Check log" }).click();
+  await expect(page.getByTestId("verify-result")).toContainText("Log unchanged");
 
   // --- narrow window: the list lies over the page
   await page.setViewportSize({ width: 1100, height: 760 });
@@ -185,7 +185,7 @@ test("settings are kept and help fits the screen", async ({ page }) => {
   // a value that cannot be right stays, with the reason
   await page.getByLabel(/^At most/).fill("0");
   await page.getByLabel(/^At most/).blur();
-  await expect(page.getByText("Give a number from 1 to 500")).toBeVisible();
+  await expect(page.getByText("Enter a number from 1 to 500")).toBeVisible();
   await page.getByLabel(/^At most/).scrollIntoViewIfNeeded();
   await shot(page, "p10-11-settings-refused");
   await page.getByTestId("tool-ffmpeg").getByRole("button", { name: "Test" }).click();
@@ -212,10 +212,10 @@ test("settings are kept and help fits the screen", async ({ page }) => {
   }
 
   // --- help beside the screen, and it follows
-  await nav(page, /^Audio Lab/);
+  await nav(page, /^Audio/);
   await page.getByTestId("help-button").click();
   const help = page.getByTestId("help-panel");
-  await expect(help.getByRole("heading", { level: 1 })).toHaveText("Audio Lab");
+  await expect(help.getByRole("heading", { level: 1 })).toHaveText("Audio");
   await shot(page, "p10-14-help-panel");
   await nav(page, /^Terrain/);
   await expect(help.getByRole("heading", { level: 1 })).toHaveText("Terrain");
@@ -224,8 +224,8 @@ test("settings are kept and help fits the screen", async ({ page }) => {
   await expect(help).toBeHidden();
   await shot(page, "p10-15-help");
   await page.getByLabel("Search the help").fill("shadow");
-  await page.getByRole("navigation", { name: "Help pages" }).getByRole("button", { name: "Sun" }).click();
-  await expect(page.getByTestId("help-text").getByRole("heading", { level: 1 })).toHaveText("Sun");
+  await page.getByRole("navigation", { name: "Help pages" }).getByRole("button", { name: "Sun and shadow" }).click();
+  await expect(page.getByTestId("help-text").getByRole("heading", { level: 1 })).toHaveText("Sun and shadow");
   await page.getByLabel("Search the help").fill("");
   await page.getByRole("button", { name: "What stays on your PC" }).click();
   await shot(page, "p10-16-help-privacy");

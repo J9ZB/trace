@@ -14,6 +14,7 @@ from sqlmodel import col, delete, func, select
 from app.core import config
 from app.core.case import CaseContext
 from app.core.jobs import JobContext
+from app.core.words import count
 from app.models import Evidence, Metadata, PHash, Post, PostMedia, utcnow_iso
 from app.services import dupes, report, tools
 from app.services.metadata import ANALYSIS_VERSION, extract
@@ -73,7 +74,7 @@ def _run_locked(ctx: CaseContext, job: JobContext | None, force: bool,
             job.update(0.95 * done / max(total, 1), msg)
 
     if job:
-        job.update(0, f"Analysing {total} item(s)…", force=True)
+        job.update(0, f"Reading {count(total, 'file')}…", force=True)
 
     with ThreadPoolExecutor(max_workers=4, thread_name_prefix="trace-analyse") as pool:
         for b in range(0, total, BATCH):
@@ -137,7 +138,7 @@ def _run_locked(ctx: CaseContext, job: JobContext | None, force: bool,
         "phash_threshold": threshold, "analysis_version": ANALYSIS_VERSION, "forced": force})
     ctx.audit.log("report.generate", "case", case.id or "", {"files": files})
     if job:
-        job.update(1.0, f"Analysed {done} item(s), {n_groups} duplicate group(s)", force=True)
+        job.update(1.0, f"{count(done, 'file')} read, {count(n_groups, 'group')} of duplicates", force=True)
     return result
 
 

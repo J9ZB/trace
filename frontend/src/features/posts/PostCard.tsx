@@ -5,6 +5,7 @@ import { useDisplayZone } from "@/lib/queries";
 import { SOURCE_LABEL, platformLabel } from "@/lib/accounts";
 import { formatTime } from "@/lib/time";
 import { Thumb } from "@/components/evidence";
+import { plural } from "@/lib/format";
 
 export const KIND_LABEL: Record<string, string> = {
   post: "Post",
@@ -13,7 +14,7 @@ export const KIND_LABEL: Record<string, string> = {
   photo: "Photo",
   reel: "Reel",
   story: "Story",
-  manual: "Manual entry",
+  manual: "Added by hand",
 };
 
 export function PostTime({ p }: { p: Pick<Post, "posted_at_utc" | "posted_time_source"> }) {
@@ -51,7 +52,7 @@ export function PostCard({ p }: { p: Post }) {
             <span className="flex items-center gap-1"><Hash className="h-3 w-3" />{p.hashtags.slice(0, 5).join(" #")}</span>
           )}
           {p.place?.name && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{p.place.name}</span>}
-          {p.links.length > 0 && <span className="flex items-center gap-1"><Link2 className="h-3 w-3" />{p.links.length} link(s)</span>}
+          {p.links.length > 0 && <span className="flex items-center gap-1"><Link2 className="h-3 w-3" />{plural(p.links.length, "link")}</span>}
           {p.media.length > 0 && <span className="flex items-center gap-1"><Paperclip className="h-3 w-3" />{p.media.length}</span>}
           {missing > 0 && <span className="flex items-center gap-1 text-warn"><AlertTriangle className="h-3 w-3" />{missing} missing</span>}
           <span className="ml-auto text-faint">{SOURCE_LABEL[p.source] ?? p.source}</span>

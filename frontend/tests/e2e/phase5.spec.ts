@@ -31,10 +31,10 @@ test("phase 5 click-through: OCR runs after import, English + Arabic search, ent
   await expect(page).toHaveURL(/\/collect$/);
   const files = ["sign_en.png", "sign_ar.png", "poster_mixed.jpg", "notext.png", "sign_clip.mp4", "car.jpg", "cat.jpg"];
   await page.getByTestId("file-input").setInputFiles(files.map((f) => path.join(fixtures, f)));
-  await expect(page.getByTestId("import-analysis")).toContainText("Metadata analysis finished", { timeout: 90_000 });
+  await expect(page.getByTestId("import-analysis")).toContainText("Metadata is ready", { timeout: 90_000 });
 
   // --- Texts: wait for the automatic OCR run
-  await go(page, /^Texts/);
+  await go(page, /^Text search/);
   await expect(page.getByTestId("ocr-scanbar")).toContainText("All 7 images and videos read for text", { timeout: 120_000 });
   await shot(page, "p5-01-texts-start");
 
@@ -84,7 +84,7 @@ test("phase 5 click-through: OCR runs after import, English + Arabic search, ent
 
   // languages
   await page.getByTestId("ocr-languages").click();
-  await expect(page.getByText("OCR languages")).toBeVisible();
+  await expect(page.getByText("Languages", { exact: true })).toBeVisible();
   await shot(page, "p5-06-languages");
   await page.getByRole("button", { name: "Cancel" }).click();
 
@@ -141,7 +141,7 @@ test("phase 5 click-through: OCR runs after import, English + Arabic search, ent
   await shot(page, "p5-12-objects-90");
 
   // --- both scans are in the audit log
-  await go(page, /^Log/);
+  await go(page, /^Activity log/);
   await expect(page.locator("body")).toContainText("ocr.run");
   await expect(page.locator("body")).toContainText("objects.run");
 

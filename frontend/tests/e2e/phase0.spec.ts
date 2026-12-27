@@ -26,7 +26,7 @@ test("phase 0 click-through: workspace → drop and paste → project → import
   await shot(page, "01-home-empty");
 
   // every screen works at once: nothing asks for a project first
-  await nav(page, "Log");
+  await nav(page, "Activity log");
   await expect(page.getByTestId("log-table")).toBeVisible();
 
   // a file dropped on a screen without a drop place of its own is stored and opened
@@ -70,7 +70,7 @@ test("phase 0 click-through: workspace → drop and paste → project → import
   // a question picks the file and opens the right tool
   await nav(page, "Home");
   await expect(page.getByTestId("contents")).toContainText("In your workspace");
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: /What is hiding in the file/ }).click()]);
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: /^Metadata/ }).click()]);
   await chooser.setFiles(path.join(fixtures, first));
   await expect(page.getByRole("dialog")).toContainText("SHA-256", { timeout: 30_000 });
   await page.keyboard.press("Escape");
@@ -115,11 +115,11 @@ test("phase 0 click-through: workspace → drop and paste → project → import
   await shot(page, "06-duplicates");
 
   // --- log + verify
-  await nav(page, "Log");
+  await nav(page, "Activity log");
   await expect(page.getByTestId("log-table")).toBeVisible();
   await expect(page.getByTestId("log-table").getByText("evidence.import", { exact: true }).first()).toBeVisible();
-  await page.getByRole("button", { name: "Verify chain" }).click();
-  await expect(page.getByTestId("verify-result")).toContainText("Chain intact");
+  await page.getByRole("button", { name: "Check log" }).click();
+  await expect(page.getByTestId("verify-result")).toContainText("Log unchanged");
   await page.getByTestId("log-table").locator("tbody tr").first().click();
   await expect(page.getByRole("dialog")).toContainText("Entry hash");
   await shot(page, "07-log-verified-drawer");
@@ -133,7 +133,7 @@ test("phase 0 click-through: workspace → drop and paste → project → import
   await expect(page.getByTestId("log-table").locator("tbody tr").first()).toContainText("UTC+3");
 
   // --- session edit
-  await nav(page, "Session");
+  await nav(page, "Project");
   await page.getByLabel("Description").fill("Synthetic fixtures only");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Saved")).toBeVisible();
@@ -150,11 +150,11 @@ test("phase 0 click-through: workspace → drop and paste → project → import
   // --- import the archive back via path
   const exportsDir = path.join(e2e, "cases", "e2e-phase-0", "exports");
   const archive = fs.readdirSync(exportsDir).find((f) => f.endsWith(".tracecase"))!;
-  await page.getByPlaceholder("Or paste the path of the archive").fill(path.join(exportsDir, archive));
+  await page.getByPlaceholder("Or paste the path of the file").fill(path.join(exportsDir, archive));
   await page.getByRole("button", { name: "Import", exact: true }).click();
   const result = page.getByTestId("import-result");
-  await expect(result).toContainText("Archive verified and imported", { timeout: 30_000 });
-  await expect(result).toContainText("20 items matched the recorded SHA-256");
+  await expect(result).toContainText("Project imported", { timeout: 30_000 });
+  await expect(result).toContainText("20 items unchanged");
   await shot(page, "10-archive-imported");
   await result.getByRole("button", { name: "Open imported project" }).click();
   await expect(page.getByText("Project opened")).toBeVisible();
@@ -167,10 +167,10 @@ test("phase 0 click-through: workspace → drop and paste → project → import
 
   // --- command palette
   await page.keyboard.press("Control+k");
-  await page.getByPlaceholder("Type a command or screen…").fill("verify");
+  await page.getByPlaceholder("Search screens, projects and actions…").fill("check");
   await shot(page, "12-command-palette");
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("verify-result")).toContainText("Chain intact");
+  await expect(page.getByTestId("verify-result")).toContainText("Log unchanged");
 
   // --- help
   await nav(page, "Help");

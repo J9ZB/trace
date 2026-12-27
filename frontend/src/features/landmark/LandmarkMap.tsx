@@ -231,7 +231,7 @@ export function LandmarkMap(p: Props) {
           {draft.length > 0 && <Draft map={map} points={draft} closed={tool === "area"} />}
         </>
       )}
-      {failed && <div className="pointer-events-none absolute bottom-10 left-1/2 -translate-x-1/2 rounded-md bg-bg px-2.5 py-1 text-xs text-warn" role="status">Some map pictures could not be loaded. Pins and measurements are still exact.</div>}
+      {failed && <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 rounded-md bg-bg px-2.5 py-1 text-xs text-warn" role="status">Some map pictures could not be loaded. Pins and measurements are still exact.</div>}
     </>
   );
 }

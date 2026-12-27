@@ -4,6 +4,7 @@ import { useJobs } from "@/lib/stores";
 import { post, type Job } from "@/lib/api";
 import { jobLabel } from "@/lib/ws";
 import { ProgressBar } from "./ui";
+import { plural } from "@/lib/format";
 
 const statusColor: Record<Job["status"], string> = {
   queued: "text-faint",
@@ -58,7 +59,7 @@ export function JobTray() {
             <span className="w-8 text-right tabular-nums">{Math.round(now.progress * 100)}%</span>
           </>
         ) : (
-          <span>{failed ? `${failed} ${failed === 1 ? "job" : "jobs"} failed` : "Jobs done"}</span>
+          <span>{failed ? `${plural(failed, "job")} failed` : "Jobs done"}</span>
         )}
         <ChevronUp className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>

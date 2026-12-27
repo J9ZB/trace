@@ -29,7 +29,7 @@ def _ev(ctx: CaseContext, evidence_id: int) -> Evidence:
     with ctx.session() as s:
         ev = s.get(Evidence, evidence_id)
     if not ev:
-        raise HTTPException(404, "Evidence not found")
+        raise HTTPException(404, "File not found")
     if ev.kind not in vw.VIEWABLE_KINDS:
         raise HTTPException(400, f"The viewer opens images and video; this item is {ev.kind}")
     return ev
@@ -247,7 +247,7 @@ def reveal(body: RevealIn, ctx: CaseContext = Depends(require_case)) -> dict[str
             with ctx.session() as s:
                 ev = s.get(Evidence, body.evidence_id)
             if not ev:
-                raise HTTPException(404, "Evidence not found")
+                raise HTTPException(404, "File not found")
             p = vw.original_path(ctx, ev)
         elif body.export_name is not None:
             p = ctx.exports / Path(body.export_name).name

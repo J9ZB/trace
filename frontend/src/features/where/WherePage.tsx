@@ -21,9 +21,9 @@ import { Weather } from "./Weather";
 import { WhereMap } from "./WhereMap";
 
 const QUESTIONS: [Question, string, string][] = [
-  ["country", "Which country?", "Sockets, signs, traffic, phone numbers: each one narrows it down."],
-  ["near", "What stands together?", "Find every spot where these things are close to each other."],
-  ["sky", "What was the sky like?", "The weather and the satellite picture of a day."],
+  ["country", "Country", "Find the country from signs, sockets, traffic or phone numbers"],
+  ["near", "Nearby places", "Find a spot where these places are close together"],
+  ["sky", "Past weather", "Weather and satellite picture of a day"],
 ];
 
 export function WherePage() {
@@ -117,7 +117,7 @@ export function WherePage() {
   return (
     <div className="flex h-full min-w-0">
       <div className="flex w-[392px] shrink-0 flex-col overflow-y-auto border-e border-line bg-bg" data-testid="where-panel">
-        <h1 className="sr-only">Where is it?</h1>
+        <h1 className="sr-only">Find location</h1>
         <div className="border-b border-line p-5 pb-3" role="radiogroup" aria-label="What do you want to know?">
           {QUESTIONS.map(([q, title, sub]) => (
             <button key={q} role="radio" aria-checked={v.question === q} onClick={() => ask(q)} className="group block w-full py-2 text-start">

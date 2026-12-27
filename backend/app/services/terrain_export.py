@@ -145,7 +145,7 @@ def report(ctx: CaseContext, ids: list[int], ev: Evidence | None, frame: int | N
         files.append(saved)
         seen: list[list[Any]] = [
             ["Picture", ev.original_name + (f", frame {sky['frame']}" if sky["frame"] is not None else "")],
-            ["Evidence number", ev.id], ["SHA-256", ev.sha256],
+            ["File number", ev.id], ["SHA-256", ev.sha256],
             ["Horizontal field of view", f"{sky['fov_deg']:g}° ("
              + {"exif": "from the file", "manual": "entered by hand"}.get(sky["fov_source"], "a guess") + ")"],
             ["Search", "all directions" if r["heading"] is None else f"{r['heading']:g}° ± {r['tolerance']:g}°"],

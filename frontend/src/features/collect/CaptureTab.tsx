@@ -7,7 +7,7 @@ import { waitForJob } from "@/lib/ws";
 import { toast, useUi } from "@/lib/stores";
 import { useDisplayZone } from "@/lib/queries";
 import { accountLabel, useAccounts } from "@/lib/accounts";
-import { errorMessage } from "@/lib/format";
+import { errorMessage, plural } from "@/lib/format";
 import { formatTime } from "@/lib/time";
 import { Section } from "@/components/ui";
 import { JobProgress } from "@/components/JobProgress";
@@ -34,8 +34,8 @@ export function CaptureTab() {
       void qc.invalidateQueries();
       if (done.status === "done" && done.result) {
         setStage({ kind: "done", result: done.result });
-        toast.success("Page captured", done.result.capture.final_url);
-      } else setStage({ kind: "error", message: done.status === "cancelled" ? "Capture cancelled." : done.error ?? "Capture failed" });
+        toast.success("Page saved", done.result.capture.final_url);
+      } else setStage({ kind: "error", message: done.status === "cancelled" ? "Cancelled." : done.error ?? "The page could not be saved" });
     } catch (e) {
       setStage({ kind: "error", message: errorMessage(e) });
     }
@@ -43,7 +43,7 @@ export function CaptureTab() {
 
   return (
     <div className="space-y-5">
-      <Section title="Capture a public page">
+      <Section title="Save a web page">
         <form
           className="space-y-4"
           onSubmit={(e) => {
@@ -52,8 +52,7 @@ export function CaptureTab() {
           }}
         >
           <p className="text-[13px] leading-relaxed text-muted">
-            The page is opened in a headless Chromium window and saved as a full-page PNG, the rendered HTML and an MHTML archive, with the HTTP status, response headers,
-            redirect chain and timestamps. Every file is hashed and logged. No login is used: only what a visitor without an account can see is captured.
+            Saves the whole page as a picture (PNG) and as files you can open offline (HTML and MHTML). Trace is not signed in, so only what everyone can see is saved.
           </p>
           <div className="flex gap-2">
             <div className="relative flex-1">
@@ -61,15 +60,15 @@ export function CaptureTab() {
               <input className="input pl-8 font-mono text-xs" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} aria-label="URL" disabled={busy} />
             </div>
             <button className="btn btn-primary" type="submit" disabled={!valid || busy}>
-              <Camera className="h-4 w-4" /> Capture
+              <Camera className="h-4 w-4" /> Save page
             </button>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <label className="flex items-start gap-2 text-[13px]">
               <input type="checkbox" className="mt-0.5 accent-[var(--color-accent)]" checked={media} onChange={(e) => setMedia(e.target.checked)} disabled={busy} />
               <span>
-                Also download the page's video/audio with yt-dlp
-                <span className="block text-xs text-faint">Public content only — no cookies or accounts are used. The .info.json is kept too.</span>
+                Also download the video or sound on the page
+                <span className="block text-xs text-faint">Public videos only.</span>
               </span>
             </label>
             <label className="block">
@@ -90,12 +89,12 @@ export function CaptureTab() {
       )}
       {stage.kind === "error" && (
         <div className="rounded-lg border border-danger/40 bg-danger/10 p-4 text-[13px]" data-testid="capture-error">
-          <div className="font-medium text-danger">Capture failed</div>
+          <div className="font-medium text-danger">The page could not be saved</div>
           <div className="mt-1 text-muted">{stage.message}</div>
         </div>
       )}
       {stage.kind === "done" && (
-        <Section title="Capture result" actions={<button className="btn btn-ghost btn-sm" onClick={() => setStage({ kind: "idle" })}>Dismiss</button>}>
+        <Section title="Saved page" actions={<button className="btn btn-ghost btn-sm" onClick={() => setStage({ kind: "idle" })}>Dismiss</button>}>
           <CaptureCard c={stage.result.capture} />
           {stage.result.analysis_job && <AnalysisFollowup jobId={stage.result.analysis_job} />}
         </Section>
@@ -132,7 +131,7 @@ export function CaptureCard({ c, compact = false }: { c: CaptureRecord; compact?
               <dd className="mono truncate" title={c.final_url}>{c.final_url}</dd>
             </>
           )}
-          <dt className="text-muted">Captured</dt>
+          <dt className="text-muted">Saved</dt>
           <dd className="mono">{formatTime(c.captured_at, zone)}</dd>
           {acc && (
             <>
@@ -141,7 +140,7 @@ export function CaptureCard({ c, compact = false }: { c: CaptureRecord; compact?
             </>
           )}
           <dt className="text-muted">HTTP status</dt>
-          <dd>{c.http_status != null ? <span className={c.http_status >= 400 ? "text-warn" : "text-ok"}>{c.http_status}</span> : "—"}{c.redirects.length > 0 && <span className="text-faint"> · {c.redirects.length} redirect(s)</span>}</dd>
+          <dd>{c.http_status != null ? <span className={c.http_status >= 400 ? "text-warn" : "text-ok"}>{c.http_status}</span> : "—"}{c.redirects.length > 0 && <span className="text-faint"> · {plural(c.redirects.length, "redirect")}</span>}</dd>
           {c.media_status && (
             <>
               <dt className="text-muted">Media</dt>
@@ -192,7 +191,7 @@ function RecentCaptures({ exclude }: { exclude: number | null }) {
   const items = (data?.items ?? []).filter((c) => c.id !== exclude).slice(0, 5);
   if (!data || !items.length) return null;
   return (
-    <Section title={`Recent captures (${data.total})`} actions={<Link className="btn btn-sm" to="/library?view=captures">All captures</Link>}>
+    <Section title={`Saved pages (${data.total})`} actions={<Link className="btn btn-sm" to="/library?view=captures">All saved pages</Link>}>
       <div className="space-y-4">
         {items.map((c) => <CaptureCard key={c.id} c={c} compact />)}
       </div>

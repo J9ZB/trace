@@ -99,7 +99,7 @@ function Dialog({ start, onClose }: { start: number; onClose: () => void }) {
           {job && <JobProgress jobId={job} />}
           {problem && <p className="mt-4 rounded-md border border-danger/50 bg-danger/10 p-3 text-[13px] text-danger" role="alert">{problem}</p>}
           <div className="mt-5 flex items-center gap-4">
-            <p className="flex-1 text-[13px] leading-relaxed text-muted">{job ? "You can close this and keep working. The picture goes into the Library." : why || "Nothing is invented: the frames are only turned, bent and blended. Things that moved can be cut off or appear twice."}</p>
+            <p className="flex-1 text-[13px] leading-relaxed text-muted">{job ? "You can close this and keep working. The picture goes into the Library." : why || "The frames are only moved and blended, nothing is added. Things that moved can be cut off or appear twice."}</p>
             {job ? <button className="btn" onClick={onClose}>Close</button> : <button className="btn btn-primary" disabled={!!why || busy} onClick={() => void make()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <GalleryHorizontal className="h-4 w-4" />} Make wide picture</button>}
           </div>
         </>

@@ -1,23 +1,23 @@
-Trace is a workbench on your own PC for pictures, videos, sound, posts and places. It is always open: there is nothing to set up first.
+Trace is a program on your own PC for checking pictures, videos, sound, posts and places. There is nothing to set up first.
 
-## The quickest way in
+## Quick start
 
-- **Drop a file on any screen**, or copy a picture and press Ctrl+V. It is kept in your workspace and looked at right away.
+- **Drop a file on any screen**, or copy a picture and press Ctrl+V. It is saved in your library and read right away.
 - **Paste a link or coordinates** into the bar on Home. A map address opens the map, a web page can be saved.
-- **Press Ctrl+K** and type what you want.
+- **Press Ctrl+K** to search for a screen or an action.
 
 ## What happens to a file
 
 1. Trace makes its own copy and never changes it. Your file stays where it was.
-2. It writes down a fingerprint of the copy (SHA-256). If one bit changes later, that shows.
-3. It reads times, places, camera and size, finds pictures that look the same, and looks for text and objects.
+2. It saves a hash of the copy (SHA-256), so it can tell if the file ever changes.
+3. It reads times, places, camera and size, finds similar pictures, and looks for text and objects.
 
-## Going further
+## Pinned items and projects
 
-Press **Pin** on anything that matters. The [pinned list](#pinned) stays next to every screen, and one button turns it into a report.
+Press **Pin** on anything you want to keep. The [pinned list](#pinned) is available on every screen, and you can turn it into a report.
 
-A [project](#home) keeps one subject apart from the rest. You only need one when you want that.
+A [project](#home) keeps the files of one topic together. You can also work without one.
 
 ## How sure is it?
 
-Some results are measured, such as a time in a file. Others are signs, such as an edited region or a match with a mountain line. Trace calls those **indicators** and says how they were found and how sure it is. Treat them as a reason to look further.
+Some results are measured, such as a time in a file. Others are hints, such as a region that may be edited. Trace calls those **indicators** and shows how they were found and how sure it is. An indicator is not proof.

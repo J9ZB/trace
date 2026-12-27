@@ -51,7 +51,7 @@ function Days({ onOpen }: { onOpen: (date: string) => void }) {
   const key = JSON.stringify([lat, lon, wish]);
   const change = (w: Partial<DayWish>) => set({ wish: { ...wish, ...w } });
   const [low, high] = [number(wish.min), number(wish.max)];
-  const why = lat === null ? "Choose a place first." : Number.isNaN(low) || Number.isNaN(high) ? "The temperature must be a number." : !(wish.sky || wish.rain || wish.wind || low !== null || high !== null) ? "Say what the weather was like." : "";
+  const why = lat === null ? "Choose a place first." : Number.isNaN(low) || Number.isNaN(high) ? "The temperature must be a number." : !(wish.sky || wish.rain || wish.wind || low !== null || high !== null) ? "Choose the weather." : "";
   const run = async () => {
     setBusy(true);
     setProblem("");
@@ -67,7 +67,7 @@ function Days({ onOpen }: { onOpen: (date: string) => void }) {
   const hour = (k: "from" | "to", label: string) => <Field label={label}><select className="input" aria-label={label} value={wish[k]} onChange={(e) => change({ [k]: Number(e.target.value) })}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}</select></Field>;
   return (
     <form className="space-y-3 border-t border-line pt-5" onSubmit={(e) => { e.preventDefault(); if (!why && !busy) void run(); }}>
-      <h2 className="text-[15px] font-semibold">Which day looked like this?</h2>
+      <h2 className="text-[15px] font-semibold">Find days with this weather</h2>
       <div className="grid grid-cols-2 gap-x-1.5 gap-y-3">
         <Field label="First day"><input type="date" className="input" aria-label="First day" min="2001-01-01" value={wish.first} onChange={(e) => change({ first: e.target.value })} /></Field>
         <Field label="Last day"><input type="date" className="input" aria-label="Last day" min="2001-01-01" value={wish.last} onChange={(e) => change({ last: e.target.value })} /></Field>
@@ -83,7 +83,7 @@ function Days({ onOpen }: { onOpen: (date: string) => void }) {
       {problem && <p className="text-[13px] text-danger" role="alert">{problem}</p>}
       {r && (
         <div>
-          <p className="text-[13px]" data-testid="days-count"><b>{r.days.length ? `${plural(r.days.length, "day")} ${r.days.length === 1 ? "fits" : "fit"}` : "No day fits"}</b><span className="text-muted">, {plural(r.looked_at, "day")} looked at{r.looked_at < r.asked ? `. For the other ${r.asked - r.looked_at}, NASA has no such data yet` : ""}</span></p>
+          <p className="text-[13px]" data-testid="days-count"><b>{r.days.length ? `${plural(r.days.length, "day")} possible` : "No day fits"}</b><span className="text-muted">, {plural(r.looked_at, "day")} looked at{r.looked_at < r.asked ? `. For the other ${r.asked - r.looked_at}, NASA has no such data yet` : ""}</span></p>
           <ul className="mt-2" data-testid="days-list">
             {r.days.map((d) => (
               <li key={d.date} className="border-b border-line">

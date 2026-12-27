@@ -69,7 +69,7 @@ test("phase 2 click-through: export import → posts → drawers → capture →
     await expect(report.getByText("New posts", { exact: true }).locator("..")).toContainText("10");
     await expect(report.getByText("Missing media", { exact: true }).locator("..")).toContainText("1");
     await expect(report).toContainText("Café au lait ☕ — مرحبا بالعالم 🌍");
-    await expect(page.getByTestId("import-analysis")).toContainText("Metadata analysis finished", { timeout: 120_000 });
+    await expect(page.getByTestId("import-analysis")).toContainText("Metadata is ready", { timeout: 120_000 });
     await shot(page, "p2-01-facebook-report");
 
     // --- posts in the Library
@@ -97,7 +97,7 @@ test("phase 2 click-through: export import → posts → drawers → capture →
     await expect(pd.getByTestId("post-text")).toHaveText("Two photos from the market");
     await expect(pd.getByTestId("post-media")).toHaveCount(2);
     await expect(pd.getByTestId("post-media").first()).toContainText("taken");
-    await expect(pd).toContainText("what the platform export recorded");
+    await expect(pd).toContainText("come from the social media export");
     await shot(page, "p2-03-post-drawer");
 
     // --- from the post into the evidence drawer: provenance section
@@ -109,7 +109,7 @@ test("phase 2 click-through: export import → posts → drawers → capture →
     // this photo is in the post and in the album, so it links to both
     await expect(prov.getByTestId("evidence-post-link")).toHaveCount(2);
     await expect(prov.getByTestId("evidence-post-link").first()).toContainText("Two photos from the market");
-    await expect(prov).toContainText("Recorded by the platform export");
+    await expect(prov).toContainText("From the social media export");
     await expect(ed).toContainText("Facebook export media_metadata taken_timestamp");
     await shot(page, "p2-04-evidence-provenance");
     await page.keyboard.press("Escape");
@@ -123,10 +123,10 @@ test("phase 2 click-through: export import → posts → drawers → capture →
     // --- Media view filtered to the account
     await page.getByRole("tab", { name: /^Media/ }).click();
     await expect(page).toHaveURL(/\/library\?account=\d+$/);
-    await expect(page.getByText(/item.* match the filters/)).toBeVisible();
+    await expect(page.getByText(/items? \(filtered\)/)).toBeVisible();
 
     // --- Instagram export from the extracted folder
-    await nav(page, "Collect");
+    await nav(page, "Import");
     await page.getByRole("tab", { name: "Instagram / TikTok export" }).click();
     await page.getByRole("radio", { name: "Instagram" }).click();
     await page.getByTestId("export-folder-input").setInputFiles(path.join(fixtures, "instagram_export"));
@@ -136,10 +136,10 @@ test("phase 2 click-through: export import → posts → drawers → capture →
     await shot(page, "p2-05-instagram-report");
 
     // --- URL capture of the local fixture site through a redirect, with media download
-    await page.getByRole("tab", { name: "URL capture" }).click();
+    await page.getByRole("tab", { name: "Web page" }).click();
     await page.getByLabel("URL", { exact: true }).fill(`${site.url}/go`);
     await page.getByLabel("Account", { exact: true }).selectOption({ label: "Facebook · @trace.fixture.remi (Trace Fixture Rémi)" });
-    await page.getByRole("button", { name: "Capture", exact: true }).click();
+    await page.getByRole("button", { name: "Save page", exact: true }).click();
     const card = page.getByTestId("capture-card").first();
     await expect(card).toBeVisible({ timeout: 90_000 });
     await expect(card).toContainText("Trace capture fixture");
@@ -155,7 +155,7 @@ test("phase 2 click-through: export import → posts → drawers → capture →
     await page.keyboard.press("Escape");
 
     // --- manual post entry with a screenshot attachment
-    await page.getByRole("tab", { name: "Manual post entry" }).click();
+    await page.getByRole("tab", { name: "Add a post" }).click();
     await page.getByLabel("Platform").selectOption("x");
     await page.getByLabel("Handle").fill("@manual.subject");
     await page.getByLabel("Display name").fill("Manual Subject");
@@ -174,17 +174,17 @@ test("phase 2 click-through: export import → posts → drawers → capture →
 
     // --- captures view in the Library
     await nav(page, "Library");
-    await page.getByRole("tab", { name: /^Captures/ }).click();
+    await page.getByRole("tab", { name: /^Saved pages/ }).click();
     await expect(page.getByTestId("captures-list").getByTestId("capture-card")).toHaveCount(1);
-    await expect(page.getByRole("tab", { name: /^Captures/ })).toContainText("1");
+    await expect(page.getByRole("tab", { name: /^Saved pages/ })).toContainText("1");
     await shot(page, "p2-08-library-captures");
 
     // --- Session: subject accounts and an examination session
-    await nav(page, "Session");
+    await nav(page, "Project");
     const rows = page.getByTestId("account-row");
     await expect(rows).toHaveCount(3);
     await expect(rows.filter({ hasText: "@trace.fixture.remi" })).toContainText("10 posts");
-    await expect(rows.filter({ hasText: "@trace.fixture.remi" })).toContainText("1 capture");
+    await expect(rows.filter({ hasText: "@trace.fixture.remi" })).toContainText("1 saved page");
     await rows.filter({ hasText: "@trace.fixture.remi" }).getByRole("button", { name: "Set as current" }).click();
     await expect(rows.filter({ hasText: "@trace.fixture.remi" })).toContainText("looking at now");
     await expect(page.getByTestId("subject-card")).toContainText("@trace.fixture.remi");
@@ -206,14 +206,14 @@ test("phase 2 click-through: export import → posts → drawers → capture →
     await shot(page, "p2-10-session");
 
     // --- audit log contains the new actions and the chain verifies
-    await nav(page, "Log");
+    await nav(page, "Activity log");
     await expect(page.getByTestId("log-table")).toBeVisible();
     const actions = await page.getByLabel("Action").locator("option").allTextContents();
     for (const a of ["platform.import", "capture.create", "post.create", "account.create", "session.start", "session.stop", "case.current_account"]) expect(actions).toContain(a);
     await page.getByLabel("Action").selectOption("platform.import");
     await expect(page.getByTestId("log-table").locator("tbody tr")).toHaveCount(2);
-    await page.getByRole("button", { name: "Verify chain" }).click();
-    await expect(page.getByTestId("verify-result")).toContainText("Chain intact");
+    await page.getByRole("button", { name: "Check log" }).click();
+    await expect(page.getByTestId("verify-result")).toContainText("Log unchanged");
     await shot(page, "p2-11-log");
 
     expect(consoleErrors).toEqual([]);

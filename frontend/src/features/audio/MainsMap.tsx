@@ -23,7 +23,7 @@ export function MainsMap({ hz: start, onClose }: { hz: 50 | 60 | null; onClose: 
     <button className={`btn btn-sm ${hz === v ? "border-accent text-accent" : ""}`} aria-pressed={hz === v} onClick={() => setHz(v)}>{label}</button>
   );
   return (
-    <Modal title="Where mains power hums at 50 or 60 Hz" onClose={onClose} width={1080}>
+    <Modal title="Mains hum by country: 50 or 60 Hz" onClose={onClose} width={1080}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {choice(null, "All")}
         {choice(50, "Only 50 Hz")}

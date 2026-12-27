@@ -36,7 +36,7 @@ test("what a file says about itself, and wide pictures", async ({ page }) => {
   await offline(page);
   await project(page, "E2E Marks");
   await page.getByTestId("file-input").setInputFiles(["turn_1.jpg", "turn_2.jpg", "turn_3.jpg", "pan.mp4", "with_zip.jpg", "made_by_ai.png"].map(file));
-  await expect(page.getByTestId("import-analysis")).toContainText("Metadata analysis finished", { timeout: 120_000 });
+  await expect(page.getByTestId("import-analysis")).toContainText("Metadata is ready", { timeout: 120_000 });
   await nav(page, /^Library/);
   await page.getByRole("button", { name: "List view" }).click();
   const list = page.getByTestId("library-list");
@@ -49,7 +49,7 @@ test("what a file says about itself, and wide pictures", async ({ page }) => {
   await page.keyboard.press("Escape");
   await list.getByText("with_zip.jpg").click();
   await expect(marks).toContainText(/zip/i);
-  await marks.getByRole("button", { name: /Take it out/ }).click();
+  await marks.getByRole("button", { name: /Extract/ }).click();
   await expect(list).toContainText(/\.zip/);
   await expect(drawer.getByRole("heading", { level: 2 })).toHaveText(/\.zip$/); // the new item opens
   await shot(page, "p11-02-zip");
@@ -58,7 +58,7 @@ test("what a file says about itself, and wide pictures", async ({ page }) => {
   // --- a slow answer leaves alone what was opened meanwhile
   await page.route("**/take-out", async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.continue(); });
   await list.getByText("with_zip.jpg").click();
-  await marks.getByRole("button", { name: /Take it out/ }).click();
+  await marks.getByRole("button", { name: /Extract/ }).click();
   await page.keyboard.press("Escape");
   await list.getByText("turn_2.jpg").click();
   await expect(page.getByText("It is already in the Library")).toBeVisible();
@@ -104,7 +104,7 @@ test("what a file says about itself, and wide pictures", async ({ page }) => {
   if (await drawer.isVisible()) await page.keyboard.press("Escape");
 
   // --- the note became clues
-  await nav(page, /^Where/);
+  await nav(page, /^Find location/);
   const found = page.getByTestId("found-clues");
   await expect(found.getByRole("listitem")).toHaveCount(3);
   await shot(page, "p11-07-found");
@@ -148,14 +148,14 @@ test("from what you see to the country, the spot and the day", async ({ page }) 
   await page.keyboard.press("Escape");
 
   // --- what stands together
-  await panel.getByRole("radio", { name: /What stands together/ }).click();
+  await panel.getByRole("radio", { name: /Nearby places/ }).click();
   const map = page.getByTestId("where-map");
   await expect(map).toHaveAttribute("data-ready", "1", { timeout: 20_000 });
   await panel.getByLabel("Move the map to").fill("25.2925, 51.5380");
   await panel.getByLabel("Move the map to").press("Enter");
-  await panel.getByLabel("Kind of thing 1").selectOption({ label: "Mosque" });
-  await panel.getByLabel("Kind of thing 2").selectOption({ label: "Football pitch" });
-  await panel.getByLabel("Metres to thing 2").fill("100");
+  await panel.getByLabel("Type of place 1").selectOption({ label: "Mosque" });
+  await panel.getByLabel("Type of place 2").selectOption({ label: "Football pitch" });
+  await panel.getByLabel("Metres to place 2").fill("100");
   await expect(page.getByTestId("near-area")).toContainText("km²");
   await panel.getByRole("button", { name: "Search this area" }).click();
   await expect(page.getByTestId("near-count")).toHaveText("1 place");
@@ -165,7 +165,7 @@ test("from what you see to the country, the spot and the day", async ({ page }) 
   await shot(page, "p11-16-near-one");
 
   // --- what the sky was like
-  await panel.getByRole("radio", { name: /What was the sky like/ }).click();
+  await panel.getByRole("radio", { name: /Past weather/ }).click();
   await expect(map).toHaveAttribute("data-ready", "1", { timeout: 20_000 });
   await panel.getByLabel("Place").fill("25.3, 51.5");
   await panel.getByLabel("Place").press("Enter");
@@ -179,7 +179,7 @@ test("from what you see to the country, the spot and the day", async ({ page }) 
   await panel.getByLabel("Last day").fill("2024-05-31");
   await panel.getByLabel("Sky", { exact: true }).selectOption("cloudy");
   await panel.getByRole("button", { name: "Find the days" }).click();
-  await expect(page.getByTestId("days-count")).toContainText("3 days fit");
+  await expect(page.getByTestId("days-count")).toContainText("3 days possible");
   await page.getByTestId("days-count").scrollIntoViewIfNeeded();
   await shot(page, "p11-18-days");
 

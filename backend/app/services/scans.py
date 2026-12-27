@@ -134,7 +134,8 @@ def run(ctx: CaseContext, kind: str, job: JobContext | None = None, force: bool 
         for i, ev in enumerate(todo):
             if job:
                 job.check_cancelled()
-                job.update(i / max(1, len(todo)), f"{'OCR' if kind == 'ocr' else 'Objects'}: {ev.original_name}")
+                doing = "Reading text" if kind == "ocr" else "Finding objects"
+                job.update(i / max(1, len(todo)), f"{doing}: {ev.original_name}")
             cur = current_case()
             if cur is None or cur.root != ctx.root:  # the case was closed while we were working
                 break
@@ -171,7 +172,7 @@ def run(ctx: CaseContext, kind: str, job: JobContext | None = None, force: bool 
 def start(ctx: CaseContext, kind: str, force: bool = False, ids: list[int] | None = None) -> Any:
     from app.core.jobs import manager
 
-    label = ("Reading text (OCR)" if kind == "ocr" else "Detecting objects") + (" again" if force else "")
+    label = ("Reading text" if kind == "ocr" else "Finding objects") + (" again" if force else "")
     return manager.submit(f"scan.{kind}", lambda j: run(ctx, kind, j, force, ids), ctx.root, label)
 
 

@@ -39,7 +39,7 @@ export function StatusBar() {
         </span>
       )}
       <TzToggle />
-      <button className={item} onClick={() => setPaletteOpen(true)} title="Commands (Ctrl+K)" aria-label="Commands">
+      <button className={item} onClick={() => setPaletteOpen(true)} title="Search (Ctrl+K)" aria-label="Search">
         <Search className="h-4 w-4" aria-hidden />
       </button>
       <button className={item} onClick={() => setHelp(help ? null : pageFor(pathname))} aria-pressed={!!help} title="Help for this screen" aria-label="Help for this screen" data-testid="help-button">

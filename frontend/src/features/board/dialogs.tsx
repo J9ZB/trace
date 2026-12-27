@@ -71,7 +71,7 @@ export function LibraryDialog({ onClose, onAdd, used, initialKind = "" }: P & { 
       </div>
       <div className="h-[46vh] overflow-y-auto">
         {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => void refetch()} /> : !data?.items.length ? (
-          <EmptyState title={dq || kind ? "Nothing matches" : "The library is empty"} body={kind === "model3d" ? "Import an OBJ, GLB or PLY file with “From device” or on the Collect page." : "Import files with “From device” or on the Collect page."} />
+          <EmptyState title={dq || kind ? "Nothing matches" : "The library is empty"} body={kind === "model3d" ? "Import an OBJ, GLB or PLY file with “From device” or on the Import page." : "Import files with “From device” or on the Import page."} />
         ) : (
           <>
             <div className="grid grid-cols-4 gap-2">
@@ -115,7 +115,7 @@ export function PostDialog({ onClose, onAdd, used }: P) {
       <div className="mb-3 flex"><SearchBox value={q} onChange={(v) => { setQ(v); setLimit(50); }} placeholder="Search in post text" /></div>
       <div className="h-[46vh] space-y-1.5 overflow-y-auto">
         {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => void refetch()} /> : !data?.items.length ? (
-          <EmptyState title={dq ? "Nothing matches" : "No posts yet"} body="Posts come from platform exports, captures or manual entry on the Collect page." />
+          <EmptyState title={dq ? "Nothing matches" : "No posts yet"} body="Add posts on the Import page: from a social media export or by hand." />
         ) : (
           <>
             {data.items.map((p) => (
@@ -183,14 +183,14 @@ export function LinkDialog({ onClose, onAdd, used }: P) {
         {url.trim() && !clean && <p className="text-xs text-danger">This is not a web address (http or https).</p>}
         <label className="block"><span className="label">Title (optional)</span><input className="input" value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)} /></label>
         <div className="flex items-center justify-end gap-2">
-          <span className="flex-1 text-xs text-muted">The page is not opened. To keep a screenshot of it, capture it on the Collect page first.</span>
+          <span className="flex-1 text-xs text-muted">The page is not opened. To keep a copy of it, save it on the Import page first.</span>
           <button className="btn btn-primary" disabled={!clean} data-testid="dialog-add">Add to board</button>
         </div>
       </form>
       {!!captures?.length && (
         <div className="mt-5 border-t border-line pt-4">
-          <div className="mb-2 text-[13px] font-semibold">Or choose a captured page</div>
-          {captures.length > 8 && <input className="input mb-2" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search captures" aria-label="Search captures" />}
+          <div className="mb-2 text-[13px] font-semibold">Or choose a saved page</div>
+          {captures.length > 8 && <input className="input mb-2" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search saved pages" aria-label="Search saved pages" />}
           <div className="max-h-60 space-y-1.5 overflow-y-auto">
             {list.map((c) => (
               <button key={c.id} className="block w-full rounded-md border border-line px-3 py-2 text-left hover:border-line-strong" onClick={() => onAdd([{ type: "link", ref_id: c.id, data: {} }])} data-testid="pick-item">

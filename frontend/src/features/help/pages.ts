@@ -2,10 +2,10 @@ const files = import.meta.glob<string>("./pages/*.md", { query: "?raw", import: 
 
 /** All help pages in reading order. The file name is the name of the page. */
 const GROUPS: { title: string; pages: [string, string][] }[] = [
-  { title: "First steps", pages: [["start", "Start here"], ["home", "Home and projects"], ["collect", "Collect"], ["pinned", "Pinned and reports"], ["privacy", "What stays on your PC"]] },
-  { title: "Look closely", pages: [["library", "Library"], ["viewer", "Viewer"], ["compare", "Compare two pictures"], ["models", "3D models"], ["analysis", "Analysis"], ["texts", "Texts"], ["objects", "Objects"], ["audio", "Audio Lab"]] },
-  { title: "Where and when", pages: [["landmark", "Landmark"], ["terrain", "Terrain"], ["sun", "Sun"], ["where", "Where is it?"], ["timeline", "Timeline"]] },
-  { title: "Put it together", pages: [["board", "Board"], ["browser", "Browser"], ["practice", "Practice"], ["session", "Session"], ["log", "Log"], ["settings", "Settings"]] },
+  { title: "First steps", pages: [["start", "Start here"], ["home", "Home and projects"], ["collect", "Import"], ["pinned", "Pinned and reports"], ["privacy", "What stays on your PC"]] },
+  { title: "Files", pages: [["library", "Library"], ["viewer", "Viewer"], ["compare", "Compare two pictures"], ["models", "3D models"], ["analysis", "Metadata"], ["texts", "Text search"], ["objects", "Objects"], ["audio", "Audio"]] },
+  { title: "Location and time", pages: [["landmark", "Map"], ["terrain", "Terrain"], ["sun", "Sun and shadow"], ["where", "Find location"], ["timeline", "Timeline"]] },
+  { title: "Work", pages: [["board", "Board"], ["browser", "Browser"], ["practice", "Practice"], ["session", "Project"], ["log", "Activity log"], ["settings", "Settings"]] },
 ];
 
 export interface HelpEntry { id: string; title: string; text: string }

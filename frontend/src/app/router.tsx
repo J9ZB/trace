@@ -1,6 +1,5 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { Layout } from "./Layout";
-import { NAV, BUILT_PHASE } from "./nav";
 import { CasesPage } from "@/features/cases/CasesPage";
 import { CollectPage } from "@/features/collect/CollectPage";
 import { HelpPage } from "@/features/help/HelpPage";
@@ -20,11 +19,10 @@ import { BrowserPage } from "@/features/browser/BrowserPage";
 import { SunPage } from "@/features/sun/SunPage";
 import { WherePage } from "@/features/where/WherePage";
 import { PracticePage } from "@/features/practice/PracticePage";
-import { ComingInPhase } from "@/components/ComingInPhase";
 import { ScreenError } from "@/components/ScreenError";
 import { RequireCase } from "@/components/RequireCase";
 
-const built: Record<string, JSX.Element> = {
+const screens: Record<string, JSX.Element> = {
   "/cases": <RequireCase><CasesPage /></RequireCase>,
   "/collect": <RequireCase><CollectPage /></RequireCase>,
   "/library": <RequireCase><LibraryPage /></RequireCase>,
@@ -46,12 +44,7 @@ const built: Record<string, JSX.Element> = {
   "/help": <HelpPage />,
 };
 
-const children = NAV.flatMap((n) => {
-  if (built[n.path]) return [{ path: n.path.slice(1), element: built[n.path] }];
-  // Future screens exist only in dev builds, clearly marked.
-  if (import.meta.env.DEV && n.phase > BUILT_PHASE) return [{ path: n.path.slice(1), element: <ComingInPhase item={n} /> }];
-  return [];
-});
+const children = Object.entries(screens).map(([path, element]) => ({ path: path.slice(1), element }));
 
 export const router = createBrowserRouter([
   {

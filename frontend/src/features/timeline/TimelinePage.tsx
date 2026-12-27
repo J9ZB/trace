@@ -9,7 +9,7 @@ import { Modal } from "@/components/Modal";
 import { api, get, post } from "@/lib/api";
 import { useCurrentCase, useDisplayZone } from "@/lib/queries";
 import { toast, useUi } from "@/lib/stores";
-import { errorMessage, formatBytes } from "@/lib/format";
+import { errorMessage, formatBytes, plural } from "@/lib/format";
 import { formatTime } from "@/lib/time";
 import { EventDialog } from "./EventDialog";
 import { EmptyState, ErrorState, Field, Loading } from "@/components/ui";
@@ -101,7 +101,7 @@ export function TimelinePage() {
   const hide = useMutation({
     mutationFn: (keys: string[]) => post<{ hidden: string[] }>("/api/timeline/hide", { keys }),
     onSuccess: (r) => {
-      toast.success(`Hid ${r.hidden.length} item(s) from the timeline`, "The evidence is untouched; use “Show hidden” to bring them back.");
+      toast.success(`${plural(r.hidden.length, "item")} hidden from the timeline`, "The files are not changed. Use “Show hidden” to bring them back.");
       setSelected(new Set());
       refresh();
     },
@@ -110,7 +110,7 @@ export function TimelinePage() {
   const restore = useMutation({
     mutationFn: () => api<{ restored: string[] }>("/api/timeline/hide", { method: "DELETE" }),
     onSuccess: (r) => {
-      toast.success(`${r.restored.length} item(s) shown again`);
+      toast.success(`${plural(r.restored.length, "item")} shown again`);
       refresh();
     },
   });
@@ -120,7 +120,7 @@ export function TimelinePage() {
       return ids.length;
     },
     onSuccess: (n) => {
-      toast.success(`Deleted ${n} event(s)`);
+      toast.success(`${plural(n, "event")} deleted`);
       setSelected(new Set());
       refresh();
     },
@@ -171,10 +171,10 @@ export function TimelinePage() {
           </div>
         </div>
         <div className="flex-1" />
-        <div className="flex rounded-md border border-line-strong p-0.5 text-xs" role="radiogroup" aria-label="Place media by">
+        <div className="flex rounded-md border border-line-strong p-0.5 text-xs" role="radiogroup" aria-label="Show media by">
           {(["capture", "post"] as const).map((m) => (
             <button key={m} role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={`rounded px-2.5 py-1 ${mode === m ? "bg-raised text-accent" : "text-muted hover:text-fg"}`}>
-              By {m} time
+              {m === "capture" ? "By time taken" : "By time posted"}
             </button>
           ))}
         </div>
@@ -194,7 +194,7 @@ export function TimelinePage() {
         <button className="btn btn-sm" disabled={selEvents.length !== 1} onClick={() => setDialog({ kind: "event", edit: selEvents[0].item })} title="Rename or edit the selected event"><Pencil className="h-3.5 w-3.5" /> Rename</button>
         <button className="btn btn-sm" disabled={!selEvents.length || delEvents.isPending} onClick={() => delEvents.mutate(selEvents.map((p) => p.item.event_id!))} title="Delete the selected events"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
         <ShowInLibrary id={firstMedia?.item.evidence_id ?? null} />
-        <button className="btn btn-sm" disabled={!selHideable.length || hide.isPending} onClick={() => hide.mutate(selHideable.map((p) => p.item.key))} title="Remove the selected media / posts from the timeline (the evidence is not changed)"><EyeOff className="h-3.5 w-3.5" /> Hide</button>
+        <button className="btn btn-sm" disabled={!selHideable.length || hide.isPending} onClick={() => hide.mutate(selHideable.map((p) => p.item.key))} title="Remove the selected media / posts from the timeline (the files are not changed)"><EyeOff className="h-3.5 w-3.5" /> Hide</button>
         {(data?.counts.hidden ?? 0) > 0 && <button className="btn btn-sm btn-ghost" onClick={() => restore.mutate()}><RotateCcw className="h-3.5 w-3.5" /> Show hidden ({data!.counts.hidden})</button>}
         <button className="btn btn-sm btn-ghost" disabled={!selected.size && until === null} onClick={() => { setSelected(new Set()); setUntil(null); }}><X className="h-3.5 w-3.5" /> Clear</button>
         <span className="mx-1 h-5 w-px bg-line" />
@@ -204,8 +204,8 @@ export function TimelinePage() {
           if (until !== null) return setUntil(null);
           const v = canvas.current!.view();
           setUntil(v.start + (v.end - v.start) * 0.75);
-        }} title="A marker you can drag: everything after it is dimmed and left out of CSV/JSON exports">
-          <Clock className="h-3.5 w-3.5" /> {until !== null ? "Remove until marker" : "Until marker"}
+        }} title="A line you can drag. Everything after it is dimmed and left out of CSV and JSON exports">
+          <Clock className="h-3.5 w-3.5" /> {until !== null ? "Remove end line" : "End line"}
         </button>
         <span className="flex-1" />
         <button className={`btn btn-sm btn-ghost ${legend ? "text-accent" : ""}`} onClick={() => setLegend(!legend)} aria-pressed={legend}><Key className="h-3.5 w-3.5" /> Legend</button>
@@ -214,12 +214,12 @@ export function TimelinePage() {
       {legend && <Legend />}
       {(data?.counts.flagged ?? 0) > 0 && (
         <div className="flex items-center gap-2 border-b border-danger/30 bg-danger/10 px-6 py-1.5 text-xs text-danger" data-testid="timeline-flags">
-          <AlertTriangle className="h-3.5 w-3.5" /> {data!.counts.flagged} item(s) captured after they were posted — impossible as recorded (red). Check their time sources.
+          <AlertTriangle className="h-3.5 w-3.5" /> {plural(data!.counts.flagged, "item")} taken after posting (red), which cannot be right. Check the times.
         </div>
       )}
       {until !== null && (
         <div className="border-b border-warn/30 bg-warn/10 px-6 py-1.5 text-xs text-warn" data-testid="timeline-until">
-          Until {formatTime(iso(until), zone)}: {beforeUntil.toLocaleString("en-US")} of {prepared.length.toLocaleString("en-US")} items before the marker. Later items are dimmed and left out of CSV / JSON exports.
+          Until {formatTime(iso(until), zone)}: {beforeUntil.toLocaleString("en-US")} of {prepared.length.toLocaleString("en-US")} items before the end line. Later items are dimmed and left out of CSV / JSON exports.
         </div>
       )}
       {exported && (
@@ -238,8 +238,8 @@ export function TimelinePage() {
             <EmptyState
               icon={<Clock className="h-8 w-8" />}
               title={account ? "Nothing timed for this account" : "Nothing on the timeline yet"}
-              body="Media appear once the metadata analysis has found their capture time; posts need a posted time. You can also add external events or import them from a CSV."
-              action={<div className="flex gap-2"><Link className="btn btn-primary" to="/collect">Collect evidence</Link><button className="btn" onClick={() => setDialog({ kind: "event" })}>New event</button></div>}
+              body="Photos and videos appear here when they have a date. You can also add your own events or import them from a CSV file."
+              action={<div className="flex gap-2"><Link className="btn btn-primary" to="/collect">Import files</Link><button className="btn" onClick={() => setDialog({ kind: "event" })}>New event</button></div>}
             />
           ) : (
             <div className="panel overflow-hidden" style={{ minHeight: CANVAS_H }}>
@@ -265,7 +265,7 @@ export function TimelinePage() {
           {prepared.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-x-4 text-xs text-faint">
               <span>{data!.counts.capture} media · {data!.counts.post} posts · {data!.counts.external} events</span>
-              {data!.counts.weak > 0 && <span className="text-warn">{data!.counts.weak} with weak times (dashed)</span>}
+              {data!.counts.weak > 0 && <span className="text-warn">{data!.counts.weak} with uncertain times (dashed)</span>}
               {data!.counts.no_time > 0 && <span>{data!.counts.no_time} media without any time are not shown</span>}
               {view && <span className="mono">view {formatTime(iso(view.start), zone, { seconds: false })} → {formatTime(iso(view.end), zone, { seconds: false })}</span>}
               <span className="ml-auto">Drag to pan · wheel to zoom · Ctrl+click to select several · drag the overview bar to jump</span>
@@ -308,14 +308,14 @@ function Legend() {
       <span className={row}><span className="h-4 w-4 rounded border-2 border-blue" /> Image</span>
       <span className={row}><span className="h-4 w-4 rounded border-2 border-accent" /> Video</span>
       <span className={row}><span className="h-4 w-4 rounded border-2 border-warn" /> Audio</span>
-      <span className={row}><span className="h-4 w-4 rounded border-2 border-dashed border-muted" /> Weak time (file modified date) or placed at the other time</span>
-      <span className={row}><span className="h-4 w-4 rounded border-2 border-danger" /> Captured after posting (impossible)</span>
+      <span className={row}><span className="h-4 w-4 rounded border-2 border-dashed border-muted" /> Uncertain time (date of the file)</span>
+      <span className={row}><span className="h-4 w-4 rounded border-2 border-danger" /> Taken after posting (cannot be right)</span>
       <span className={row}><span className="h-3 w-6 rounded-sm border-l-2 border-fg bg-raised" /> Post (T = has text)</span>
-      <span className={row}><span className="h-3 w-6 rounded-sm border-l-[3px] border-[#a855f7] bg-[#a855f733]" /> External event</span>
+      <span className={row}><span className="h-3 w-6 rounded-sm border-l-[3px] border-[#a855f7] bg-[#a855f733]" /> Event</span>
       <span className={row}><span className="h-3 w-6 rounded-sm border border-dashed border-[#64748b]" /> Note</span>
-      <span className={row}><span className="h-px w-6 bg-line-strong" /> Capture ↔ post connector</span>
-      <span className={row}><span className="rounded-full bg-raised px-1.5 text-[11px] text-fg">2</span> Position in a stack</span>
-      <span className={row}><span className="rounded-full bg-accent px-1.5 text-[11px] text-bg">+3</span> More items here — zoom in</span>
+      <span className={row}><span className="h-px w-6 bg-line-strong" /> Same photo: taken and posted</span>
+      <span className={row}><span className="rounded-full bg-raised px-1.5 text-[11px] text-fg">2</span> Items at the same time</span>
+      <span className={row}><span className="rounded-full bg-accent px-1.5 text-[11px] text-bg">+3</span> More items here, zoom in</span>
     </div>
   );
 }
@@ -334,14 +334,14 @@ function ItemPanel({ p, placed, fallback, mode, onEdit, onFocus }: { p: Timeline
         </button>
       )}
       <div>
-        <div className="text-xs text-faint">{p.lane === "capture" ? `Media · ${p.kind}` : p.lane === "post" ? `Post · ${p.kind}` : p.kind === "note" ? "Note" : "External event"}</div>
+        <div className="text-xs text-faint">{p.lane === "capture" ? `Media · ${p.kind}` : p.lane === "post" ? `Post · ${p.kind}` : p.kind === "note" ? "Note" : "Event"}</div>
         <div className="mt-0.5 font-medium break-words" dir="auto">{p.lane === "post" ? (p.text || p.title || "(no text)") : p.title}</div>
         {p.lane === "external" && p.text && <p className="mt-1 text-xs whitespace-pre-wrap text-muted" dir="auto">{p.text}</p>}
       </div>
       <dl className="grid grid-cols-[92px_1fr] gap-x-2 gap-y-1.5 text-xs">
         <dt className="text-muted">Placed at</dt>
         <dd className="mono">{formatTime(new Date(placed).toISOString(), zone)}{fallback && <div className="font-sans text-warn">no {mode} time — placed at the {mode === "capture" ? "post" : "capture"} time</div>}</dd>
-        {p.lane === "capture" && <><dt className="text-muted">Captured</dt><dd className="mono">{formatTime(p.time_utc, zone)}</dd></>}
+        {p.lane === "capture" && <><dt className="text-muted">Taken</dt><dd className="mono">{formatTime(p.time_utc, zone)}</dd></>}
         {p.lane === "capture" && <><dt className="text-muted">Posted</dt><dd className="mono">{p.post_time_utc ? formatTime(p.post_time_utc, zone) : "—"}</dd></>}
         {p.time_end_utc && <><dt className="text-muted">Ends</dt><dd className="mono">{formatTime(p.time_end_utc, zone)}</dd></>}
         <dt className="text-muted">Time source</dt>
@@ -349,7 +349,7 @@ function ItemPanel({ p, placed, fallback, mode, onEdit, onFocus }: { p: Timeline
         {gap != null && (
           <>
             <dt className="text-muted">Gap</dt>
-            <dd className={gap < 0 ? "font-medium text-danger" : ""}>{gap < 0 ? `captured ${spanLabel(-gap * 1000)} after posting` : `posted ${spanLabel(gap * 1000)} after capture`}</dd>
+            <dd className={gap < 0 ? "font-medium text-danger" : ""}>{gap < 0 ? `taken ${spanLabel(-gap * 1000)} after posting` : `posted ${spanLabel(gap * 1000)} after it was taken`}</dd>
           </>
         )}
         {p.account && <><dt className="text-muted">Account</dt><dd>@{p.account.handle}</dd></>}
@@ -360,7 +360,7 @@ function ItemPanel({ p, placed, fallback, mode, onEdit, onFocus }: { p: Timeline
       <div className="flex flex-wrap gap-1.5">
         <button className="btn btn-sm" onClick={onFocus}>Centre</button>
         {p.evidence_id && (p.kind === "image" || p.kind === "video") && <button className="btn btn-sm" onClick={() => openViewer({ id: p.evidence_id! })}><ScanEye className="h-3.5 w-3.5" /> Open in viewer</button>}
-        {p.evidence_id && <button className="btn btn-sm" onClick={() => openEv(p.evidence_id!)}>Open evidence</button>}
+        {p.evidence_id && <button className="btn btn-sm" onClick={() => openEv(p.evidence_id!)}>Open file</button>}
         {p.lane === "post" && p.post_id && <button className="btn btn-sm" onClick={() => openPost(p.post_id!)}>Open post</button>}
         {p.lane === "capture" && p.post_key && <button className="btn btn-sm" onClick={() => openPost(Number(p.post_key!.split(":")[1]))}>Open post</button>}
         {p.evidence_id ? <SendToBoard type="media" refId={p.evidence_id} /> : p.lane === "post" && p.post_id && <SendToBoard type="post" refId={p.post_id} />}

@@ -378,7 +378,7 @@ export function LandmarkPage() {
                 {found.name && <div className="truncate text-sm font-semibold">{found.name}</div>}
                 <div className="text-[15px] font-semibold tabular-nums">{formatDecimal(found.lat, found.lon)}</div>
               </div>
-              <button className="btn btn-ghost btn-sm" aria-label="Forget this place" onClick={() => setFound(null)}><X className="h-4 w-4" /></button>
+              <button className="btn btn-ghost btn-sm" aria-label="Close" onClick={() => setFound(null)}><X className="h-4 w-4" /></button>
             </div>
             {found.how && <p className="mt-1 text-xs text-muted">{found.how[0].toUpperCase() + found.how.slice(1)}</p>}
             {found.heading != null && <p className="mt-1 text-xs text-muted">The camera looks towards {found.heading.toFixed(0)}°.</p>}
@@ -425,7 +425,7 @@ export function LandmarkPage() {
                 </div>
                 {LAYERS.map(([k, l]) => <label key={k} className="flex items-center gap-2.5 py-1 text-[13px]"><input type="checkbox" checked={layers[k]} onChange={(e) => setLayers({ ...layers, [k]: e.target.checked })} /> {l}</label>)}
                 {(files.error || views.error) && <p className="mt-1 text-xs text-danger">{errorMessage(files.error ?? views.error)}</p>}
-                <p className="mt-2 border-t border-line pt-2 text-xs leading-relaxed text-muted">Map pictures come from the internet, so their maker can see which area you look at. A place name you search is sent to OpenStreetMap. Your pins, photos and notes stay on this PC.</p>
+                <p className="mt-2 border-t border-line pt-2 text-xs leading-relaxed text-muted">Maps are loaded from the internet, so the map service can see which area you open. Place names you search go to OpenStreetMap. Your pins, photos and notes stay on this PC.</p>
               </div>
             )}
           </div>

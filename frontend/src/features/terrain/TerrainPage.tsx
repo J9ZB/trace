@@ -125,7 +125,7 @@ export function TerrainPage() {
     <div className="flex min-h-full flex-col">
       <PageHeader
         title="Terrain"
-        subtitle="What the skyline looks like from a place, from public elevation data. Buildings and trees are not in it."
+        subtitle="See the hills and the skyline from any place. Buildings and trees are not included."
         actions={
           <>
             <button className="btn" disabled={!!busy || !all.some((v) => v.horizon)} onClick={() => void save("csv")}>{busy === "csv" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} CSV</button>
@@ -136,7 +136,7 @@ export function TerrainPage() {
       <div className="grid flex-1 items-start gap-5 p-6 lg:grid-cols-[300px_minmax(0,1fr)]">
         <aside className="space-y-4">
           <Section title="Viewpoints" actions={!form && <button className="btn btn-sm" onClick={() => setForm(BLANK)}><Plus className="h-3.5 w-3.5" /> Add</button>}>
-            {all.length === 0 && !form && <p className="text-[13px] text-muted">A viewpoint is a place where someone may have stood. Add one to calculate the skyline that can be seen from there.</p>}
+            {all.length === 0 && !form && <p className="text-[13px] text-muted">A viewpoint is a place where the photo may have been taken. Add one to see the skyline from there.</p>}
             <ul className="space-y-1" data-testid="viewpoints">
               {all.map((v) => (
                 <li key={v.id} className={`flex items-center gap-1 rounded-md border px-1 ${v.id === main?.id ? "border-line-strong bg-raised" : "border-transparent hover:bg-raised"}`}>
@@ -148,7 +148,7 @@ export function TerrainPage() {
                     </span>
                   </button>
                   <PinButton kind="horizon" id={v.id} small />
-                  <Link className="btn btn-ghost btn-sm" aria-label={`Show ${titleOf(v)} on the Landmark map`} title="Show on the Landmark map" to={`/landmark?${new URLSearchParams({ lat: String(v.lat), lon: String(v.lon), label: v.name || `Viewpoint ${v.label}`, how: `Viewpoint ${v.label} from Terrain` })}`}><Satellite className="h-3.5 w-3.5" /></Link>
+                  <Link className="btn btn-ghost btn-sm" aria-label={`Show ${titleOf(v)} on the map`} title="Show on the map" to={`/landmark?${new URLSearchParams({ lat: String(v.lat), lon: String(v.lon), label: v.name || `Viewpoint ${v.label}`, how: `Viewpoint ${v.label} from Terrain` })}`}><Satellite className="h-3.5 w-3.5" /></Link>
                   <button className="btn btn-ghost btn-sm" aria-label={`Edit ${titleOf(v)}`} title="Edit" onClick={() => edit(v)}><Pencil className="h-3.5 w-3.5" /></button>
                   <button className="btn btn-ghost btn-sm" aria-label={`Delete ${titleOf(v)}`} title="Delete" onClick={() => setRemoving(v)}><Trash2 className="h-3.5 w-3.5" /></button>
                 </li>
@@ -188,7 +188,7 @@ export function TerrainPage() {
       </div>
       {removing && (
         <Modal title="Delete viewpoint" width={440} onClose={() => setRemoving(null)}>
-          <p className="text-sm text-muted">Delete {titleOf(removing)} and its calculated horizon? The audit log keeps a record of it.</p>
+          <p className="text-sm text-muted">Delete {titleOf(removing)} and its calculated horizon? </p>
           <div className="mt-5 flex justify-end gap-2">
             <button className="btn" onClick={() => setRemoving(null)}>Cancel</button>
             <button className="btn btn-danger" disabled={!!busy} onClick={() => void guard("delete", "Could not delete the viewpoint", async () => {
@@ -208,7 +208,7 @@ function ViewpointForm({ form, onChange, busy, picking, onPick, onSave, onCancel
   const photos = useQuery({ queryKey: ["terrain-photos"], queryFn: () => get<Photo[]>("/api/terrain/photos") });
   const placed = (photos.data ?? []).filter((p) => p.lat !== null && p.lon !== null);
   const set = (p: Partial<Form>) => onChange({ ...form, ...p });
-  const problem = !within(form.lat, -85, 85) || !within(form.lon, -180, 180) ? "Give a latitude from -85 to 85 and a longitude from -180 to 180." : !within(form.observer, 0, 10_000) ? "The height above ground must be from 0 to 10,000 m." : !within(form.range, 0.1, 200) ? "The range must be from 0.1 to 200 km." : "";
+  const problem = !within(form.lat, -85, 85) || !within(form.lon, -180, 180) ? "Enter a latitude from -85 to 85 and a longitude from -180 to 180." : !within(form.observer, 0, 10_000) ? "The height above ground must be from 0 to 10,000 m." : !within(form.range, 0.1, 200) ? "The range must be from 0.1 to 200 km." : "";
   /** "45.1, 7.2" pasted into one box fills both */
   const place = (key: "lat" | "lon", text: string) => {
     const m = /^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(text);
@@ -235,7 +235,7 @@ function ViewpointForm({ form, onChange, busy, picking, onPick, onSave, onCancel
           <Field label="Eye height (m)"><input className="input" type="number" min={0} max={10000} step="any" value={form.observer} onChange={(e) => set({ observer: e.target.value })} /></Field>
           <Field label="Range (km)"><input className="input" type="number" min={0.1} max={200} step="any" value={form.range} onChange={(e) => set({ range: e.target.value })} /></Field>
         </div>
-        <label className="flex items-start gap-2 text-[13px] text-muted"><input type="checkbox" className="mt-0.5" checked={form.sea} onChange={(e) => set({ sea: e.target.checked })} /> Treat below sea level as water (turn off for dry land such as the Dead Sea shore)</label>
+        <label className="flex items-start gap-2 text-[13px] text-muted"><input type="checkbox" className="mt-0.5" checked={form.sea} onChange={(e) => set({ sea: e.target.checked })} /> Areas below sea level are water (turn off for dry places such as the Dead Sea shore)</label>
         {problem && (form.lat || form.lon) && <p className="text-xs text-danger">{problem}</p>}
         <div className="flex gap-2">
           <button type="submit" className="btn btn-primary flex-1" disabled={!!problem || busy}>{busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save and calculate</button>

@@ -2,6 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { DAY, HOUR, MIN, lowerBound, spanLabel, stack, ticks, wall } from "./scale";
 import type { Lane, Mode, Prepared } from "./types";
 import { caseUrl } from "@/lib/caseSwitch";
+import { plural } from "@/lib/format";
 
 // ---------------------------------------------------------------- geometry
 
@@ -21,9 +22,9 @@ interface LaneGeo {
 }
 
 const LANES: LaneGeo[] = [
-  { lane: "capture", label: "Capture", rows: 3, rowH: 56, boxH: 48, w: 48 },
+  { lane: "capture", label: "Files", rows: 3, rowH: 56, boxH: 48, w: 48 },
   { lane: "post", label: "Posts", rows: 3, rowH: 64, boxH: 56, w: 170 },
-  { lane: "external", label: "External", rows: 4, rowH: 28, boxH: 22, w: 0 },
+  { lane: "external", label: "Events", rows: 4, rowH: 28, boxH: 22, w: 0 },
 ];
 
 function laneTops() {
@@ -471,8 +472,8 @@ export const TimelineCanvas = forwardRef<TimelineHandle, Props>(function Timelin
       ctx.fillStyle = P.faint;
       ctx.font = `11px ${FONT}`;
       const n = L.byLane[g.lane].length;
-      ctx.fillText(`${n.toLocaleString("en-US")} item${n === 1 ? "" : "s"}`, 12, top + 34);
-      if (g.lane === "capture") ctx.fillText(m === "capture" ? "by capture time" : "by post time", 12, top + 50);
+      ctx.fillText(plural(n, "item"), 12, top + 34);
+      if (g.lane === "capture") ctx.fillText(m === "capture" ? "by time taken" : "by time posted", 12, top + 50);
     });
     ctx.fillStyle = P.lineStrong;
     ctx.fillRect(LABEL_W - 1, AXIS_H, 1, LANES_BOTTOM - AXIS_H);
@@ -874,14 +875,14 @@ function Tooltip({ tip, zone, mode, width }: { tip: { x: number; y: number; laid
       <div className="mono mt-1 text-xs text-muted">{fmt(p.t, zone)}{p.tEnd ? ` → ${fmt(p.tEnd, zone)}` : ""}</div>
       {it.lane === "capture" && (
         <div className="mt-1 space-y-0.5 text-xs">
-          {p.capture !== null && <div className="text-muted">Captured {fmt(p.capture, zone)}</div>}
+          {p.capture !== null && <div className="text-muted">Taken {fmt(p.capture, zone)}</div>}
           {p.post !== null && <div className="text-muted">Posted {fmt(p.post, zone)}</div>}
           {gap !== null && (
             <div className={gap < 0 ? "font-medium text-danger" : "text-fg"}>
-              {gap < 0 ? `Captured ${spanLabel(-gap)} after it was posted — impossible as recorded` : `Posted ${spanLabel(gap)} after capture`}
+              {gap < 0 ? `Taken ${spanLabel(-gap)} after it was posted, which cannot be right` : `Posted ${spanLabel(gap)} after it was taken`}
             </div>
           )}
-          {p.fallback && <div className="text-warn">No {mode === "capture" ? "capture" : "post"} time — placed at the {mode === "capture" ? "post" : "capture"} time</div>}
+          {p.fallback && <div className="text-warn">{mode === "capture" ? "The time it was taken is not known. Placed at the time it was posted." : "The time it was posted is not known. Placed at the time it was taken."}</div>}
         </div>
       )}
       <div className={`mt-1 text-xs ${it.weak ? "text-warn" : "text-faint"}`}>{it.time_source}{it.weak ? " (weak)" : ""}</div>

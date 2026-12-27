@@ -13,7 +13,7 @@ export function SavedInput({ label, hint, value, onSave, unit, ...rest }: { labe
     if (v.trim() === String(value)) return setProblem("");
     if (rest.type === "number") {
       const n = Number(v);
-      if (!v.trim() || !Number.isFinite(n) || n < Number(rest.min) || n > Number(rest.max)) return setProblem(`Give a number from ${rest.min} to ${rest.max}`);
+      if (!v.trim() || !Number.isFinite(n) || n < Number(rest.min) || n > Number(rest.max)) return setProblem(`Enter a number from ${rest.min} to ${rest.max}`);
     }
     try {
       await onSave(v.trim());

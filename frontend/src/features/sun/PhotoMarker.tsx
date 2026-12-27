@@ -11,9 +11,9 @@ import type { Measured, PhotoInfo, PhotoMarks, XY } from "./types";
 
 type Mark = "base" | "top" | "tip" | "left" | "right";
 const MARKS: { k: Mark; l: string; hint: string; colour: string }[] = [
-  { k: "base", l: "Foot", hint: "Click where the object touches the ground.", colour: "#ff4d4d" },
-  { k: "top", l: "Top", hint: "Click the top of the object, straight above its foot.", colour: "#a9bfdc" },
-  { k: "tip", l: "End of the shadow", hint: "Click the end of the shadow of that top.", colour: "#f2d94e" },
+  { k: "base", l: "Bottom", hint: "Click where the object touches the ground.", colour: "#ff4d4d" },
+  { k: "top", l: "Top", hint: "Click the top of the object, straight above the bottom.", colour: "#a9bfdc" },
+  { k: "tip", l: "End of the shadow", hint: "Click where the shadow of the top ends.", colour: "#f2d94e" },
   { k: "left", l: "Horizon, left", hint: "Optional, but better: click the horizon near the left edge.", colour: "#f3ece4" },
   { k: "right", l: "Horizon, right", hint: "Now click the horizon near the right edge.", colour: "#f3ece4" },
 ];
@@ -142,7 +142,7 @@ export function PhotoMarker({ marks, info, measured, error, onChange, onOther, o
             <p className="mt-1 text-xs text-muted">{info?.hints.heading_note ?? "Optional. With it, the direction of the shadow tells morning from afternoon."}</p>
           </div>
           <div className="border-t border-line pt-4" data-testid="photo-measured">
-            {error ? <p className="text-[13px] text-danger" role="alert">{errorMessage(error)}</p> : !measured ? <p className="text-[13px] text-muted">Mark the foot, the top and the end of the shadow to read the height of the sun.</p> : (
+            {error ? <p className="text-[13px] text-danger" role="alert">{errorMessage(error)}</p> : !measured ? <p className="text-[13px] text-muted">Mark the bottom, the top and the end of the shadow to read the height of the sun.</p> : (
               <>
                 {measured.sun_height !== undefined && <><div className="title text-[34px] tabular-nums">Sun {measured.sun_height.toFixed(1)}° high</div><p className="mt-1 text-[13px] text-muted tabular-nums">Between {measured.low?.toFixed(1)}° and {measured.high?.toFixed(1)}°</p></>}
                 {measured.shadow_direction !== undefined && <p className="mt-2 text-[13px] tabular-nums">Shadow points to {direction(measured.shadow_direction)}, give or take {measured.direction_error.toFixed(0)}°</p>}
@@ -151,7 +151,7 @@ export function PhotoMarker({ marks, info, measured, error, onChange, onOther, o
               </>
             )}
           </div>
-          {num(marks.fov) === null && <p className="text-xs text-warn">Give the view angle as a number.</p>}
+          {num(marks.fov) === null && <p className="text-xs text-warn">Enter the view angle as a number.</p>}
           <div className="flex flex-wrap gap-2 border-t border-line pt-4">
             <button className="btn" onClick={onOther}>Another photo</button>
             <button className="btn btn-primary ml-auto" onClick={onClose}>Done</button>

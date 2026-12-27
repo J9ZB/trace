@@ -32,7 +32,7 @@ def _ev(ctx: CaseContext, evidence_id: int) -> Evidence:
     with ctx.session() as s:
         ev = s.get(Evidence, evidence_id)
     if not ev:
-        raise HTTPException(404, "Evidence not found")
+        raise HTTPException(404, "File not found")
     if ev.kind not in ("image", "video"):
         raise HTTPException(400, "This item is not a picture or a video")
     return ev

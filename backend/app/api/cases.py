@@ -18,6 +18,7 @@ from app.core import case as case_mod
 from app.core import config
 from app.core.case import CaseContext, CaseError
 from app.core.jobs import job_to_dict, manager
+from app.core.words import count
 from app.models import Account, AuditLog, Evidence, Post
 from app.services import case_archive
 
@@ -68,7 +69,7 @@ def _summary(path: Path) -> dict[str, Any] | None:
         finally:
             con.close()
     except sqlite3.Error:
-        return {"path": str(path), "name": path.name, "error": "Could not read case database"}
+        return {"path": str(path), "name": path.name, "error": "This project could not be read"}
     if not row:
         return None
     return {"path": str(path), "name": row[0], "description": row[1], "created_at": row[2],
@@ -195,7 +196,7 @@ def update_current(body: CaseUpdate, ctx: CaseContext = Depends(require_case)) -
 @router.post("/current/export")
 def export_current(ctx: CaseContext = Depends(require_case)) -> dict[str, Any]:
     job = manager.submit("case.export", lambda j: case_archive.export_case(ctx, j), ctx.root,
-                         "Exporting case")
+                         "Exporting the project")
     return job_to_dict(job)
 
 
@@ -226,7 +227,7 @@ def _import_job(archive: Path, cleanup: Path | None) -> Any:
             except ValueError:
                 detail = None
             if detail:
-                raise CaseError(f"{detail['message']}: {len(detail['problems'])} problem(s): "
+                raise CaseError(f"{detail['message']}: {count(len(detail['problems']), 'problem')}: "
                                 + "; ".join(f"{p['path']} ({p['problem']})" for p in detail["problems"][:10])
                                 ) from None
             raise
@@ -244,7 +245,7 @@ async def import_archive(file: UploadFile = File(...)) -> dict[str, Any]:
     with open(dest, "wb") as out:
         while chunk := await file.read(1024 * 1024):
             out.write(chunk)
-    job = manager.submit("case.import", _import_job(dest, tmpdir), None, "Importing case archive")
+    job = manager.submit("case.import", _import_job(dest, tmpdir), None, "Importing a project")
     return job_to_dict(job)
 
 
@@ -253,7 +254,7 @@ def import_archive_path(body: ImportPathRequest) -> dict[str, Any]:
     p = Path(body.path)
     if not p.is_file():
         raise HTTPException(400, f"File not found: {p}")
-    job = manager.submit("case.import", _import_job(p, None), None, "Importing case archive")
+    job = manager.submit("case.import", _import_job(p, None), None, "Importing a project")
     return job_to_dict(job)
 
 

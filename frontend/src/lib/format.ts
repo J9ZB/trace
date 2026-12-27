@@ -16,7 +16,12 @@ export function shortHash(h: string, n = 12): string {
 }
 
 export function plural(n: number, one: string, many = `${one}s`): string {
-  return `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+  return `${n.toLocaleString("en-US")} ${noun(n, one, many)}`;
+}
+
+/** Only the word, for a number that is shown on its own. */
+export function noun(n: number, one: string, many = `${one}s`): string {
+  return n === 1 ? one : many;
 }
 
 /** 3725.4 → "01:02:05" (or "01:02:05.400" with ms). */

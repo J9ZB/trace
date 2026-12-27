@@ -57,9 +57,9 @@ export function ManualPostTab() {
       if (files.length) {
         setBusy("Uploading screenshots…");
         const batch = await uploadBatch(files, () => undefined);
-        setBusy("Hashing and importing screenshots…");
+        setBusy("Importing screenshots…");
         const job = await waitForJob<ImportReport>((await post<Job>(`/api/evidence/uploads/${batch}/commit`)).id);
-        if (job.status !== "done" || !job.result) throw new Error(job.error ?? "Screenshot import failed");
+        if (job.status !== "done" || !job.result) throw new Error(job.error ?? "The screenshots could not be imported");
         evidenceIds = [...job.result.imported.map((i) => i.id), ...job.result.duplicates.map((d) => d.existing_id)];
       }
       setBusy("Saving post…");
@@ -78,7 +78,7 @@ export function ManualPostTab() {
       reset();
       setAccount(String(p.account?.id ?? ""));
       void qc.invalidateQueries();
-      toast.success("Post recorded", p.posted_at_utc ? `Posted ${formatTime(p.posted_at_utc, zone)}` : undefined);
+      toast.success("Post saved", p.posted_at_utc ? `Posted ${formatTime(p.posted_at_utc, zone)}` : undefined);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -88,8 +88,8 @@ export function ManualPostTab() {
 
   return (
     <div className="space-y-5">
-      <Section title="Record a post you saw">
-        <p className="mb-4 text-[13px] text-muted">For content that cannot be downloaded or captured: write down what you saw, when it says it was posted (in the timezone the page showed), and attach your screenshots.</p>
+      <Section title="Add a post by hand">
+        <p className="mb-4 text-[13px] text-muted">For posts you cannot download: enter the text and the time shown on the page, and add your screenshots.</p>
         <form
           className="grid gap-4"
           onSubmit={(e) => {
@@ -123,14 +123,14 @@ export function ManualPostTab() {
           <Field label="Post URL">
             <input className="input font-mono text-xs" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" aria-label="Post URL" />
           </Field>
-          <Field label="Post text (as shown)">
+          <Field label="Post text">
             <textarea className="input h-auto min-h-[90px] py-2" dir="auto" value={text} onChange={(e) => setText(e.target.value)} aria-label="Post text" />
           </Field>
           <div className="grid gap-4 md:grid-cols-[220px_1fr]">
-            <Field label="Posted at (as displayed)">
+            <Field label="Posted at">
               <input type="datetime-local" step={1} className="input" value={posted} onChange={(e) => setPosted(e.target.value)} aria-label="Posted at" />
             </Field>
-            <Field label="…in this timezone" hint={tzValid ? "The time is converted to UTC for storage; what you typed is kept too." : "Unknown timezone"}>
+            <Field label="…in this timezone" hint={tzValid ? "The timezone the page showed." : "Unknown timezone"}>
               <input className={`input ${tzValid ? "" : "border-danger"}`} list="tz-list-manual" value={tzValue} onChange={(e) => setTz(e.target.value)} aria-label="Post timezone" />
               <datalist id="tz-list-manual">{zones?.map((z) => <option key={z} value={z} />)}</datalist>
             </Field>

@@ -46,7 +46,7 @@ export const WITHOUT: Record<string, { name: string; without: string }> = {
   ffmpeg: { name: "FFmpeg", without: "Videos and sound cannot be opened." },
   ffprobe: { name: "FFprobe", without: "Length and format of videos stay unknown. It comes with FFmpeg." },
   exiftool: { name: "ExifTool", without: "Times, places and cameras inside photos are not read." },
-  tesseract: { name: "Tesseract", without: "Writing in pictures cannot be read or searched." },
+  tesseract: { name: "Tesseract", without: "Text in pictures cannot be read or searched." },
   "playwright-chromium": { name: "Chromium", without: "Web pages cannot be saved and reports have no PDF." },
   "yt-dlp": { name: "yt-dlp", without: "Videos on web pages are not saved along with the page." },
 };

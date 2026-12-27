@@ -20,8 +20,8 @@ const TABS = [
   { id: "device", label: "From device" },
   { id: "facebook", label: "Facebook export" },
   { id: "instagram", label: "Instagram / TikTok export" },
-  { id: "url", label: "URL capture" },
-  { id: "manual", label: "Manual post entry" },
+  { id: "url", label: "Web page" },
+  { id: "manual", label: "Add a post" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -37,9 +37,9 @@ export function CollectPage() {
   const tab = (TABS.find((t) => t.id === params.get("tab"))?.id ?? "device") as TabId;
   return (
     <>
-      <PageHeader title="Collect" subtitle="Add many files at once, a platform export, a web page or a post. Every file is copied, hashed (SHA-256 and MD5) and logged. Your own files are never changed." />
+      <PageHeader title="Import" subtitle="Add files, a social media export, a web page or a post. Trace makes its own copy, so your files are never changed." />
       <div className="mx-auto max-w-6xl p-6">
-        <div className="mb-5 flex gap-1 border-b border-line" role="tablist" aria-label="Collect sources">
+        <div className="mb-5 flex gap-1 border-b border-line" role="tablist" aria-label="What to import">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -128,7 +128,7 @@ function FromDevice() {
       >
         <HardDriveUpload className={`h-10 w-10 ${drag ? "text-accent" : "text-faint"}`} strokeWidth={1.3} />
         <div className="mt-3 text-[15px] font-medium">Drop files or folders here</div>
-        <div className="mt-1 text-[13px] text-muted">Folders are imported recursively. File type is detected from content, not from the extension.</div>
+        <div className="mt-1 text-[13px] text-muted">Subfolders are included. Pictures, videos, sound, documents and any other file.</div>
         <div className="mt-5 flex gap-2">
           <input ref={filesRef} type="file" multiple className="hidden" data-testid="file-input" onChange={(e) => { void uploadFiles(filesFromInput(e.target.files)); e.target.value = ""; }} />
           <input
@@ -147,11 +147,11 @@ function FromDevice() {
         </div>
       </div>
 
-      <Section title="Import from a path on this PC" actions={<span className="text-xs text-faint">Best for very large folders — nothing is uploaded, files are read in place.</span>}>
+      <Section title="Import from a folder path" actions={<span className="text-xs text-faint">Faster for very large folders.</span>}>
         <div className="flex gap-2">
           <textarea
             className="input h-auto min-h-[60px] py-2 font-mono text-xs"
-            placeholder={"One file or folder path per line, e.g.\nC:\\Users\\me\\Downloads\\evidence"}
+            placeholder={"One file or folder path per line, e.g.\nC:\\Users\\me\\Pictures\\trip"}
             value={paths}
             onChange={(e) => setPaths(e.target.value)}
             rows={3}
@@ -181,7 +181,7 @@ function FromDevice() {
       )}
       {stage.kind === "error" && (
         <div className="rounded-lg border border-danger/40 bg-danger/10 p-4 text-[13px]">
-          <div className="font-medium text-danger">Import did not complete</div>
+          <div className="font-medium text-danger">The import stopped</div>
           <div className="mt-1 text-muted">{stage.message}</div>
         </div>
       )}
@@ -203,9 +203,9 @@ function Report({ report, onDismiss }: { report: ImportReport; onDismiss: () => 
     >
       <div data-testid="import-report">
         <div className="grid gap-3 sm:grid-cols-4">
-          <Stat label="Files seen" value={c.total} />
+          <Stat label="Files found" value={c.total} />
           <Stat label="Imported" value={<span className="text-ok">{c.imported}</span>} />
-          <Stat label="Duplicates (by hash)" value={<span className={c.duplicates ? "text-warn" : ""}>{c.duplicates}</span>} hint="Already here, not copied again" />
+          <Stat label="Duplicates" value={<span className={c.duplicates ? "text-warn" : ""}>{c.duplicates}</span>} hint="Already here, not copied again" />
           <Stat label="Skipped" value={<span className={c.skipped ? "text-danger" : ""}>{c.skipped}</span>} />
         </div>
         {report.analysis_job && <AnalysisFollowup jobId={report.analysis_job} />}
@@ -232,7 +232,7 @@ function Report({ report, onDismiss }: { report: ImportReport; onDismiss: () => 
         {report.duplicates.length > 0 && (
           <ReportTable icon={<Copy className="h-4 w-4 text-warn" />} title={plural(report.duplicates.length, "duplicate")}>
             <thead>
-              <tr><Th>Name</Th><Th>Same bytes as evidence #</Th><Th>SHA-256</Th></tr>
+              <tr><Th>Name</Th><Th>Same as file #</Th><Th>SHA-256</Th></tr>
             </thead>
             <tbody>
               {report.duplicates.map((r, i) => (

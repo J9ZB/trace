@@ -1,4 +1,4 @@
-"""Capture browser (SPEC §13): a Chromium window that Trace controls, with highlights and "Record result".
+"""Capture browser (SPEC §13): a Chromium window that Trace controls, with highlights and "Save page".
 
 The examiner browses; Trace only opens addresses it is told to open and saves what the examiner asks for. Every start
 uses a fresh profile, so no sign-in or cookie is kept. Playwright's async API runs in one thread of its own.
@@ -352,7 +352,7 @@ class BrowserWindow:
         tab = self.tab(tid)
         got = await self.bar(tab, "grab()")
         if not got:
-            raise BrowserError("Mark some text on the page first, then choose Highlight")
+            raise BrowserError("Select some text on the page first")
         return await self._keep(tab, got)
 
     async def save_page(self, tab: Tab, work: Path) -> dict[str, Any]:
@@ -371,7 +371,7 @@ class BrowserWindow:
             shown = await page.evaluate("({width: innerWidth, height: innerHeight, scroll_y: scrollY})")
             if page.url != url:
                 raise BrowserError("The page changed while it was being saved. "
-                                   "Wait until it is ready and record again.")
+                                   "Wait until it is ready and save it again.")
         finally:
             with contextlib.suppress(Exception):
                 await self.bar(tab, "back()")
@@ -391,7 +391,7 @@ class BrowserWindow:
             with contextlib.suppress(Exception):
                 headers = await asyncio.wait_for(r.all_headers(), 5)
         info.update({
-            "how": "Recorded by hand in the capture browser, as the page stood at that moment.",
+            "how": "Saved by hand in the Trace browser, as the page was at that moment.",
             "final_url": url, "title": title, "http_status": r.status if r else None,
             "status_text": r.status_text if r else "", "headers": headers, "redirects": redirects[::-1],
             "favicon": None, "viewport": shown, "user_agent": agent,
@@ -494,7 +494,7 @@ def record(w: BrowserWindow, tid: int, account_id: int | None = None) -> dict[st
     if not _is_web(url):
         raise BrowserError("There is no web page in this tab yet")
     if tab.recording:
-        raise BrowserError("This page is already being recorded")
+        raise BrowserError("This page is already being saved")
     tab.recording = True
     ctx = w.ctx
 
@@ -516,26 +516,26 @@ def record(w: BrowserWindow, tid: int, account_id: int | None = None) -> dict[st
     def run(job: JobContext) -> dict[str, Any]:
         try:
             if tab.page.url != url:
-                raise BrowserError("The page changed before it was recorded. Press Record again.")
+                raise BrowserError("The page changed before it was saved. Try again.")
             marks = [h["id"] for h in loose_highlights(ctx, url)]
             res = cap.capture(ctx, url, job, account_id=account_id, load=load, highlight_ids=marks)
         except JobCancelled:
-            tell(False, "Recording cancelled")
+            tell(False, "Saving cancelled")
             raise
         except (BrowserError, cap.CaptureError) as exc:
-            tell(False, f"Not recorded: {exc}")
+            tell(False, f"Not saved: {exc}")
             raise JobError(str(exc)) from exc
         except BaseException:
-            tell(False, "Not recorded")
+            tell(False, "Not saved")
             raise
-        tell(True, "Recorded as evidence")
+        tell(True, "Saved in the Library")
         if res["new_evidence_ids"]:
             res["analysis_job"] = start_analysis(ctx, evidence_ids=res["new_evidence_ids"])["id"]
         return res
 
     w.tell()
-    return job_to_dict(manager.submit("browser.record", run, ctx.root, f"Recording {url}",
-                                      lambda: tell(False, "Recording cancelled")))
+    return job_to_dict(manager.submit("browser.record", run, ctx.root, f"Saving {url}",
+                                      lambda: tell(False, "Saving cancelled")))
 
 
 # ---------------------------------------------------------------- highlights

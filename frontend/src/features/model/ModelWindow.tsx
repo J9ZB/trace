@@ -99,7 +99,7 @@ function Frame({ id }: { id: number }) {
                 <figcaption className="px-3 py-2 text-xs text-muted"><span className="block truncate text-fg" title={made.from_name}>{made.from_name}</span>{made.frame !== null ? `Frame ${made.frame + 1} of the video. ` : ""}The picture it was made from</figcaption>
               </figure>
             )}
-            {made && <p className="pointer-events-none absolute bottom-4 left-5 max-w-[60%] text-[13px] text-warn" data-testid="model-guessed">The computer guessed the sides that the picture does not show.</p>}
+            {made && <p className="pointer-events-none absolute bottom-4 left-5 max-w-[60%] text-[13px] text-warn" data-testid="model-guessed">The sides that the picture does not show are guessed.</p>}
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-line bg-panel px-3 py-2" role="toolbar" aria-label="3D view">
             <Tool label="Reset" onClick={reset} icon={<RotateCcw className="h-4 w-4" />} />

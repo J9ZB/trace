@@ -16,10 +16,10 @@ export async function startAnalysis(force = false): Promise<Job | null> {
   try {
     const job = await post<Job>("/api/analysis/run", { force });
     useJobs.getState().upsert(job);
-    toast.info(force ? "Re-analysing all evidence" : "Analysis started", "Progress is shown in the bar below.");
+    toast.info(force ? "Reading all files again" : "Started", "Progress is shown in the bar below.");
     return job;
   } catch (e) {
-    toast.error("Could not start analysis", errorMessage(e));
+    toast.error("Could not start", errorMessage(e));
     return null;
   }
 }

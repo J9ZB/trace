@@ -11,7 +11,7 @@ import { startAnalysis, useRunningAnalysis } from "@/lib/analysis";
 import { useDisplayZone } from "@/lib/queries";
 import { useUi } from "@/lib/stores";
 import { formatTime } from "@/lib/time";
-import { formatBytes, formatDuration } from "@/lib/format";
+import { formatBytes, formatDuration, plural } from "@/lib/format";
 import { EmptyState, ErrorState, Loading, PageHeader, Stat } from "@/components/ui";
 import { DataTable, type Column } from "@/components/DataTable";
 import { GpsMap } from "@/components/GpsMap";
@@ -29,17 +29,17 @@ export function AnalysisPage() {
   return (
     <>
       <PageHeader
-        title="Analysis"
+        title="Metadata"
         subtitle={
           s ? (
             <>Last analysed: {s.last_analysed_at ? formatTime(s.last_analysed_at, zone) : "never"} · {s.coverage.analysed} of {s.coverage.total} items analysed</>
           ) : (
-            "Metadata dashboard"
+            "Metadata"
           )
         }
         actions={
           <>
-            <button className="btn btn-ghost" onClick={() => void qc.invalidateQueries({ queryKey: ["analysis"] })} title="Reload from the database" disabled={isFetching}>
+            <button className="btn btn-ghost" onClick={() => void qc.invalidateQueries({ queryKey: ["analysis"] })} title="Load the page again" disabled={isFetching}>
               <RefreshCw className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} /> Refresh
             </button>
             <button className="btn btn-primary" disabled={!!running || !s || s.coverage.pending === 0} onClick={() => startAnalysis(false)} title={s?.coverage.pending === 0 ? "Everything is analysed" : "Analyse items that have not been analysed"}>
@@ -62,7 +62,7 @@ export function AnalysisPage() {
           <div className="flex gap-3 rounded-lg border border-warn/40 bg-warn/10 p-4 text-[13px]">
             <AlertTriangle className="h-5 w-5 shrink-0 text-warn" />
             <div>
-              <div className="font-medium text-warn">Some analysis tools are missing, so some metadata cannot be extracted</div>
+              <div className="font-medium text-warn">Some helper programs are missing, so some details cannot be read</div>
               {missing.map((t) => (
                 <div key={t.name} className="mt-1 text-muted">
                   {t.name}: <span className="mono">{t.install}</span>
@@ -85,16 +85,16 @@ export function AnalysisPage() {
           <ErrorState error={error} onRetry={() => refetch()} />
         ) : s ? (
           <div className="flex flex-wrap gap-x-10 gap-y-5" data-testid="stat-tiles">
-            <Stat label="Images analysed" value={`${s.images.analysed}/${s.images.total}`} />
-            <Stat label="Videos analysed" value={`${s.videos.analysed}/${s.videos.total}`} />
+            <Stat label="Images" value={`${s.images.analysed}/${s.images.total}`} />
+            <Stat label="Videos" value={`${s.videos.analysed}/${s.videos.total}`} />
             <Stat label="Audio files" value={s.audio} />
             <Stat label="Duplicate groups" value={s.duplicate_groups} />
-            <Stat label="GPS-tagged" value={s.gps_tagged} />
+            <Stat label="With a location" value={s.gps_tagged} />
             <Stat label="Video duration" value={formatDuration(s.video_duration)} />
             <Stat
-              label="Capture date range"
+              label="Dates taken"
               value={s.date_range ? (s.date_range[0].slice(0, 10) === s.date_range[1].slice(0, 10) ? s.date_range[0].slice(0, 10) : `${s.date_range[0].slice(0, 10)} to ${s.date_range[1].slice(0, 10)}`) : "None"}
-              hint={s.weak_times ? `UTC, from metadata. Leaves out ${s.weak_times} weak file-modified time${s.weak_times === 1 ? "" : "s"}` : "UTC dates, from metadata"}
+              hint={s.weak_times ? `UTC. Leaves out ${plural(s.weak_times, "date")} that only say when the file was last changed` : "UTC"}
             />
           </div>
         ) : null}
@@ -103,9 +103,9 @@ export function AnalysisPage() {
           <Tabs.List className="mb-4 flex gap-1 border-b border-line">
             {[
               ["dupes", "Duplicates"],
-              ["images", "Image stats"],
-              ["videos", "Video stats"],
-              ["gps", "GPS points"],
+              ["images", "Images"],
+              ["videos", "Videos"],
+              ["gps", "Locations"],
             ].map(([v, l]) => (
               <Tabs.Trigger key={v} value={v} className="-mb-px border-b-2 border-transparent px-3 py-2 text-[13px] text-muted data-[state=active]:border-accent data-[state=active]:text-accent">
                 {l}
@@ -126,9 +126,9 @@ export function AnalysisPage() {
 // --- Duplicates -------------------------------------------------------------------------------
 
 const METHOD: Record<string, { label: string; help: string }> = {
-  pixels: { label: "Identical pixels", help: "Decoded pixels are identical although the files differ (e.g. re-saved with other metadata)." },
-  phash: { label: "Perceptual hash", help: "64-bit pHash within the threshold (Hamming distance in bits)." },
-  video_keyframes: { label: "Video keyframes", help: "≥ 60 % of the shorter video's sampled frames match the other video." },
+  pixels: { label: "Same picture", help: "Exactly the same picture in a different file, for example saved again." },
+  phash: { label: "Similar picture", help: "Pictures that look alike, also when resized or cropped a little (64-bit pHash)." },
+  video_keyframes: { label: "Similar video", help: "At least 60 % of the checked frames of the shorter video are in the other one." },
 };
 
 function DuplicatesTab() {
@@ -144,15 +144,15 @@ function DuplicatesTab() {
     <div className="space-y-4">
       <div className="panel flex flex-wrap items-center gap-4 p-4">
         <label className="flex items-center gap-3 text-[13px]">
-          <span className="text-muted">pHash threshold</span>
-          <input type="range" min={0} max={20} value={t} onChange={(e) => setThreshold(Number(e.target.value))} className="w-56 accent-[var(--color-accent)]" aria-label="pHash threshold" />
+          <span className="text-muted">Allowed difference</span>
+          <input type="range" min={0} max={20} value={t} onChange={(e) => setThreshold(Number(e.target.value))} className="w-56 accent-[var(--color-accent)]" aria-label="Allowed difference" />
           <span className="mono w-14 tabular-nums">{t} bits</span>
           {isFetching && <Loader2 className="h-3.5 w-3.5 animate-spin text-faint" />}
         </label>
-        <span className="text-xs text-faint">Lower = stricter. Default {data?.default_threshold ?? 8}. Changing the slider only changes this view; report.csv uses the default.</span>
+        <span className="text-xs text-faint">Lower shows closer matches only. Default {data?.default_threshold ?? 8}. This changes only what you see here; report.csv uses the default.</span>
         {data && (
           <span className="ml-auto text-xs text-muted">
-            {data.counts.pixels} identical-pixel · {data.counts.phash} perceptual · {data.counts.video_keyframes} video
+            {data.counts.pixels} same · {data.counts.phash} similar · {data.counts.video_keyframes} video
           </span>
         )}
       </div>
@@ -161,7 +161,7 @@ function DuplicatesTab() {
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : !data || data.clusters.length === 0 ? (
-        <div className="panel"><EmptyState title="No duplicate clusters" body="Nothing is within the threshold. Byte-identical files are already refused at import." /></div>
+        <div className="panel"><EmptyState title="No duplicates" body="No similar pictures or videos. Exact copies are skipped when you import them." /></div>
       ) : (
         <div className="space-y-3" data-testid="dup-clusters">
           {data.clusters.map((c, i) => <ClusterCard key={`${c.method}-${c.reference_id}-${i}`} c={c} />)}
@@ -191,15 +191,15 @@ function ClusterCard({ c }: { c: DupCluster }) {
                 {m.evidence_id === c.reference_id ? (
                   <span className="flex items-center gap-1 text-accent"><Star className="h-3 w-3" /> reference</span>
                 ) : c.method === "video_keyframes" ? (
-                  <span>{m.match_fraction != null ? `${Math.round(m.match_fraction * 100)} % frames match` : "linked via another member"}</span>
+                  <span>{m.match_fraction != null ? `${Math.round(m.match_fraction * 100)} % frames match` : "similar to another one in this group"}</span>
                 ) : (
-                  <span>distance {m.distance} bit{m.distance === 1 ? "" : "s"}</span>
+                  <span>{plural(m.distance, "bit")} different</span>
                 )}
               </div>
               <div className="text-faint">
                 {m.width ? `${m.width}×${m.height}` : ""} {m.duration != null ? `· ${formatDuration(m.duration)}` : ""} · {formatBytes(m.size)}
               </div>
-              <div className="truncate text-faint">{m.capture_time_utc ? formatTime(m.capture_time_utc, zone, { seconds: false }) : "no capture time"}</div>
+              <div className="truncate text-faint">{m.capture_time_utc ? formatTime(m.capture_time_utc, zone, { seconds: false }) : "no date"}</div>
             </div>
           </button>
         ))}
@@ -228,13 +228,13 @@ function ImageStats() {
     { key: "dims", label: "Dimensions", value: (r) => (r.width ?? 0) * (r.height ?? 0), render: (r) => (r.width ? `${r.width}×${r.height}` : "—") },
     { key: "camera", label: "Make / model", value: (r) => [r.make, r.model].filter(Boolean).join(" ") || null, render: (r) => [r.make, r.model].filter(Boolean).join(" ") || "—" },
     { key: "software", label: "Software", render: (r) => r.software ?? "—" },
-    { key: "capture_time_utc", label: "Captured", className: "mono whitespace-nowrap", render: (r) => <span className={r.capture_time_weak ? "text-warn" : ""}>{r.capture_time_utc ? formatTime(r.capture_time_utc, zone) : "—"}</span> },
+    { key: "capture_time_utc", label: "Taken", className: "mono whitespace-nowrap", render: (r) => <span className={r.capture_time_weak ? "text-warn" : ""}>{r.capture_time_utc ? formatTime(r.capture_time_utc, zone) : "—"}</span> },
     { key: "capture_time_source", label: "Time source", className: "max-w-48 truncate text-muted", render: (r) => <span title={r.capture_time_source ?? ""}>{r.capture_time_source ?? "—"}</span> },
     { key: "has_gps", label: "GPS", render: (r) => yesNo(r.has_gps) },
     { key: "has_exif", label: "EXIF", render: (r) => yesNo(r.has_exif) },
-    { key: "metadata_stripped", label: "Stripped", title: "No EXIF/XMP/IPTC at all in a JPEG/HEIC/WebP — indicator of platform re-encode or removal", render: (r) => yesNo(r.metadata_stripped, true) },
-    { key: "jpeg_quality", label: "JPEG Q", title: "Estimated from the luminance quantisation table (IJG scale)", className: "tabular-nums", render: (r) => r.jpeg_quality ?? "—" },
-    { key: "thumb_mismatch", label: "Thumb mismatch", title: "Embedded EXIF thumbnail differs from the main image — indicator of editing", render: (r) => (r.thumb_mismatch == null ? <span className="text-faint">no thumb</span> : yesNo(r.thumb_mismatch, true)) },
+    { key: "metadata_stripped", label: "No metadata", title: "The file has no metadata at all. Common after an upload to social media (indicator)", render: (r) => yesNo(r.metadata_stripped, true) },
+    { key: "jpeg_quality", label: "JPEG quality", title: "Estimated from the compression of the file", className: "tabular-nums", render: (r) => r.jpeg_quality ?? "—" },
+    { key: "thumb_mismatch", label: "Preview differs", title: "The small preview in the file does not match the picture, so it may have been edited (indicator)", render: (r) => (r.thumb_mismatch == null ? <span className="text-faint">no preview</span> : yesNo(r.thumb_mismatch, true)) },
   ];
   if (isLoading) return <Loading />;
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
@@ -263,7 +263,7 @@ function VideoStats() {
     { key: "codec", label: "Codec", render: (r) => r.codec ?? "—" },
     { key: "res", label: "Resolution", value: (r) => (r.width ?? 0) * (r.height ?? 0), render: (r) => (r.width ? `${r.width}×${r.height}` : "—") },
     { key: "rotation", label: "Rotation", render: (r) => (r.rotation != null ? `${r.rotation}°` : "—") },
-    { key: "capture_time_utc", label: "creation_time / captured", className: "mono whitespace-nowrap", render: (r) => <span className={r.capture_time_weak ? "text-warn" : ""}>{r.capture_time_utc ? formatTime(r.capture_time_utc, zone) : "—"}</span> },
+    { key: "capture_time_utc", label: "Taken", className: "mono whitespace-nowrap", render: (r) => <span className={r.capture_time_weak ? "text-warn" : ""}>{r.capture_time_utc ? formatTime(r.capture_time_utc, zone) : "—"}</span> },
     { key: "encoder", label: "Encoder", className: "max-w-40 truncate", render: (r) => r.encoder ?? "—" },
     { key: "audio", label: "Audio", value: (r) => r.audio_codec, render: (r) => (r.audio_codec ? `${r.audio_codec} · ${r.audio_channels ?? "?"}ch · ${r.sample_rate ?? "?"} Hz` : "none") },
     { key: "keyframes", label: "Keyframes", className: "tabular-nums", render: (r) => r.keyframes ?? "—" },
@@ -294,14 +294,14 @@ function GpsTab() {
   if (isLoading) return <Loading />;
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
   const pts = data ?? [];
-  if (pts.length === 0) return <div className="panel"><EmptyState title="No GPS-tagged evidence" body="None of the analysed files contain location metadata." /></div>;
+  if (pts.length === 0) return <div className="panel"><EmptyState title="No files with a location" body="None of your files say where they were taken." /></div>;
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_460px]">
       <GpsMap points={pts} onSelect={open} focus={focus} className="h-[max(320px,calc(100vh-390px))]" />
       <div className="panel max-h-[max(320px,calc(100vh-390px))] overflow-auto">
         <table className="w-full text-left text-xs" data-testid="gps-table">
           <thead className="sticky top-0 bg-panel-2 text-xs text-faint">
-            <tr><th className="px-3 py-2 font-medium">File</th><th className="px-3 py-2 font-medium">Lat, lon</th><th className="px-3 py-2 font-medium">Captured</th></tr>
+            <tr><th className="px-3 py-2 font-medium">File</th><th className="px-3 py-2 font-medium">Lat, lon</th><th className="px-3 py-2 font-medium">Taken</th></tr>
           </thead>
           <tbody>
             {pts.map((p) => (
