@@ -22,6 +22,8 @@ export const SOURCE_LABEL: Record<string, string> = {
   url_capture: "URL capture",
   ytdlp: "yt-dlp download",
   made_3d: "Made with the 3D maker",
+  wide_picture: "Joined wide picture",
+  file_tail: "Found behind another file",
   manual: "Manual entry",
 };
 

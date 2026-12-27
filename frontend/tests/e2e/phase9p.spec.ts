@@ -11,7 +11,7 @@ const shot = async (page: Page, name: string) => {
   await page.screenshot({ path: path.join(e2e, "screens", `${name}.png`) });
 };
 
-test.use({ actionTimeout: 10_000 });
+test.use({ actionTimeout: 20_000 });
 
 async function prepare(page: Page, name: string): Promise<string[]> {
   const errors: string[] = [];

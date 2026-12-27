@@ -4,7 +4,8 @@ import * as Tabs from "@radix-ui/react-tabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, AudioWaveform, Box, Copy, Download, ExternalLink, FolderOpen, Loader2, MapPin, ScanEye, X } from "lucide-react";
-import { LandmarkButton, CompareButton, Make3dButton, ReverseButton, SunButton } from "./placeButtons";
+import { LandmarkButton, CompareButton, Make3dButton, ReverseButton, SunButton, WideButton } from "./placeButtons";
+import { FileMarks } from "@/features/where/FileMarks";
 import { PinButton } from "@/features/pinned/PinButton";
 import { SendToBoard } from "@/features/board/send";
 import { get, patch, type EvidenceDetail, type ScreenMatch } from "@/lib/api";
@@ -30,7 +31,7 @@ export function EvidenceDrawer() {
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
         <Dialog.Content className="fixed top-0 right-0 z-50 flex h-full w-[min(760px,92vw)] flex-col border-l border-line-strong bg-panel shadow-2xl" aria-describedby={undefined} data-testid="evidence-drawer">
-          {id !== null && <DrawerBody id={id} />}
+          {id !== null && <DrawerBody key={id} id={id} /> /* the key: a note being typed must not move to another item */}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -77,7 +78,7 @@ function DrawerBody({ id }: { id: number }) {
         )}
         <PinButton kind="evidence" id={ev.id} />
         <SendToBoard type={ev.kind === "model3d" ? "model" : "media"} refId={ev.id} />
-        {(ev.kind === "image" || ev.kind === "video") && <><LandmarkButton id={ev.id} frame={null} /><ReverseButton id={ev.id} frame={ev.kind === "video" ? 0 : null} /><SunButton id={ev.id} frame={ev.kind === "video" ? 0 : null} /></>}
+        {(ev.kind === "image" || ev.kind === "video") && <><LandmarkButton id={ev.id} frame={null} /><ReverseButton id={ev.id} frame={ev.kind === "video" ? 0 : null} /><SunButton id={ev.id} frame={ev.kind === "video" ? 0 : null} /><WideButton id={ev.id} /></>}
         {ev.kind === "image" && <><CompareButton id={ev.id} frame={null} /><Make3dButton id={ev.id} frame={null} /></>}
         {SHOWN.test(ev.mime) && (
           <a className="btn btn-sm" href={caseUrl(`/api/evidence/${ev.id}/file`)} target="_blank" rel="noreferrer" title="Open the stored original in a new window">
@@ -151,6 +152,7 @@ function DrawerBody({ id }: { id: number }) {
                 ["Duplicates", data.duplicate_groups.length ? data.duplicate_groups.map((g) => <DupLink key={g.group_id} g={g} />) : "None found"],
               ]}
             />
+            {(ev.kind === "image" || ev.kind === "video") && <FileMarks id={ev.id} />}
             <Provenance data={data} />
             {(ev.kind === "image" || ev.kind === "video") && <DerivedFiles id={ev.id} />}
             <Facts

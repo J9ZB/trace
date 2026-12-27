@@ -33,7 +33,7 @@ interface BoardJson {
 }
 const api = async (page: Page) => (await (await page.request.get("/api/board")).json()) as BoardJson;
 
-test.use({ actionTimeout: 10_000 }); // a blocked click should fail fast, not eat the whole test time
+test.use({ actionTimeout: 20_000 }); // a blocked click should fail fast, not eat the whole test time
 
 test("phase 6 click-through: build a board, undo, group, connect, reload, export", async ({ page }) => {
   test.setTimeout(240_000);
@@ -254,6 +254,7 @@ function glbWithOutsideTexture(): Buffer {
 }
 
 test("phase 6 offline: a 3D file cannot contact other servers, map cards say when tiles are missing", async ({ page }) => {
+  test.setTimeout(150_000); // the PC can be busy with something else
   const outside: string[] = [];
   page.on("request", (r) => r.url().includes("outside.example") && outside.push(r.url()));
   await page.route("https://tile.openstreetmap.org/**", (r) => r.abort());

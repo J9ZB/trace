@@ -7,6 +7,7 @@ Everything you put in: media, posts and saved pages.
 ## In the details
 
 - **Overview:** the facts, what stands out, and items that look the same.
+- **What the file says about itself:** labels of AI programs, editors and apps, a small preview that shows something else, and data hidden behind the end of the file. No label proves nothing: most apps remove them.
 - **ExifTool and ffprobe:** everything these programs read from the file, with a filter.
 - **Hashes:** the fingerprints. **History:** what was done with this item.
 

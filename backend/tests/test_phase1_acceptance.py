@@ -210,3 +210,27 @@ def test_missing_exiftool_is_reported_not_faked(client, open_case, phase1_dir, m
     item = client.get("/api/evidence").json()["items"][0]
     assert item["gps_lat"] is None  # no fabricated values
     assert item["width"] == 640  # Pillow still measured the image
+
+
+def test_a_file_exiftool_cannot_read_does_not_cost_the_photos_their_metadata(client, open_case, phase1_dir, tmp_path):
+    model = tmp_path / "in" / "صورة house.obj"  # ExifTool ends with an error code for it
+    model.parent.mkdir()
+    model.write_text("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n", encoding="utf-8")
+    unknown = tmp_path / "in" / "house.glb"
+    unknown.write_bytes(b"glTF\x02\x00\x00\x00\x0c\x00\x00\x00")
+    photo = tmp_path / "in" / "صورة.jpg"
+    shutil.copy2(phase1_dir / "gps_riyadh.jpg", photo)
+    r = client.post("/api/evidence/import-paths", json={"paths": [str(model), str(unknown), str(photo)]})
+    a = wait_job(client, {"id": wait_job(client, r.json())["result"]["analysis_job"]})
+    assert a["result"]["tool_problems"] == []
+    got = next(i for i in client.get("/api/evidence").json()["items"] if i["original_name"] == photo.name)
+    assert got["gps_lat"] is not None
+
+
+def test_a_missing_file_does_not_shift_metadata_to_its_neighbour(phase1_dir, tmp_path):
+    from app.services import tools
+
+    photo = phase1_dir / "gps_riyadh.jpg"
+    found = tools.exiftool_batch([tmp_path / "gone.jpg", photo])
+    assert list(found) == [str(photo)]
+    assert Path(found[str(photo)]["SourceFile"]).name == photo.name

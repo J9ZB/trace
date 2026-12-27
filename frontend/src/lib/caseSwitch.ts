@@ -37,18 +37,31 @@ export async function fetchCurrentCase({ client }: { client: QueryClient }): Pro
   return c;
 }
 
-/** Call after opening, creating or closing a case: nothing from the previous one may stay on screen. */
-export async function caseChanged(qc: QueryClient): Promise<void> {
-  useUi.setState({ viewer: null, openEvidence: null, openPost: null, reverse: null, model: null, maker: null, compare: null, report: false, event: null });
+let switching: Promise<void> = Promise.resolve();
+
+/**
+ * Call after opening, creating or closing a case: nothing from the previous one may stay on screen.
+ * One at a time: the button and the message from the server come together, and two at once would cancel each other's
+ * question. The first would then end with the old project still on screen, and the page would start again a moment later.
+ */
+export function caseChanged(qc: QueryClient): Promise<void> {
+  const mine = switching.then(() => change(qc));
+  switching = mine.catch(() => undefined);
+  return mine;
+}
+
+async function change(qc: QueryClient): Promise<void> {
+  useUi.setState({ viewer: null, openEvidence: null, openPost: null, reverse: null, model: null, maker: null, wide: null, compare: null, report: false, event: null });
   const before = project.tag;
   await qc.cancelQueries();
   await qc.fetchQuery({ queryKey: ["case", "current"], queryFn: fetchCurrentCase, staleTime: 0 });
   if (!before || before === project.tag) forget(qc);
-  await qc.invalidateQueries({ queryKey: ["cases"] });
+  void qc.invalidateQueries({ queryKey: ["cases"] }); // the list of projects: nobody has to wait for it
 }
 
 /** The server says a project was opened or closed, maybe by another window of Trace. */
 export async function caseMayHaveChanged(qc: QueryClient): Promise<void> {
   const c = await get<CaseInfo | null>("/api/cases/current").catch(() => undefined);
+  await switching;
   if (c !== undefined && caseTag(c) !== project.tag) await caseChanged(qc);
 }

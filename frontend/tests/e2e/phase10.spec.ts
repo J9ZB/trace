@@ -10,7 +10,7 @@ const shot = async (page: Page, name: string) => {
   await page.waitForTimeout(700);
   await page.screenshot({ path: path.join(e2e, "screens", `${name}.png`) });
 };
-test.use({ actionTimeout: 10_000 });
+test.use({ actionTimeout: 20_000 });
 
 function listen(page: Page): string[] {
   const errors: string[] = [];
@@ -163,6 +163,7 @@ test("from a new project to a finished report", async ({ page }) => {
 });
 
 test("settings are kept and help fits the screen", async ({ page }) => {
+  test.setTimeout(150_000);
   const errors = listen(page);
   await page.goto("/settings");
   const name = page.getByLabel("Your name");

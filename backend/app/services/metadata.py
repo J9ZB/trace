@@ -26,7 +26,7 @@ from PIL import Image, ImageOps
 
 from app.services import tools
 
-ANALYSIS_VERSION = 1
+ANALYSIS_VERSION = 2  # 2: photos imported together with a 3D model had lost their metadata
 
 try:  # HEIC/HEIF/AVIF support for Pillow
     import pillow_heif

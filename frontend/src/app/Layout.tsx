@@ -11,6 +11,7 @@ import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { EvidenceDrawer } from "@/features/evidence/EvidenceDrawer";
 import { PostDrawer } from "@/features/posts/PostDrawer";
 import { CompareWindow } from "@/features/compare/CompareWindow";
+import { WideDialog } from "@/features/where/WideDialog";
 import { MakeModel } from "@/features/model/MakeModel";
 import { ModelWindow } from "@/features/model/ModelWindow";
 import { HelpPanel } from "@/features/help/HelpPanel";
@@ -84,6 +85,7 @@ export function Layout() {
       <ModelWindow />
       <CompareWindow />
       <MakeModel />
+      <WideDialog />
       <ReportWindow />
       <EventWindow />
       {!OWN_WINDOW && <SetupWindow />}

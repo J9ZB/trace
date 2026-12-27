@@ -28,7 +28,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { LandmarkButton, CompareButton, Make3dButton, ReverseButton, SunButton } from "@/features/evidence/placeButtons";
+import { LandmarkButton, CompareButton, Make3dButton, ReverseButton, SunButton, WideButton } from "@/features/evidence/placeButtons";
 import { reveal } from "@/lib/reveal";
 import { PinButton } from "@/features/pinned/PinButton";
 import { SendToBoard } from "@/features/board/send";
@@ -328,6 +328,7 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
         <SunButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <CompareButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <Make3dButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
+        <WideButton id={id} disabled={!ev || playing} />
         <button className="btn btn-sm" disabled={!ev} onClick={() => reveal({ evidence_id: id })} title="Show the stored original in Windows Explorer">
           <FolderOpen className="h-3.5 w-3.5" /> File location
         </button>

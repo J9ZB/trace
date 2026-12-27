@@ -43,6 +43,7 @@ from app.api import (
     texts,
     timeline,
     viewer,
+    where,
 )
 from app.core import case as case_mod
 from app.core import paths
@@ -73,7 +74,7 @@ for r in (system.router, cases.router, evidence.router, analysis.router, log.rou
           posts.router, collect.router, session.router, timeline.router, viewer.router, texts.router, objects.router,
           board.router, audio.router, terrain.router, landmark.router,
           browser.router, models3d.router, compare.router, sun.router, practice.router,
-          pins.router, report.router):
+          pins.router, report.router, where.router):
     app.include_router(r)
 
 

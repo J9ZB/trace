@@ -42,6 +42,7 @@ export default defineConfig({
         TRACE_FRONTEND_DIST: path.join(e2eDir, "no-dist"),
         TRACE_BROWSER_HEADLESS: "1", TRACE_TERRAIN_URL: `http://127.0.0.1:${TERRAIN}/{z}/{x}/{y}.png`,
         TRACE_GEOCODER_URL: `http://127.0.0.1:${TERRAIN}/search`,
+        TRACE_OVERPASS_URL: `http://127.0.0.1:${TERRAIN}/overpass`, TRACE_WEATHER_URL: `http://127.0.0.1:${TERRAIN}/weather`, TRACE_SKY_URL: `http://127.0.0.1:${TERRAIN}/sky`,
       },
     },
     {

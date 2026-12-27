@@ -44,12 +44,14 @@ def exiftool_batch(paths: list[Path]) -> dict[str, dict[str, Any]]:
 
     if not paths:
         return {}
-    with exiftool.ExifToolHelper(executable=tool("exiftool"), common_args=EXIFTOOL_ARGS) as et:
+    # One file it cannot read (a 3D model) gives an error code for the whole batch, with good answers for the rest
+    with exiftool.ExifToolHelper(executable=tool("exiftool"), common_args=EXIFTOOL_ARGS, check_execute=False) as et:
         results = et.get_metadata([str(p) for p in paths])
-    out: dict[str, dict[str, Any]] = {}
-    for p, r in zip(paths, results, strict=True):
-        out[str(p)] = r
-    return out
+    if len(results) == len(paths):
+        return {str(p): r for p, r in zip(paths, results, strict=True)}
+    # a file that is gone has no answer at all, so the order says nothing any more
+    by_name = {str(r.get("SourceFile")): r for r in results}
+    return {str(p): by_name[p.as_posix()] for p in paths if p.as_posix() in by_name}
 
 
 # --- ffprobe / ffmpeg ---------------------------------------------------------------------------

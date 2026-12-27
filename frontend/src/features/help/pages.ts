@@ -4,7 +4,7 @@ const files = import.meta.glob<string>("./pages/*.md", { query: "?raw", import: 
 const GROUPS: { title: string; pages: [string, string][] }[] = [
   { title: "First steps", pages: [["start", "Start here"], ["home", "Home and projects"], ["collect", "Collect"], ["pinned", "Pinned and reports"], ["privacy", "What stays on your PC"]] },
   { title: "Look closely", pages: [["library", "Library"], ["viewer", "Viewer"], ["compare", "Compare two pictures"], ["models", "3D models"], ["analysis", "Analysis"], ["texts", "Texts"], ["objects", "Objects"], ["audio", "Audio Lab"]] },
-  { title: "Where and when", pages: [["landmark", "Landmark"], ["terrain", "Terrain"], ["sun", "Sun"], ["timeline", "Timeline"]] },
+  { title: "Where and when", pages: [["landmark", "Landmark"], ["terrain", "Terrain"], ["sun", "Sun"], ["where", "Where is it?"], ["timeline", "Timeline"]] },
   { title: "Put it together", pages: [["board", "Board"], ["browser", "Browser"], ["practice", "Practice"], ["session", "Session"], ["log", "Log"], ["settings", "Settings"]] },
 ];
 

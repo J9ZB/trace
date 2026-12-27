@@ -1,6 +1,7 @@
 import {
   AudioWaveform,
   CircleHelp,
+  Earth,
   Clock,
   FileText,
   FolderInput,
@@ -21,7 +22,7 @@ import {
 } from "lucide-react";
 
 /** Phase that is currently built. Bump at the end of every phase. */
-export const BUILT_PHASE = 10;
+export const BUILT_PHASE = 11;
 
 export interface NavItem {
   path: string;
@@ -47,6 +48,7 @@ export const NAV: NavItem[] = [
   { path: "/landmark", label: "Landmark", icon: MapPin, phase: 9, needsCase: true, description: "Satellite map with pins, photos and measurements" },
   { path: "/browser", label: "Browser", icon: Globe, phase: 9, needsCase: true, description: "Browse, highlight and record web pages" },
   { path: "/sun", label: "Sun", icon: Sun, phase: 9, needsCase: true, description: "Time, date and place from sun and shadow" },
+  { path: "/where", label: "Where", icon: Earth, phase: 11, needsCase: true, description: "Countries from clues, things that stand together, and the sky of a day" },
   { path: "/practice", label: "Practice", icon: Lightbulb, phase: 9, needsCase: true, description: "Work through OSINT exercises and check yourself" },
   { path: "/session", label: "Session", icon: UserRound, phase: 0, needsCase: true, description: "Your details, the accounts you look at, and work sessions" },
   { path: "/settings", label: "Settings", icon: Settings, phase: 0, needsCase: false, description: "Your defaults, helper programs and folders" },

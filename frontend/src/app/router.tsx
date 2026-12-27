@@ -18,6 +18,7 @@ import { TerrainPage } from "@/features/terrain/TerrainPage";
 import { LandmarkPage } from "@/features/landmark/LandmarkPage";
 import { BrowserPage } from "@/features/browser/BrowserPage";
 import { SunPage } from "@/features/sun/SunPage";
+import { WherePage } from "@/features/where/WherePage";
 import { PracticePage } from "@/features/practice/PracticePage";
 import { ComingInPhase } from "@/components/ComingInPhase";
 import { ScreenError } from "@/components/ScreenError";
@@ -37,6 +38,7 @@ const built: Record<string, JSX.Element> = {
   "/landmark": <RequireCase><LandmarkPage /></RequireCase>,
   "/browser": <RequireCase><BrowserPage /></RequireCase>,
   "/sun": <RequireCase><SunPage /></RequireCase>,
+  "/where": <RequireCase><WherePage /></RequireCase>,
   "/practice": <RequireCase><PracticePage /></RequireCase>,
   "/log": <RequireCase><LogPage /></RequireCase>,
   "/session": <RequireCase><SessionPage /></RequireCase>,

@@ -102,6 +102,9 @@ interface UiState {
   /** picture (or video frame) in the 3D maker */
   maker: { id: number; frame: number | null } | null;
   setMaker: (t: { id: number; frame: number | null } | null) => void;
+  /** first picture, or the video, of a wide picture */
+  wide: number | null;
+  setWide: (id: number | null) => void;
   /** the pinned list next to the menu */
   pinned: boolean;
   setPinned: (o: boolean) => void;
@@ -169,6 +172,8 @@ export const useUi = create<UiState>((set) => ({
   setCompare: (compare) => set(compare ? { compare, viewer: null, model: null, maker: null, reverse: null, openEvidence: null, openPost: null } : { compare }),
   maker: null,
   setMaker: (maker) => set(maker ? { maker, openEvidence: null, openPost: null } : { maker }),
+  wide: null,
+  setWide: (wide) => set(wide !== null ? { wide, openEvidence: null, openPost: null } : { wide }),
   pinned: false,
   setPinned: (pinned) => set({ pinned }),
   report: false,

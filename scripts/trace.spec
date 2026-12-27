@@ -24,6 +24,7 @@ a = Analysis(
     pathex=[str(ROOT / "backend")],
     datas=datas,
     hiddenimports=collect_submodules("app") + collect_submodules("uvicorn") + collect_submodules("tzdata")
+    + collect_submodules("phonenumbers.data") + ["phonenumbers"]
     + ["logging.config", "webview.platforms.edgechromium", "webview.platforms.winforms"],
     excludes=["tkinter", "matplotlib", "pytest", "mypy", "IPython", "torch"],
 )

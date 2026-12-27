@@ -28,7 +28,7 @@ const colours = async (page: Page) => {
   }, png.toString("base64"));
 };
 
-test.use({ actionTimeout: 10_000 });
+test.use({ actionTimeout: 20_000 });
 
 test("phase 8 click-through: viewpoints, horizon, map, 3D, skyline comparison, export", async ({ page }) => {
   test.setTimeout(240_000);

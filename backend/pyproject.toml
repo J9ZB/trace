@@ -33,6 +33,8 @@ dependencies = [
     "scipy>=1.14",
     # Phase 8: exact distances and bearings on the earth
     "pyproj>=3.7",
+    # Phase 11: which countries a phone number fits (Apache-2.0)
+    "phonenumbers>=9.0",
 ]
 
 [project.optional-dependencies]

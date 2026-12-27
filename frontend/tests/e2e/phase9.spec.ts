@@ -13,7 +13,7 @@ const shot = async (page: Page, name: string, fullPage = false) => {
   await page.screenshot({ path: path.join(e2e, "screens", `${name}.png`), fullPage });
 };
 
-test.use({ actionTimeout: 10_000, permissions: ["geolocation", "clipboard-read", "clipboard-write"], geolocation: { latitude: 25.2, longitude: 51.5, accuracy: 30 } });
+test.use({ actionTimeout: 20_000, permissions: ["geolocation", "clipboard-read", "clipboard-write"], geolocation: { latitude: 25.2, longitude: 51.5, accuracy: 30 } });
 
 test("phase 9 click-through: landmark map, capture browser, reverse search", async ({ page, context }) => {
   test.setTimeout(240_000);

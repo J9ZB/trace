@@ -5,6 +5,15 @@ Drop something in and look. Runs on Windows; all data stays on this PC.
 
 Full specification: [SPEC.md](SPEC.md) · build status: [PROGRESS.md](PROGRESS.md)
 
+## The program
+
+```powershell
+.\scripts\build.ps1
+```
+
+makes `dist\Trace\Trace.exe` (about 5 minutes). `.\scripts\test-build.ps1` tries it, and `.\scripts\make-shortcut.ps1`
+puts it in the Start menu. The built-in help explains every page.
+
 ## Run it (development)
 
 ```powershell

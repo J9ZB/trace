@@ -1,0 +1,123 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import type { Map as MlMap } from "maplibre-gl";
+import { ExternalLink, Loader2, MapPin, Plus, Search, X } from "lucide-react";
+import { PlaceSearch } from "@/components/PlaceSearch";
+import { ErrorState } from "@/components/ui";
+import { get, post } from "@/lib/api";
+import { errorMessage, plural } from "@/lib/format";
+import { useWhere, useWhereState, type Thing } from "./store";
+import type { NearResult } from "./types";
+
+const LARGEST = 60_000;
+export type Box = [number, number, number, number];
+/** south, west, north, east of what the map shows */
+export const boxOf = (m: MlMap): Box => {
+  const b = m.getBounds();
+  const round = 360 * Math.round(m.getCenter().lng / 360); // the map can be dragged around the world more than once
+  return [Math.max(-85, b.getSouth()), b.getWest() - round, Math.min(85, b.getNorth()), b.getEast() - round];
+};
+/** the same rule as on the server */
+export const areaOf = ([s, w, n, e]: Box) => (n - s) * 111.32 * (e - w) * 111.32 * Math.max(0, Math.cos(((s + n) / 2) * (Math.PI / 180)));
+const metres = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`);
+
+interface Props {
+  map: MlMap | null;
+  result: NearResult | null;
+  chosen: number | null;
+  onResult: (r: NearResult | null) => void;
+  onChoose: (i: number) => void;
+}
+
+export function NearPanel({ map, result, chosen, onResult, onChoose }: Props) {
+  const { things } = useWhereState();
+  const set = useWhere((s) => s.set);
+  const kinds = useQuery({ queryKey: ["where-things"], queryFn: () => get<{ key: string; name: string }[]>("/api/where/things"), staleTime: Infinity });
+  const [box, setBox] = useState<Box | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  useEffect(() => {
+    if (!map) return;
+    const on = () => setBox(boxOf(map));
+    on();
+    map.on("moveend", on);
+    return () => void map.off("moveend", on);
+  }, [map]);
+  const change = (i: number, v: Partial<Thing>) => {
+    set({ things: things.map((t, k) => (k === i ? { ...t, ...v } : t)) });
+    setProblem("");
+  };
+  const area = box ? areaOf(box) : Infinity;
+  const empty = things.some((t) => !t.key && !t.name.trim());
+  const far = things.slice(1).some((t) => !(Number(t.within) >= 1 && Number(t.within) <= 5000));
+  const why = area > LARGEST ? "Zoom in further: the map shows too large an area to search." : empty ? "Choose a thing or type a name in every row." : far ? "The distance must be between 1 and 5,000 metres." : "";
+  const ask = async () => {
+    if (!map) return;
+    setBusy(true);
+    setProblem("");
+    onResult(null);
+    try {
+      onResult(await post<NearResult>("/api/where/nearby", { box: boxOf(map), things: things.map((t) => ({ key: t.key, name: t.name.trim(), within_m: Number(t.within) || 200 })) }));
+    } catch (e) {
+      setProblem(errorMessage(e));
+    }
+    setBusy(false);
+  };
+  if (kinds.error) return <ErrorState error={kinds.error} onRetry={() => void kinds.refetch()} />;
+  return (
+    <div className="space-y-5 p-5">
+      <PlaceSearch label="Move the map to" lat={null} lon={null} testid="near-place" hint="The search covers what the map shows." onFound={(lat, lon) => map?.jumpTo({ center: [lon, lat], zoom: 12 })} />
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (!why && !busy) void ask(); }}>
+        {things.map((t, i) => (
+          <fieldset key={i} className="border-t border-line pt-3">
+            <legend className="sr-only">Thing {i + 1}</legend>
+            <div className="mb-1.5 flex min-h-8 items-center gap-2 text-[13px]">
+              {i === 0 ? <span className="font-semibold">Find a</span> : (
+                <><span className="font-semibold">within</span><input className="input w-20 !py-1 tabular-nums" inputMode="numeric" aria-label={`Metres to thing ${i + 1}`} value={t.within} onChange={(e) => change(i, { within: e.target.value.replace(/[^\d]/g, "").slice(0, 4) })} /><span>metres of a</span></>
+              )}
+              {things.length > 1 && i > 0 && <button type="button" className="btn btn-ghost btn-sm ms-auto" aria-label={`Remove thing ${i + 1}`} onClick={() => set({ things: things.filter((_, k) => k !== i) })}><X className="h-3.5 w-3.5" /></button>}
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              <select className="input" aria-label={`Kind of thing ${i + 1}`} value={t.key} onChange={(e) => change(i, { key: e.target.value })}>
+                <option value="">Anything named</option>
+                {kinds.data?.map((k) => <option key={k.key} value={k.key}>{k.name}</option>)}
+              </select>
+              <input className="input" dir="auto" aria-label={`Name of thing ${i + 1}`} maxLength={60} value={t.name} placeholder={t.key ? "Name (optional)" : "Name"} onChange={(e) => change(i, { name: e.target.value })} />
+            </div>
+          </fieldset>
+        ))}
+        {things.length < 4 && <button type="button" className="btn btn-sm" onClick={() => set({ things: [...things, { key: "", name: "", within: "200" }] })}><Plus className="h-3.5 w-3.5" /> Another thing nearby</button>}
+        <button className="btn btn-primary btn-lg w-full" disabled={!!why || busy || !map}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} {busy ? "Searching" : "Search this area"}</button>
+        <p className="text-xs leading-relaxed text-muted" data-testid="near-area">{why || `${area < 1 ? "Less than 1" : Math.round(area).toLocaleString("en-US")} km² on the map. The area and the things you chose are sent to a public OpenStreetMap server.`}</p>
+        {problem && <p className="text-[13px] text-danger" role="alert">{problem}</p>}
+      </form>
+      {result && (
+        <section className="border-t border-line pt-4">
+          <h2 className="title text-[26px] !leading-none" data-testid="near-count">{result.found ? plural(result.found, "place") : "Nothing found"}</h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-muted">
+            {result.found ? (result.found > result.groups.length ? `The ${result.groups.length} closest groups are shown. ` : "") : "Try a larger distance or another area. "}
+            {result.cut && "The area holds more than Trace reads at once, so some are missing: zoom in. "}
+            OpenStreetMap does not know everything, so a missing place proves nothing.{result.data_from && ` Data from ${result.data_from.slice(0, 10)}.`}
+          </p>
+          <ol className="mt-3" data-testid="near-list">
+            {result.groups.map((g, i) => (
+              <li key={`${g.osm}-${i}`} className={`border-b border-line ${chosen === i ? "bg-raised" : ""}`}>
+                <button className="flex w-full gap-3 px-2 py-2.5 text-start hover:bg-raised" aria-pressed={chosen === i} onClick={() => onChoose(i)}>
+                  <span className="w-5 shrink-0 text-[13px] text-muted tabular-nums">{i + 1}</span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-medium" dir="auto">{g.name || g.thing}</span>{g.near.map((n, k) => <span key={k} className="block truncate text-xs text-muted" dir="auto">{metres(n.distance_m)} to {n.name || n.thing}</span>)}</span>
+                </button>
+                {chosen === i && (
+                  <div className="flex gap-1.5 px-2 pb-2.5 ps-10">
+                    <Link className="btn btn-sm" to={`/landmark?${new URLSearchParams({ lat: String(g.lat), lon: String(g.lon), label: g.name || g.thing, how: `Found by what stands together: ${result.asked.join(", ")} (OpenStreetMap)` })}`}><MapPin className="h-3.5 w-3.5" /> Keep as a pin</Link>
+                    <a className="btn btn-sm" href={g.osm} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /> OpenStreetMap</a>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </div>
+  );
+}

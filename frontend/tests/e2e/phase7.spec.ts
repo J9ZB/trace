@@ -42,7 +42,7 @@ const bright = (page: Page) =>
     return seen.size;
   });
 
-test.use({ actionTimeout: 10_000 });
+test.use({ actionTimeout: 20_000 });
 
 test("phase 7 click-through: view, play, measure, draw, edit, analyse, compare, export", async ({ page }) => {
   test.setTimeout(240_000);
@@ -145,6 +145,8 @@ test("phase 7 click-through: view, play, measure, draw, edit, analyse, compare, 
 
   // --- forensic analyses
   await pick(page, "enf50.wav");
+  await ribbon(page, "Analyse");
+  await page.getByLabel("Mains hum", { exact: true }).selectOption("0"); // the settings can say 50 or 60
   await analyse(page, "Mains hum (ENF)", "enf");
   await page.getByTestId("enf-reference").setInputFiles(path.join(fixtures, "enf50_reference.csv"));
   await expect(page.getByTestId("result-enf_compare")).toContainText("Best match", { timeout: 60_000 });

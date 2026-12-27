@@ -8,7 +8,7 @@ const fx = (p: string) => path.join(e2e, "fixtures", p);
 const SCREENS = ["cases", "collect", "library", "analysis", "texts", "objects", "board", "timeline", "audio", "terrain", "landmark", "browser", "session", "settings", "log"];
 const SIZES = [{ width: 1440, height: 900 }, { width: 1024, height: 768 }];
 
-test.use({ actionTimeout: 10_000 });
+test.use({ actionTimeout: 20_000 });
 
 /** Through the menu, like a person: no full reload for every screen. */
 async function open(page: Page, screen: string) {

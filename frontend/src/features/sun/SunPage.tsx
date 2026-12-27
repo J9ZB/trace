@@ -2,15 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Map as MlMap } from "maplibre-gl";
-import { Camera, Crosshair, Lightbulb, Loader2, Pencil, Save, Search, Trash2 } from "lucide-react";
+import { Camera, Crosshair, Lightbulb, Pencil, Save, Trash2 } from "lucide-react";
 import { BASES, type Base } from "@/components/baseMap";
+import { PlaceSearch } from "@/components/PlaceSearch";
 import { Field } from "@/components/ui";
 import { PhotoDialog } from "@/features/landmark/dialogs";
 import { SendClue } from "@/features/practice/SendClue";
 import { PinButton } from "@/features/pinned/PinButton";
 import { api, get, post, project } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
-import { formatDecimal } from "@/lib/geo";
 import { toast } from "@/lib/stores";
 import { formatTime } from "@/lib/time";
 import { checkBody, clock, minuteText, num, photoBody, reopen, useSun } from "./model";
@@ -216,7 +216,7 @@ export function SunPage() {
           ))}
         </div>
         <div className="space-y-5 p-5">
-          <PlaceBox v={v} optional={v.question === "places"} onFound={(lat, lon) => setPlace(lat, lon, v.question === "places" ? undefined : 17)} />
+          <PlaceSearch label={v.question === "places" ? "Check one place (optional)" : "Place"} lat={v.lat} lon={v.lon} testid="sun-place" onFound={(lat, lon) => setPlace(lat, lon, v.question === "places" ? undefined : 17)} />
           <When v={v} set={set} zones={zones.data} />
           {v.question !== "day" && (
             <ShadowInputs v={v} set={set} measured={measured} error={marks ? measure.error : null} info={known} drawing={drawing}
@@ -287,39 +287,6 @@ function shortResult(c: SavedCheck): string {
   if (c.kind === "places") return r.width_km ? `Band ${r.width_km.toLocaleString("en-US")} km wide` : "Area on the map";
   if (r.times) return r.times.length ? `${r.times.map((t) => clock(t.best)).join(" or ")} on ${c.inputs.date}` : `No time fits on ${c.inputs.date}`;
   return `${r.possible ?? 0} days possible`;
-}
-
-function PlaceBox({ v, optional, onFound }: { v: Inputs; optional: boolean; onFound: (lat: number, lon: number) => void }) {
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState("");
-  const run = async () => {
-    if (!text.trim() || busy) return;
-    setBusy(true);
-    setFailed("");
-    try {
-      const [p] = await post<{ lat: number; lon: number }[]>("/api/landmark/search", { text: text.trim(), near: null });
-      onFound(p.lat, p.lon);
-      setText("");
-    } catch (e) {
-      setFailed(errorMessage(e));
-    }
-    setBusy(false);
-  };
-  return (
-    <form onSubmit={(e) => { e.preventDefault(); void run(); }}>
-      <Field label={optional ? "Check one place (optional)" : "Place"}>
-        <span className="relative block">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-faint" aria-hidden />
-          <input className="input !pr-14 !pl-8" dir="auto" aria-label={optional ? "Check one place (optional)" : "Place"} value={text} onChange={(e) => { setText(e.target.value); setFailed(""); }} placeholder={v.lat === null ? "Name, coordinates or map link" : "Another place"} />
-          {text.trim() && <button className="btn btn-sm btn-primary absolute top-1/2 right-1 -translate-y-1/2" disabled={busy}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Go"}</button>}
-        </span>
-      </Field>
-      {failed ? <p className="mt-1.5 text-xs text-danger" role="alert">{failed}</p> : (
-        <p className="mt-1.5 text-[13px] tabular-nums" data-testid="sun-place">{v.lat === null ? <span className="text-muted">Or click the map.</span> : formatDecimal(v.lat, v.lon!)}</p>
-      )}
-    </form>
-  );
 }
 
 function When({ v, set, zones }: { v: Inputs; set: (v: Partial<Inputs>) => void; zones: string[] | undefined }) {

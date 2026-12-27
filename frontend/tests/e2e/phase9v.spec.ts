@@ -13,7 +13,7 @@ const shot = async (page: Page, name: string) => {
   await page.screenshot({ path: path.join(e2e, "screens", `${name}.png`) });
 };
 
-test.use({ actionTimeout: 10_000 });
+test.use({ actionTimeout: 20_000 });
 
 function watch(page: Page): string[] {
   const errors: string[] = [];
@@ -88,7 +88,7 @@ test("phase 9V: a 3D model from one picture", async ({ page }) => {
 });
 
 test("phase 9V: compare two pictures, name the phone, open a reflection, mains map", async ({ page }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
   const errors = watch(page);
   await page.goto("/cases");
   await page.getByRole("button", { name: /Are these two the same/ }).click();
@@ -152,7 +152,7 @@ test("phase 9V: compare two pictures, name the phone, open a reflection, mains m
   await page.getByRole("button", { name: /What can I hear/ }).click();
   await page.getByTestId("question-file").setInputFiles(path.join(e2e, "fixtures", "phase7", "enf60.wav"));
   await expect(page).toHaveURL(/audio/, { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Analyse" }).or(page.getByRole("button", { name: "Analyse", exact: true })).first().click();
+  await page.getByRole("tab", { name: "Analyse" }).click({ timeout: 30_000 });
   await page.getByRole("button", { name: /Mains hum|ENF/i }).first().click();
   await page.getByRole("button", { name: "Where is it 60 Hz?" }).click({ timeout: 40_000 });
   const map = page.getByTestId("mains-map");

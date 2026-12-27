@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Box, Images, Loader2, Satellite, ScanSearch, Sun } from "lucide-react";
+import { Box, GalleryHorizontal, Images, Loader2, Satellite, ScanSearch, Sun } from "lucide-react";
 import { get, type EvidenceDetail } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
 import { OWN_WINDOW } from "@/lib/ownWindow";
@@ -83,6 +83,16 @@ export function Make3dButton({ id, frame, disabled }: Props) {
   return (
     <button className="btn btn-sm" onClick={() => setMaker({ id, frame })} disabled={disabled} title="Make a 3D model of something in this picture">
       <Box className="h-3.5 w-3.5" /> Make 3D
+    </button>
+  );
+}
+
+/** Several pictures, or the frames of a turning camera, joined into one. */
+export function WideButton({ id, disabled }: Omit<Props, "frame">) {
+  const setWide = useUi((s) => s.setWide);
+  return (
+    <button className="btn btn-sm" onClick={() => setWide(id)} disabled={disabled} title="Join overlapping pictures, or the frames of a turning camera">
+      <GalleryHorizontal className="h-3.5 w-3.5" /> Wide picture
     </button>
   );
 }

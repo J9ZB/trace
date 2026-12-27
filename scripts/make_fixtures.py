@@ -1105,13 +1105,79 @@ def terrain_tile(z: int, x: int, y: int) -> bytes:
     return encode_terrarium(terrain_height(lat, lon))
 
 
+def _square(kind: int, lat: float, lon: float, side_m: float, tags: dict) -> dict:
+    d = side_m / 2 / 111_320
+    e = d / math.cos(math.radians(lat))
+    ring = [(-1, -1), (-1, 1), (1, 1), (1, -1), (-1, -1)]
+    return {"type": "way", "id": kind, "tags": tags,
+            "geometry": [{"lat": lat + a * d, "lon": lon + b * e} for a, b in ring]}
+
+
+# A made-up town: a mosque 80 m from the edge of a football pitch, and another mosque with no pitch near it.
+_MOSQUE = {"amenity": "place_of_worship", "religion": "muslim"}
+_PITCH = {"leisure": "pitch", "sport": "soccer"}
+TOWN = {"osm3s": {"timestamp_osm_base": "2026-12-01T00:00:00Z"}, "elements": [
+    {"type": "node", "id": 1, "lat": 25.2875, "lon": 51.5333, "tags": {**_MOSQUE, "name": "First Mosque"}},
+    _square(2, 25.2875 + 130 / 111_320, 51.5333, 100, _PITCH),
+    {"type": "node", "id": 3, "lat": 25.2975, "lon": 51.5433, "tags": {**_MOSQUE, "name": "Far Mosque"}},
+    # a park as OpenStreetMap really sends it: a relation whose outline comes in two pieces, with a hole for a lake
+    {"type": "relation", "id": 4, "tags": {"type": "multipolygon", "leisure": "park", "name": "Big Park"}, "members": [
+        {"type": "way", "ref": 41, "role": "outer", "geometry": [
+            {"lat": a, "lon": o} for a, o in ((25.33, 51.53), (25.33, 51.55), (25.35, 51.55))]},
+        {"type": "way", "ref": 42, "role": "outer", "geometry": [
+            {"lat": a, "lon": o} for a, o in ((25.35, 51.55), (25.35, 51.53), (25.33, 51.53))]},
+        {"type": "way", "ref": 43, "role": "inner", "geometry": _square(0, 25.336, 51.536, 400, {})["geometry"]}]},
+    {"type": "node", "id": 5, "lat": 25.342, "lon": 51.542, "tags": {"amenity": "fountain", "name": "Park Fountain"}},
+    {"type": "node", "id": 6, "lat": 25.336, "lon": 51.536, "tags": {"amenity": "fountain", "name": "Lake Fountain"}},
+]}
+
+
+def made_weather(path: str) -> dict:
+    """Clear and dry, except on every 10th of a month: cloudy, with rain from 12:00 to 14:59 UTC."""
+    from datetime import datetime, timedelta
+    from urllib.parse import parse_qs, urlparse
+
+    q = {k: v[0] for k, v in parse_qs(urlparse(path).query).items()}
+    at, last = (datetime.strptime(q[k], "%Y%m%d") for k in ("start", "end"))
+    out: dict[str, dict[str, float]] = {k: {} for k in q["parameters"].split(",")}
+    while at < last + timedelta(days=1):
+        wet = at.day == 10
+        row = {"T2M": 20 + 5 * math.sin((at.hour - 6) / 24 * 2 * math.pi), "RH2M": 50, "WS10M": 5,
+               "WD10M": 180 if wet else 0, "PRECTOTCORR": 2.0 if wet and 12 <= at.hour < 15 else 0,
+               "CLOUD_AMT": 95 if wet else 5}
+        for k, hours in out.items():
+            hours[at.strftime("%Y%m%d%H")] = row[k]
+        at += timedelta(hours=1)
+    return {"properties": {"parameter": out}}
+
+
+def made_sky() -> bytes:
+    """Blue sea, brown land in the east and one white cloud."""
+    img = Image.new("RGB", (900, 900), (18, 50, 90))
+    d = ImageDraw.Draw(img)
+    d.rectangle([450, 0, 899, 899], fill=(150, 125, 90))
+    d.ellipse([200, 150, 420, 300], fill=(245, 245, 245))
+    return _jpeg(img, 90)
+
+
 def terrain_server(port: int = 0):
     """A local tile server for tests, so they never need the internet. ``.asked`` lists the tiles it was asked for."""
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
     class Handler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:  # name fixed by the base class
+            from urllib.parse import parse_qs
+
+            text = self.rfile.read(int(self.headers["Content-Length"])).decode()
+            self.server.questions.append(parse_qs(text)["data"][0])
+            self.answer(json.dumps(TOWN).encode(), "application/json")
+
         def do_GET(self) -> None:  # name fixed by the base class
             self.server.asked.append(self.path)
+            if self.path.startswith("/weather?"):
+                return self.answer(json.dumps(made_weather(self.path)).encode(), "application/json")
+            if self.path.startswith("/sky?"):
+                return self.answer(made_sky(), "image/jpeg")
             if self.path.startswith("/search?"):
                 return self.names()
             try:
@@ -1122,6 +1188,13 @@ def terrain_server(port: int = 0):
                 return
             self.send_response(200)
             self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def answer(self, body: bytes, kind: str) -> None:
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -1147,7 +1220,7 @@ def terrain_server(port: int = 0):
         request_queue_size = 128  # with the default of 5, Windows refuses some of Trace's requests on a busy PC
 
     server = Server(("127.0.0.1", port), Handler)
-    server.asked = []
+    server.asked, server.questions = [], []
     return server
 
 
@@ -1336,6 +1409,61 @@ def make_phase9p(out: Path) -> dict:
             "shadow_m": float(length)}
 
 
+def turning_camera(yaws_deg: list[float], size: tuple[int, int] = (640, 400), fov_deg: float = 60,
+                   seed: int = 11) -> list[np.ndarray]:
+    """What a camera that turns on the spot sees of a made-up scene painted around it."""
+    rng = np.random.default_rng(seed)
+    w, h = size
+    pw, ph = 4096, 1024  # 180 x 45 degrees
+    scene = Image.fromarray((rng.random((8, 32, 3)) * 255).astype(np.uint8)).resize((pw, ph), Image.Resampling.BICUBIC)
+    d = ImageDraw.Draw(scene)
+    for _ in range(420):
+        x, y, r = int(rng.integers(0, pw)), int(rng.integers(0, ph)), int(rng.integers(8, 60))
+        box, col = [x, y, x + r, y + int(rng.integers(8, 60))], tuple(int(v) for v in rng.integers(0, 255, 3))
+        (d.rectangle if rng.random() < 0.6 else d.ellipse)(box, fill=col)
+    around = np.asarray(scene)
+    f = w / 2 / math.tan(math.radians(fov_deg / 2))
+    x, y = np.meshgrid(np.arange(w) - (w - 1) / 2, np.arange(h) - (h - 1) / 2)
+    out = []
+    for yaw in yaws_deg:
+        side = np.degrees(np.arctan2(x, f)) + yaw
+        up = np.degrees(np.arctan2(y, np.hypot(x, f)))
+        out.append(cv2.remap(around, ((side + 90) / 180 * pw).astype(np.float32),
+                             ((up + 22.5) / 45 * ph).astype(np.float32), cv2.INTER_LINEAR,
+                             borderMode=cv2.BORDER_REPLICATE))
+    return out
+
+
+def make_phase11(out: Path) -> Path:
+    """Overlapping photos and a panning video, a file with a ZIP behind it, and one with the marks of an AI program."""
+    import shutil
+    import subprocess
+    import tempfile
+    import zipfile
+
+    d = out / "phase11"
+    d.mkdir(parents=True, exist_ok=True)
+    for i, img in enumerate(turning_camera([-30, 0, 30])):
+        (d / f"turn_{i + 1}.jpg").write_bytes(_jpeg(Image.fromarray(img), 92))
+    if ffmpeg := _find_ffmpeg():
+        work = Path(tempfile.mkdtemp(prefix="trace-pan-"))
+        for i, img in enumerate(turning_camera([float(v) for v in np.linspace(-30, 30, 60)])):
+            Image.fromarray(img).save(work / f"{i:03d}.png")
+        subprocess.run([ffmpeg, "-y", "-v", "error", "-framerate", "15", "-i", str(work / "%03d.png"), "-c:v",
+                        "libx264", "-crf", "18", "-pix_fmt", "yuv420p", str(d / "pan.mp4")], check=True)
+        shutil.rmtree(work)
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w") as z:
+        z.writestr("note.txt", "Hidden behind the picture.")
+    (d / "with_zip.jpg").write_bytes(_jpeg(_scene(41), 90) + packed.getvalue())
+    from PIL.PngImagePlugin import PngInfo
+
+    said = PngInfo()
+    said.add_text("parameters", "a lighthouse at night\nSteps: 20, Sampler: Euler a, CFG scale: 7, Seed: 1")
+    _scene(42).save(d / "made_by_ai.png", pnginfo=said)
+    return d
+
+
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "fixtures"
     paths = make_basic(out / "basic")
@@ -1361,6 +1489,7 @@ def main() -> None:
     print(f"Wrote the mug picture for the 3D maker to {out / 'phase9v'}")
     make_phase9p(out)
     print(f"Wrote the picture of a post and its shadow to {out / 'phase9p'}")
+    print(f"Wrote overlapping photos, a panning video and files with marks to {make_phase11(out)}")
 
 
 if __name__ == "__main__":

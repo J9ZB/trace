@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { caseChanged, caseTag, caseUrl, fetchCurrentCase } from "./caseSwitch";
+import { caseChanged, caseMayHaveChanged, caseTag, caseUrl, fetchCurrentCase } from "./caseSwitch";
 import { useUi } from "./stores";
 
 const get = vi.hoisted(() => vi.fn());
@@ -51,5 +51,17 @@ describe("changing case", () => {
     get.mockResolvedValue(B);
     await qc.fetchQuery({ queryKey: ["case", "current"], queryFn: fetchCurrentCase, staleTime: 0 }); // no caseChanged: a job switched it
     expect(left).toBeUndefined();
+  });
+
+  it("is only finished when the new project is on screen, also when the server announces it at the same time", async () => {
+    const qc = new QueryClient();
+    get.mockResolvedValue(A);
+    await caseChanged(qc);
+    get.mockImplementation(() => new Promise((r) => setTimeout(() => r(B), 20))); // a busy PC
+    const button = caseChanged(qc).then(() => qc.getQueryData(["case", "current"]));
+    await new Promise((r) => setTimeout(r, 5));
+    const message = caseMayHaveChanged(qc).then(() => qc.getQueryData(["case", "current"]));
+    const other = caseChanged(qc).then(() => qc.getQueryData(["case", "current"]));
+    expect(await Promise.all([button, message, other])).toEqual([B, B, B]);
   });
 });
