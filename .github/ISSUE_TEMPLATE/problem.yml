@@ -1,0 +1,31 @@
+name: Something is broken
+description: Tell me what went wrong in Trace
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What went wrong?
+      description: What did you do, what did you expect, and what happened instead? If there was an error message, copy it here.
+    validations:
+      required: true
+  - type: input
+    id: file
+    attributes:
+      label: What kind of file was it?
+      placeholder: for example a JPG from a phone, or an MP4 of 2 GB
+  - type: input
+    id: version
+    attributes:
+      label: Trace version
+      placeholder: "1.0.0"
+  - type: input
+    id: pc
+    attributes:
+      label: Windows version and graphics card
+      placeholder: Windows 11, RTX 3060
+  - type: textarea
+    id: more
+    attributes:
+      label: Screenshot or anything else
+      description: You can drag a picture in here. Everyone can see this page, so leave out anything private.

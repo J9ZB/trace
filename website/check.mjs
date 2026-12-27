@@ -61,7 +61,7 @@ for (const [name, width, height] of [["pc", 1440, 900], ["wide", 1920, 1080], ["
   await page.locator("#time").fill("570");
   await page.locator("#spin").focus();
   await page.keyboard.press("ArrowRight");
-  check(`${name}: the model turns`, (await page.locator("#model").evaluate((e) => e.style.backgroundPosition)).startsWith("20%"));
+  check(`${name}: the model turns`, await page.locator('#model[data-view="1"]').waitFor({ timeout: 10_000 }).then(() => true, () => false));
   await page.locator("summary").first().click();
   check(`${name}: a question opens`, await page.locator("details p").first().isVisible());
   for (const tab of await page.getByRole("tab").all()) {

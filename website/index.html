@@ -134,25 +134,25 @@
 
 <section id="closer" class="closer">
   <div class="head">
-    <h2>One photo, looked at twice</h2>
-    <p>Trace can pull the edges out of a photo, or build a 3D model from it. Both of these come from the same picture of a mug. Drag them.</p>
+    <h2>One picture, looked at twice</h2>
+    <p>Trace can pull the edges out of a photo, or build a 3D model from it. Both of these come from the same picture of a horse. Drag them.</p>
   </div>
   <div class="two">
     <figure>
       <div class="pair">
-        <img src="/img/mug.webp" width="1200" height="1200" loading="lazy" alt="A red mug with a pale stripe.">
-        <img class="over" src="/img/mug-edges.webp" width="1200" height="1200" loading="lazy" alt="The same mug as white outlines on black.">
+        <img src="/img/horse.webp" width="1200" height="1200" loading="lazy" alt="A white porcelain horse standing on its back legs.">
+        <img class="over" src="/img/horse-edges.webp" width="1200" height="1200" loading="lazy" alt="The same horse as white outlines on black.">
         <span class="cut" aria-hidden="true"></span>
-        <input id="wipe" type="range" min="0" max="100" value="52" aria-label="Move the line between the photo and its edges">
+        <input id="wipe" type="range" min="0" max="100" value="52" aria-label="Move the line between the picture and its edges">
       </div>
-      <figcaption>Photo and edges</figcaption>
+      <figcaption>Picture and edges</figcaption>
     </figure>
     <figure>
       <div class="turn">
-        <div id="model" class="model" role="img" aria-label="The mug as a 3D model"></div>
-        <input id="spin" type="range" min="0" max="35" value="0" aria-label="Turn the 3D model">
+        <canvas id="model" class="model" width="900" height="900" role="img" aria-label="The horse as a 3D model"></canvas>
+        <input id="spin" type="range" min="0" max="47" value="0" aria-label="Turn the 3D model">
       </div>
-      <figcaption>3D model. The sides the photo doesn't show are guessed.</figcaption>
+      <figcaption>3D model made by Trace, then smoothed in Blender. The sides the picture doesn't show are guessed.</figcaption>
     </figure>
   </div>
 </section>
@@ -252,10 +252,10 @@
     <details><summary>Why does Windows warn me?<svg class="ico" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></summary><p>Signing a program costs money every year, and Trace isn't signed. Windows shows a blue warning for programs like that. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. The code is on GitHub if you want to check it first.</p></details>
     <details><summary>How sure are the results?<svg class="ico" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></summary><p>They are hints. Trace shows how it got to each one and how sure it is. A sign can be misread and a photo can be staged, so check anything important a second way.</p></details>
     <details><summary>Can it find a person from a photo?<svg class="ico" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></summary><p>No. Trace has no face recognition, and it doesn't collect accounts or posts.</p></details>
-    <details><summary>What do I need for 3D models?<svg class="ico" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></summary><p>A graphics card with at least 4 GB of memory, better 8 GB, and a one-time download of about 7 GB. It was tested on NVIDIA. Everything else works without a graphics card.</p></details>
+    <details><summary>What do I need for 3D models?<svg class="ico" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></summary><p>A graphics card with at least 4 GB of memory, better 8 GB. Open a photo and press Make 3D. The first time, Trace asks to download the 3D maker, about 7 GB. Press Download and it shows how long is left. After that it works without internet. It was tested on NVIDIA. Everything else works without a graphics card.</p></details>
     <details><summary>Is there a version for Mac or phones?<svg class="ico" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></summary><p>No, only for Windows 10 and 11.</p></details>
-    <details><summary>Does it speak Arabic?<svg class="ico" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></summary><p>Yes. You can switch the whole app to Arabic in the settings, and it turns right to left.</p></details>
-    <p>Something else, or something broken? <a href="https://github.com/J9ZB/trace/issues">Write it on GitHub</a>.</p>
+    <details><summary>Does it speak Arabic?<svg class="ico" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></summary><p>Yes, it does lol. You can switch the whole app to Arabic in the settings, and it turns right to left.</p></details>
+    <p>Is something broken, or do you have an idea? <a href="https://github.com/J9ZB/trace/issues/new/choose">Tell me here</a>. You need a free GitHub account.</p>
   </div>
 </section>
 </main>
@@ -265,11 +265,16 @@
   <div class="foot">
     <div>
       <a class="name" href="/"><img src="/trace.svg" alt="" width="34" height="34">Trace</a>
-      <p>Made by ~rax with the help of AI tools.</p>
+      <p>Made by ~rax.</p>
+      <ul class="me">
+        <li><a href="https://github.com/J9ZB">GitHub</a></li>
+        <li><a href="https://www.linkedin.com/in/abdulrahman-elsayed-887015299">LinkedIn</a></li>
+        <li><a href="https://tryhackme.com/p/J9ZB">TryHackMe</a></li>
+      </ul>
     </div>
     <nav aria-label="On this page"><h3>On this page</h3><a href="#tools">Screens</a><a href="#try">Try it</a><a href="#all">All tools</a><a href="#privacy">Privacy</a></nav>
     <nav aria-label="Get it"><h3>Get it</h3><a href="https://github.com/J9ZB/trace/releases/latest/download/Trace-windows.zip">Download</a><a href="https://github.com/J9ZB/trace/releases">All versions</a><a href="#install">How to install</a></nav>
-    <nav aria-label="On GitHub"><h3>On GitHub</h3><a href="https://github.com/J9ZB/trace">Code</a><a href="https://github.com/J9ZB/trace/issues">Report a problem</a><a href="https://github.com/J9ZB/trace/blob/main/LICENSE">Licence: AGPL-3.0</a></nav>
+    <nav aria-label="On GitHub"><h3>On GitHub</h3><a href="https://github.com/J9ZB/trace">Code</a><a href="https://github.com/J9ZB/trace/issues/new/choose">Report a problem</a><a href="https://github.com/J9ZB/trace/blob/main/LICENSE">Licence: AGPL-3.0</a></nav>
   </div>
 </footer>
 <script type="module" src="/src/main.ts"></script>

@@ -205,15 +205,33 @@ const move = () => pair.style.setProperty("--cut", `${wipe.value}%`);
 wipe.addEventListener("input", move);
 move();
 
-/* The 3D model: 36 pictures of what Trace made, one every ten degrees. */
+/* The 3D model: pictures of it from all around, fetched when you scroll near it. */
+const VIEWS = 48;
 const spin = $<HTMLInputElement>("#spin");
 const turn = $<HTMLElement>(".turn");
-const model = $<HTMLElement>("#model");
+const model = $<HTMLCanvasElement>("#model");
+const views: HTMLImageElement[] = [];
 const face = () => {
   const n = Number(spin.value);
-  model.style.backgroundPosition = `${(n % 6) * 20}% ${Math.floor(n / 6) * 20}%`;
-  spin.setAttribute("aria-valuetext", `${n * 10} degrees`);
+  spin.setAttribute("aria-valuetext", `${Math.round((n * 360) / VIEWS)} degrees`);
+  const view = views[n];
+  if (!view?.complete || !view.naturalWidth) return;
+  model.getContext("2d")?.drawImage(view, 0, 0, model.width, model.height);
+  model.dataset.view = String(n);
 };
+const fetchViews = () => {
+  if (views.length) return;
+  for (let n = 0; n < VIEWS; n++) {
+    const view = (views[n] = new Image());
+    view.onload = () => Number(spin.value) === n && face();
+    view.src = `/img/turn/${String(n).padStart(2, "0")}.webp`;
+  }
+};
+new IntersectionObserver((seen, watch) => {
+  if (!seen.some((s) => s.isIntersecting)) return;
+  watch.disconnect();
+  fetchViews();
+}, { rootMargin: "900px" }).observe(turn);
 spin.addEventListener("input", face);
 let grip: { x: number; n: number } | null = null;
 turn.addEventListener("pointerdown", (e) => {
@@ -223,8 +241,8 @@ turn.addEventListener("pointerdown", (e) => {
 });
 turn.addEventListener("pointermove", (e) => {
   if (!grip) return;
-  const n = grip.n + Math.round(((e.clientX - grip.x) / turn.clientWidth) * 30);
-  spin.value = String(((n % 36) + 36) % 36);
+  const n = grip.n + Math.round(((e.clientX - grip.x) / turn.clientWidth) * VIEWS * 0.8);
+  spin.value = String(((n % VIEWS) + VIEWS) % VIEWS);
   face();
 });
 for (const end of ["pointerup", "pointercancel"]) turn.addEventListener(end, () => (grip = null));
