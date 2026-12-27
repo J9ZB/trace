@@ -70,7 +70,7 @@ def test_all_parts_are_here(monkeypatch: pytest.MonkeyPatch) -> None:
     files = {"frontend/dist/index.html", "models/yolo11n.onnx", "tools/tessdata/eng.traineddata"}
     assert set(desktop.missing_parts()) <= files  # these three are built or downloaded
     monkeypatch.setattr(desktop.paths, "CODE", Path("nowhere"))
-    assert "app/workers/make_3d.py" in desktop.missing_parts()
+    assert "app/services/browser_bar.js" in desktop.missing_parts()
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
@@ -154,10 +154,10 @@ def test_big_models_are_found_next_to_the_packaged_program(tmp_path: Path, monke
 
     monkeypatch.delenv("TRACE_MODELS", raising=False)
     inside, project = tmp_path / "in", tmp_path / "project"
-    for f in (inside / "models/yolo11n.onnx", project / "models/yolo11s.onnx", project / "models/3d/x"):
+    for f in (inside / "models/yolo11n.onnx", project / "models/yolo11s.onnx", project / "models/trellis/x"):
         f.parent.mkdir(parents=True, exist_ok=True)
         f.touch()
     monkeypatch.setattr(desktop.paths, "_places", lambda: [inside, project])
-    assert model_maker.home() == project / "models/3d"
+    assert model_maker.home() == project / "models/trellis"
     assert objects.model_path("yolo11s") == project / "models/yolo11s.onnx"
     assert objects.installed_models() == ["yolo11n", "yolo11s"]

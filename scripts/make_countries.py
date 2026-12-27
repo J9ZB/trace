@@ -279,7 +279,8 @@ def main(folder: Path) -> None:
         "speech": {k: tongues.get(k, k) for k in sorted({s for c in out for s in c["share"] or ()})},
         "script": {k: {"Hani": "Chinese characters", "Jpan": "Japanese", "Kore": "Korean"}.get(k, scripts.get(k, k))
                    for k in sorted({s for c in out for s in c["script"] or ()})},
-        "letters": {s: {"Hans": "Hani", "Hant": "Hani"}.get(w, w) for s in sorted({s for c in out for s in c["share"] or ()})
+        "letters": {s: {"Hans": "Hani", "Hant": "Hani"}.get(w, w)
+                    for s in sorted({s for c in out for s in c["share"] or ()})
                     if (w := (likely.get(s, "").split("-") + ["", ""])[1])},
         "money": {k: money[k]["displayName"] for k in sorted({s for c in out for s in c["money"] or ()})},
     }

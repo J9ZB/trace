@@ -94,7 +94,7 @@ def test_how_a_place_was_found():
                 "City: Paris, France. Found by name at OpenStreetMap",
                 "Found by what stands together: School, Police station (OpenStreetMap)"):
         assert en.way(how) == how
-        rest = re.sub("\u2066[^\u2069]*\u2069|OpenStreetMap|Google|GPS", "", ar.way(how))
+        rest = re.sub("\u2066[^\u2069]*\u2069|OpenStreetMap|Google|GPS|Plus Code", "", ar.way(how))
         assert ARABIC.search(rest) and not re.search("[A-Za-z]", rest), ar.way(how)
     assert ar.way("") == "" and ar.known(", files") == ", files"
 

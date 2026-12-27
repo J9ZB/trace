@@ -23,9 +23,9 @@ function watch(page: Page): string[] {
   return errors;
 }
 
-/** The real maker on the real graphics card: about two minutes. */
+/** The real maker on the real graphics card: about two minutes in Quick. */
 test("phase 9V: a 3D model from one picture", async ({ page }) => {
-  test.skip(!fs.existsSync(path.join(root, "models", "3d", "env", "Scripts", "python.exe")), "the 3D maker is not set up on this PC");
+  test.skip(!fs.existsSync(path.join(root, "models", "trellis", "bin", "trellis-cli.exe")), "the 3D maker is not set up on this PC");
   test.setTimeout(420_000);
   const errors = watch(page);
   await page.goto("/cases");
@@ -34,8 +34,11 @@ test("phase 9V: a 3D model from one picture", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: "Make a 3D model" });
   await expect(dialog.getByTestId("crop-box")).toBeVisible({ timeout: 30_000 });
   await shot(page, "p9v-01-maker");
+  await dialog.getByText("Quick", { exact: true }).click();
+  await dialog.getByLabel("Triangles").selectOption("10000");
+  await expect(dialog.getByText("A good first look.")).toBeVisible();
   await dialog.getByRole("button", { name: "Make 3D model" }).click();
-  await expect(dialog.getByTestId("job-progress")).toContainText(/Finding|shape|Loading/i, { timeout: 60_000 });
+  await expect(dialog.getByTestId("job-progress")).toContainText(/Finding|shape|Starting/i, { timeout: 60_000 });
   await shot(page, "p9v-02-working");
 
   const win = page.getByTestId("model-window");

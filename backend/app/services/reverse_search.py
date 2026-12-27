@@ -32,7 +32,8 @@ class ReverseError(Exception):
     """Shown to the user."""
 
 
-def picture(ctx: CaseContext, evidence_id: int, frame: int | None, crop: list[float] | None) -> bytes:
+def picture(ctx: CaseContext, evidence_id: int, frame: int | None, crop: list[float] | None,
+            side: int = MAX_SIDE) -> bytes:
     with ctx.session() as s:
         ev = s.get(Evidence, evidence_id)
     if not ev:
@@ -43,7 +44,7 @@ def picture(ctx: CaseContext, evidence_id: int, frame: int | None, crop: list[fl
         img, _ = lm.cutout(ctx, ev, (frame or 0) if ev.kind == "video" else None, lm.check_crop(crop) if crop else None)
     except (ViewerError, lm.LandmarkError) as exc:
         raise ReverseError(str(exc)) from exc
-    return enhance.encode_png(enhance.thumbnail(img, MAX_SIDE), 6)
+    return enhance.encode_png(enhance.thumbnail(img, side), 6)
 
 
 def prepare(ctx: CaseContext, evidence_id: int, frame: int | None, crop: list[float] | None,

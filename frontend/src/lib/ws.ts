@@ -20,6 +20,7 @@ const JOB_LABEL: Record<string, string> = {
   "terrain.compare": tr("Skyline comparison"),
   "browser.record": tr("Saving a page"),
   "model3d.make": tr("3D model"),
+  "model3d.setup": tr("3D download"),
   report: tr("Report"),
 };
 

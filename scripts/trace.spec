@@ -10,7 +10,6 @@ datas = [
     (str(APP / "migrations"), "app/migrations"),
     (str(APP / "services" / "browser_bar.js"), "app/services"),
     (str(APP / "core" / "arabic.json"), "app/core"),
-    (str(APP / "workers"), "app/workers"),
     (str(ROOT / "frontend" / "dist"), "frontend/dist"),
     (str(ROOT / "scripts" / "trace.ico"), "scripts"),
 ]

@@ -30,8 +30,8 @@ Check prerequisites only:
 .\scripts\check-prereqs.ps1
 ```
 
-Set up the 3D maker (optional, about 20 GB inside `models\3d`, needs an NVIDIA card with 8 GB of memory; the model
-licence does not cover the EU, the UK and South Korea):
+Set up the 3D maker (optional, one download of about 7 GB into `models\trellis`, needs a graphics card with at least 4 GB of
+memory, better 8). The app offers the same download the first time you press **Make 3D**:
 
 ```powershell
 .\scripts\get-3d.ps1

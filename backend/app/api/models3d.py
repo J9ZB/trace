@@ -1,8 +1,9 @@
-"""3D models: make one from a picture, and what the 3D window needs to know about a file (SPEC §20)."""
+"""3D models: make one from a picture, and what the 3D window needs to know about a file (SPEC §20, §24)."""
 
 from __future__ import annotations
 
 import io
+import threading
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -14,11 +15,13 @@ from app.api.deps import require_case
 from app.core.case import CaseContext
 from app.core.jobs import JobContext, job_to_dict, manager
 from app.models import Evidence
-from app.services import analysis, model_maker, reverse_search
+from app.services import analysis, maker_files, model_maker, reverse_search
 from app.services import landmark as lm
 
 router = APIRouter(prefix="/api/models3d", tags=["models3d"])
 MOST_THUMB = 8 << 20
+SETUP = "model3d.setup"
+_setup_lock = threading.Lock()
 
 
 def _ev(ctx: CaseContext, evidence_id: int) -> Evidence:
@@ -29,16 +32,32 @@ def _ev(ctx: CaseContext, evidence_id: int) -> Evidence:
     return ev
 
 
+def _setup_job() -> str | None:
+    return next((j.id for j in manager.list() if j.type == SETUP and j.status in ("queued", "running")), None)
+
+
 @router.get("/status")
 def status() -> dict[str, Any]:
-    return model_maker.status()
+    found = model_maker.status()
+    return {**found, "setup_job": _setup_job(),
+            "download": 0 if found["ready"] else sum(f.size for f in maker_files.wanted())}
+
+
+@router.post("/setup")
+def setup() -> dict[str, Any]:
+    """Downloads the 3D maker. Asked for twice, it goes on with the download that runs."""
+    with _setup_lock:
+        if (running := _setup_job()) and (job := manager.get(running)):
+            return job_to_dict(job)
+        return job_to_dict(manager.submit(SETUP, maker_files.setup, None, "3D maker"))
 
 
 class MakeIn(BaseModel):
     evidence_id: int
     frame: int | None = Field(None, ge=0)
     crop: list[float] | None = Field(None, min_length=4, max_length=4)
-    detail: Literal["normal", "fine"] = "normal"
+    quality: Literal["quick", "detailed"] = "detailed"
+    triangles: int | None = Field(None, ge=1000, le=1_000_000)  # None: what suits the quality
     colours: bool = True
 
 
@@ -55,8 +74,10 @@ def make(body: MakeIn, ctx: CaseContext = Depends(require_case)) -> dict[str, An
     origin = {"from_id": ev.id, "from_name": ev.original_name, "from_kind": ev.kind, "from_sha256": ev.sha256,
               "frame": body.frame if ev.kind == "video" else None, "crop": body.crop}
 
+    triangles = body.triangles or model_maker.QUALITY[body.quality].triangles
+
     def work(j: JobContext) -> dict[str, Any]:
-        made = model_maker.make(ctx, j, ev, picture, body.detail, body.colours, origin)
+        made = model_maker.make(ctx, j, ev, picture, body.quality, triangles, body.colours, origin)
         start_analysis(ctx, evidence_ids=[made["id"]])
         return made
 

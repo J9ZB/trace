@@ -249,8 +249,7 @@ def missing_parts() -> list[str]:
             bad.append(f"{name}: {exc}")
     files = ("frontend/dist/index.html", "models/yolo11n.onnx", "tools/tessdata/eng.traineddata")
     bad += [f for f in files if not paths.find(f).is_file()]
-    inside = ("services/browser_bar.js", "core/arabic.json", "workers/make_3d.py", "migrations/env.py",
-              "migrations/versions")
+    inside = ("services/browser_bar.js", "core/arabic.json", "migrations/env.py", "migrations/versions")
     return bad + [f"app/{f}" for f in inside if not (paths.CODE / f).exists()]
 
 
