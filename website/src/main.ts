@@ -1,3 +1,4 @@
+import { picture } from "./draw";
 import "./style.css";
 import { breaks, ridges } from "@app/features/cases/ridges";
 import { valueName, type Clue, type Kind } from "@app/features/where/clues";
@@ -182,7 +183,13 @@ for (const g of GROUPS) {
     const b = document.createElement("button");
     b.type = "button";
     b.dataset.id = id;
-    b.textContent = valueName(g.kind, v);
+    const name = valueName(g.kind, v);
+    b.innerHTML = picture(g.kind, v);
+    if (g.kind === "plug") {
+      b.className = "socket";
+      b.setAttribute("aria-label", name);
+      b.title = name;
+    } else b.append(name);
     b.setAttribute("aria-pressed", String(picked.has(id)));
     b.addEventListener("click", () => {
       const on = !picked.has(id);

@@ -79,7 +79,10 @@ section { padding: var(--pad) var(--side); }
 #clear { margin-top: 1.5rem; }
 fieldset { border: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
 legend { color: var(--fg); font-weight: 600; font-size: 1rem; padding: 0; margin-bottom: .5rem; }
-.clues button { font: inherit; font-size: 1rem; color: var(--muted); background: #2b0c12; border: 1px solid #63363c; border-radius: 5px; padding: .5rem .9rem; min-height: 2.75rem; cursor: pointer; transition: background .15s, color .15s; }
+.clues button { display: inline-flex; align-items: center; font: inherit; font-size: 1rem; color: var(--muted); background: #2b0c12; border: 1px solid #63363c; border-radius: 5px; padding: .5rem .9rem; min-height: 2.75rem; cursor: pointer; transition: background .15s, color .15s; }
+.clues button svg { width: 1.5rem; height: 1.5rem; margin-inline-end: .55rem; }
+.clues .socket { padding: .45rem; line-height: 0; }
+.clues .socket svg { width: 2.6rem; height: 2.6rem; margin: 0; }
 .clues button:hover { color: var(--fg); border-color: var(--faint); }
 .clues button[aria-pressed="true"] { background: #7d0f1a; border-color: var(--accent); color: #fff; }
 .map { position: relative; }
