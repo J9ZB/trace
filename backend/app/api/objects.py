@@ -66,13 +66,15 @@ def labels(min_conf: float = Query(0.4, ge=0, le=1), ctx: CaseContext = Depends(
 
 
 @router.get("/items")
-def items(label: str = "", min_conf: float = Query(0.4, ge=0, le=1),
+def items(label: str = "", every: bool = False, min_conf: float = Query(0.4, ge=0, le=1),
           ctx: CaseContext = Depends(require_case)) -> dict[str, Any]:
-    """Evidence items with detections (of one label, or any), best detection first, boxes included."""
+    """Evidence items with detections (of any label, or of the ones given, split by commas), best detection
+    first, boxes included. With `every`, a picture must hold all the given labels."""
+    wanted = [x for x in label.split(",") if x]
     with ctx.session() as s:
         q = select(Detection).where(Detection.confidence >= min_conf)
-        if label:
-            q = q.where(Detection.label == label)
+        if wanted:
+            q = q.where(col(Detection.label).in_(wanted))
         dets = s.exec(q.order_by(col(Detection.confidence).desc())).all()
         evs = {e.id: e for e in s.exec(select(Evidence).where(
             col(Evidence.id).in_({d.evidence_id for d in dets}))).all()} if dets else {}
@@ -82,7 +84,7 @@ def items(label: str = "", min_conf: float = Query(0.4, ge=0, le=1),
     out: list[dict[str, Any]] = []
     for eid, ds in grouped.items():
         ev = evs.get(eid)
-        if not ev:
+        if not ev or every and not {d.label for d in ds}.issuperset(wanted):
             continue
         best = ds[0]
         on_frame = [_det(d) for d in ds if d.frame_index == best.frame_index]

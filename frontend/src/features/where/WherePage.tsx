@@ -8,15 +8,16 @@ import { loadWorld } from "@/components/WorldMap";
 import { SendClue } from "@/features/practice/SendClue";
 import type { ClueValues } from "@/features/practice/types";
 import { get, project } from "@/lib/api";
-import { errorMessage, plural } from "@/lib/format";
-import { KIND, halvesOf, judge } from "./clues";
+import { errorMessage } from "@/lib/format";
+import { KIND, halvesOf } from "./clues";
+import { odds, percent } from "./odds";
 import { CountryPanel } from "./CountryPanel";
 import { CountryView } from "./CountryView";
 import { NearPanel } from "./NearPanel";
 import { skyPicture, type SkyPicture } from "./satellite";
 import { SkyPanel, dayText } from "./SkyPanel";
 import { useWhere, useWhereState, type Question } from "./store";
-import type { DayWeather, NearResult } from "./types";
+import type { DayWeather } from "./types";
 import { Weather } from "./Weather";
 import { WhereMap } from "./WhereMap";
 import { tr, tx } from "@/lib/i18n";
@@ -35,8 +36,8 @@ export function WherePage() {
   const [params, setParams] = useSearchParams();
   const [map, setMap] = useState<MlMap | null>(null);
   const [base, setBase] = useState<Base>("satellite");
-  const [near, setNear] = useState<NearResult | null>(null);
-  const [chosen, setChosen] = useState<number | null>(null);
+  const { near, nearChosen: chosen } = v;
+  const setChosen = (nearChosen: number | null) => set({ nearChosen });
   const [picture, setPicture] = useState<SkyPicture | null>(null);
   const [pictureError, setPictureError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -109,10 +110,7 @@ export function WherePage() {
     if (map && useWhere.getState().v.question === "sky" && v.lat !== null) map.jumpTo({ center: [v.lon!, v.lat], zoom: 6.5 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map]);
-  const ask = (question: Question) => {
-    setChosen(null);
-    set({ question });
-  };
+  const ask = (question: Question) => set({ question });
   const w = weather.data;
 
   return (
@@ -127,7 +125,7 @@ export function WherePage() {
             </button>
           ))}
         </div>
-        {v.question === "country" ? <CountryPanel /> : v.question === "near" ? <NearPanel map={map} result={near} chosen={chosen} onResult={(r) => { setNear(r); setChosen(null); }} onChoose={setChosen} /> : <SkyPanel busy={loading || weather.isFetching} onPlace={place} onShow={(d) => void show(d)} />}
+        {v.question === "country" ? <CountryPanel /> : v.question === "near" ? <NearPanel map={map} result={near} chosen={chosen} onResult={(r) => set({ near: r, nearChosen: null })} onChoose={setChosen} /> : <SkyPanel busy={loading || weather.isFetching} onPlace={place} onShow={(d) => void show(d)} />}
         {v.question === "country" && v.clues.length > 0 && <div className="px-5 pb-5"><button className="btn btn-sm" onClick={() => void countryClue()}><Lightbulb className="h-3.5 w-3.5" />{tr(" Use as a clue in an exercise")}</button></div>}
         {v.question === "sky" && w && <div className="px-5 pb-5"><button className="btn btn-sm" onClick={() => setClue({ saw: tr("The weather on {0}", dayText(w.date)), means: `${w.summary.join(". ")}.`, checked: tr("NASA POWER, a square of about 50 km") })}><Lightbulb className="h-3.5 w-3.5" />{tr(" Use as a clue in an exercise")}</button></div>}
       </div>
@@ -154,8 +152,8 @@ export function WherePage() {
 
   async function countryClue() {
     const shapes = await loadWorld().catch(() => []);
-    const fit = judge(v.clues, halvesOf(shapes)).filter((r) => r.state === "fits").map((r) => r.country.name);
-    const list = fit.length > 12 ? tr("{0} and {1} more", fit.slice(0, 12).join(", "), fit.length - 12) : fit.join(", ");
-    setClue({ saw: v.clues.map((c) => `${KIND[c.kind]}: ${c.label}${c.sure ? "" : tr(" (maybe)")}`).join("; "), means: fit.length ? tr("Fits {0}: {1}", plural(fit.length, "place"), list) : tr("No place fits every clue"), checked: tr("Trace's country tables") });
+    const left = odds(v.clues, halvesOf(shapes), v.start).filter((r) => r.p > 0);
+    const list = left.slice(0, 5).map((r) => `${r.country.name} ${percent(r.p, left.length === 1)}`).join(", ");
+    setClue({ saw: v.clues.map((c) => `${KIND[c.kind]}: ${c.label}${c.sure ? "" : tr(" (maybe)")}`).join("; "), means: left.length ? tr("Most likely: {0}", list) : tr("No country is left"), checked: tr("Trace's country tables, an estimate") });
   }
 }

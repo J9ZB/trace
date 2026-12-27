@@ -18,6 +18,8 @@ from sqlmodel import col, select
 from app.core.case import CaseContext
 from app.models import AudioResult, Capture, Evidence, OcrResult, Post
 from app.services.search import documents
+from app.services.tongues import guess
+from app.services.tongues import letters as letter_count
 
 
 class ClueError(ValueError):
@@ -198,6 +200,19 @@ def _writing(text: str) -> list[tuple[str, str, list[str], str]]:
     return out
 
 
+# English is written everywhere, so a text in English is no clue.
+SURE_LANGUAGE = 0.95
+ENOUGH_FOR_LANGUAGE = 40
+
+
+def _language(text: str) -> list[tuple[str, str, list[str], str]]:
+    """The language of a longer text, when the reader is nearly certain."""
+    if letter_count(text) < ENOUGH_FOR_LANGUAGE:
+        return []
+    code, share = guess(text)[0]
+    return [("Language of the text", text, [code], "speech")] if share >= SURE_LANGUAGE and code != "en" else []
+
+
 # ---------------------------------------------------------------- all together
 
 def _home(doc: dict[str, Any], ocr: dict[int, int], names: dict[int, str]) -> dict[str, Any]:
@@ -249,7 +264,7 @@ def found(ctx: CaseContext) -> list[dict[str, Any]]:
             add("web", label, codes, words, home)
         for _, words, codes in _prices(text):
             add("money", " or ".join(codes), codes, words, home)
-        for label, words, codes, kind in _writing(text):
+        for label, words, codes, kind in _writing(text) + _language(text):
             add(kind, label, codes, words, home)
     last: dict[int, dict[str, Any]] = {}
     for r in hums:

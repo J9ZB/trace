@@ -113,7 +113,7 @@ test("what a file says about itself, and wide pictures", async ({ page }) => {
   await expect(clues.getByRole("listitem")).toHaveCount(3);
   for (const b of await clues.getByRole("button", { name: /: maybe$/ }).all()) await expect(b).toBeVisible();
   while (await clues.getByRole("button", { name: /: maybe$/ }).count()) await clues.getByRole("button", { name: /: maybe$/ }).first().click();
-  await expect(page.getByTestId("where-fits")).toContainText("Qatar");
+  await expect(page.getByTestId("where-count")).toContainText("Qatar");
   await expect(page.getByTestId("where-world").locator("circle")).toHaveCount(1);
   await shot(page, "p11-08-found-used");
   expect(errors).toEqual([]);
@@ -131,16 +131,19 @@ test("from what you see to the country, the spot and the day", async ({ page }) 
   // --- which country
   await panel.getByRole("button", { name: "Right", exact: true }).click();
   await panel.getByRole("button", { name: "Socket type G" }).click();
-  await panel.getByLabel("Letters on signs").selectOption({ label: "Arabic" });
+  const letters = page.getByTestId("pick-script");
+  await letters.getByRole("combobox").fill("arab");
+  await letters.getByRole("option", { name: "Arabic", exact: true }).click();
+  await page.keyboard.press("Escape");
   await shot(page, "p11-11-country-some");
   await panel.getByLabel("Web address").fill("https://www.shop.qa/en");
   await panel.getByLabel("Web address").press("Enter");
-  await expect(page.getByTestId("where-fits")).toContainText("Qatar");
-  await page.getByTestId("where-fits").getByText("Qatar").first().click();
+  await expect(page.getByTestId("where-count")).toContainText("Qatar");
+  await page.getByTestId("where-rank").getByRole("button", { name: /Qatar/ }).click();
   await expect(page.getByTestId("where-card")).toBeVisible();
   await shot(page, "p11-12-country-one");
   await panel.getByRole("button", { name: ".qa: sure" }).click();
-  await expect(page.getByTestId("where-weak")).toBeVisible();
+  await expect(page.getByTestId("where-rank").getByRole("listitem").nth(5)).toBeVisible(); // other countries are possible again
   await shot(page, "p11-13-country-maybe");
   await panel.getByRole("button", { name: "Use as a clue in an exercise" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();

@@ -18,7 +18,7 @@ for rel in ("tools/tessdata", "models/yolo11n.onnx"):  # from scripts\get-models
     p = ROOT / rel
     if p.exists():
         datas.append((str(p), rel if p.is_dir() else str(Path(rel).parent)))
-datas += collect_data_files("tzdata") + copy_metadata("imagehash")
+datas += collect_data_files("tzdata") + collect_data_files("py3langid") + copy_metadata("imagehash")
 
 a = Analysis(
     [str(APP / "desktop.py")],

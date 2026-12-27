@@ -17,7 +17,7 @@ from app.api.deps import require_case
 from app.core.case import CaseContext
 from app.core.jobs import JobContext, job_to_dict, manager
 from app.models import Evidence, Metadata
-from app.services import clues, nearby, origin, sky, stitch, viewer
+from app.services import clues, nearby, origin, sky, stitch, tongues, viewer
 from app.services.metadata import _exif_thumbnail
 from app.services.sun import SunError
 
@@ -29,7 +29,8 @@ def readable() -> Iterator[None]:
     """What the user can act on becomes an answer instead of an error page."""
     try:
         yield
-    except (clues.ClueError, nearby.NearbyError, sky.SkyError, SunError, viewer.ViewerError, origin.OriginError) as exc:
+    except (clues.ClueError, tongues.TongueError, nearby.NearbyError, sky.SkyError, SunError, viewer.ViewerError,
+            origin.OriginError) as exc:
         raise HTTPException(400, str(exc)) from exc
 
 
@@ -50,6 +51,16 @@ def found_clues(ctx: CaseContext = Depends(require_case)) -> list[dict[str, Any]
 def phone(text: str = Query(max_length=60)) -> dict[str, Any]:
     with readable():
         return clues.phone(text)
+
+
+class WordsIn(BaseModel):
+    text: str = Field(max_length=3000)
+
+
+@router.post("/language")
+def language(body: WordsIn) -> dict[str, Any]:
+    with readable():
+        return tongues.read(body.text)
 
 
 @router.get("/things")

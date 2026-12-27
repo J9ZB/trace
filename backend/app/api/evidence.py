@@ -71,7 +71,7 @@ def list_evidence(
     stmt = select(Evidence, Metadata).outerjoin(Metadata, col(Metadata.evidence_id) == col(Evidence.id))
     conds: list[Any] = []
     if kind:
-        conds.append(Evidence.kind == kind)
+        conds.append(col(Evidence.kind).in_(kind.split(",")))
     if q:
         like = f"%{q}%"
         conds.append(or_(col(Evidence.original_name).like(like), col(Evidence.sha256).like(like),

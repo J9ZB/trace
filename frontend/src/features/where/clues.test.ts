@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import { feature } from "topojson-client";
 import world from "world-atlas/countries-50m.json";
 import { geoBounds } from "d3-geo";
-import { COUNTRIES, foundLabel, halvesOf, judge, webEnding, type Clue } from "./clues";
+import { COUNTRIES, EMPTY, foundLabel, halvesOf, readCode, webEnding, type Clue } from "./clues";
+import { next, odds, percent } from "./odds";
 import { mercator, rows } from "./satellite";
 import { wideProblem } from "./wide";
 
 const clue = (kind: Clue["kind"], value: string, more: Partial<Clue> = {}): Clue => ({ id: `${kind}:${value}`, kind, value, label: value, sure: true, ...more });
-const codes = (clues: Clue[], state = "fits", halves = {}) => judge(clues, halves).filter((r) => r.state === state).map((r) => r.country.code);
-const known = (clues: Clue[]) => judge(clues, {}).filter((r) => r.state === "fits" && !r.unknown.length).map((r) => r.country.code).sort();
+const codes = (clues: Clue[], state = "fits", halves = {}) => odds(clues, halves, "same").filter((r) => r.state === state).map((r) => r.country.code);
+const known = (clues: Clue[]) => odds(clues, {}, "same").filter((r) => r.state === "fits" && !r.unknown.length).map((r) => r.country.code).sort();
 
 describe("countries from clues", () => {
   it("leaves exactly the countries that fit", () => {
@@ -19,10 +20,13 @@ describe("countries from clues", () => {
   });
   it("keeps every country without clues and never rules one out for missing data", () => {
     expect(codes([]).length).toBe(COUNTRIES.length);
-    const unknown = COUNTRIES.filter((c) => c.plugs === null);
+    const unknown = COUNTRIES.filter((c) => c.plugs === null && !EMPTY.has(c.code));
     expect(unknown.length).toBeGreaterThan(0);
     const fit = new Set(codes([clue("plug", "G")]));
     for (const c of unknown) expect(fit.has(c.code)).toBe(true);
+  });
+  it("does not end at a place without people when the clues contradict each other", () => {
+    expect(codes([clue("money", "CHF"), clue("side", "L")])).toEqual([]);
   });
   it("only weakens a country when the clue is a maybe", () => {
     const maybe = clue("money", "QAR", { sure: false });
@@ -83,4 +87,54 @@ it("says what a wide picture still needs", () => {
   expect(wideProblem(true, 1, "3", "2", 4)).toMatch(/after the start/);
   expect(wideProblem(true, 1, "5", "", 4)).toMatch(/behind the end/);
   expect(wideProblem(true, 1, "x", "", 4)).toMatch(/numbers/);
+});
+
+describe("how likely each country is", () => {
+  const run = (clues: Clue[], how: "people" | "same" = "people") => odds(clues, {}, how);
+  const p = (clues: Clue[], code: string) => run(clues).find((r) => r.country.code === code)!.p;
+  it("shares 100 % between the countries", () => {
+    for (const clues of [[], [clue("speech", "ar"), clue("speech", "en")], [clue("side", "L"), clue("money", "JPY")]]) expect(run(clues).reduce((a, r) => a + r.p, 0)).toBeCloseTo(1, 6);
+  });
+  it("gives 0 to a hard contradiction and only lowers for signs and languages", () => {
+    expect(p([clue("side", "L")], "FR")).toBe(0);
+    expect(p([clue("side", "L", { sure: false })], "FR")).toBeGreaterThan(0);
+    expect(p([clue("speech", "ar")], "JP")).toBeGreaterThan(0);
+    expect(p([clue("speech", "ar")], "JP")).toBeLessThan(p([], "JP") / 5);
+    expect(p([clue("bar", "630", { fits: ["QA"] })], "FR")).toBeGreaterThan(0);
+  });
+  it("finds Qatar from the road, the letters and the socket", () => {
+    const seen = [clue("side", "R"), clue("script", "Arab"), clue("plug", "G")];
+    // a small country: with "same" it stands near the top, with "people" bigger neighbours come first
+    expect(run(seen, "same").slice(0, 10).map((r) => r.country.code)).toContain("QA");
+    expect(run(seen).slice(0, 15).map((r) => r.country.code)).toContain("QA");
+    expect(p([...seen, clue("web", "qa")], "QA")).toBeGreaterThan(0.95);
+  });
+  it("reads several languages as all of them, or as one of them", () => {
+    const both = run([clue("speech", "nl"), clue("speech", "fr")]);
+    expect(both[0].country.code).toBe("BE");
+    const either = run([clue("speech", "nl or fr", { fits: ["nl", "fr"] })]).slice(0, 8).map((r) => r.country.code);
+    expect(either).toEqual(expect.arrayContaining(["NL", "FR"]));
+  });
+  it("never writes 0% or 100% while something else is possible", () => {
+    expect([percent(0), percent(0.004), percent(0.996), percent(1, true), percent(0.342)]).toEqual(["0%", "<1%", ">99%", "100%", "34%"]);
+  });
+  it("says what to look for next", () => {
+    const seen = [clue("script", "Cyrl")];
+    const ask = next(run(seen), new Set(["script"] as const));
+    expect(ask.length).toBeGreaterThan(0);
+    expect(ask.map((a) => a.kind)).not.toContain("script");
+    expect(ask[0].gain).toBeGreaterThanOrEqual(ask[ask.length - 1].gain);
+    expect(next(run([clue("web", "qa"), clue("money", "QAR")]), new Set())).toEqual([]);
+  });
+  it("reads printed codes", () => {
+    expect(readCode("bar", "4 006381 333931")?.fits).toEqual(["DE"]);
+    expect(readCode("bar", "036000291452")?.fits).toEqual(["US"]);
+    expect(readCode("ship", "466123000")?.fits).toEqual(["QA"]);
+    expect(readCode("plane", "a7-bcd")?.fits).toEqual(["QA"]);
+    expect(readCode("plane", "N123AB")?.fits).toEqual(["US"]);
+    expect(readCode("plane", "B-HXY")?.fits).toEqual(["HK"]);
+    expect(readCode("car", "d")?.fits).toEqual(["DE"]);
+    expect(readCode("help", "911")?.value).toBe("911");
+    for (const [k, t] of [["bar", "12"], ["ship", "1"], ["plane", "??"], ["car", "QQQ"], ["help", "5"]] as const) expect(readCode(k, t)).toBeNull();
+  });
 });

@@ -1,5 +1,6 @@
 {
   "own": {
+    "Language of the text": "لغة النص",
     ", ": "، ",
     "3D model": "مجسم ثلاثي الأبعاد",
     "Account": "الحساب",
@@ -243,6 +244,7 @@
     "{0}, frame {1}": "{0}، الإطار {1}"
   },
   "texts": {
+    "Type at least one word from the sign": "اكتب كلمة واحدة على الأقل من اللافتة",
     " A caption can also just talk about it.": " وقد يكون النص مجرد حديث عنه.",
     " Consistent with sound that once had a sample rate of {0} Hz.": " يتفق مع صوت كان معدل عيناته {0} هرتز.",
     " The file also reports {0}× digital zoom.": " يذكر الملف أيضاً تقريباً رقمياً {0}×.",

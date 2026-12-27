@@ -13,8 +13,28 @@ export interface Country {
   money: string[] | null;
   speech: string[] | null;
   script: string[] | null;
+  people: number;
+  /** languages with how much of the writing there is in them, roughly */
+  share: Record<string, number> | null;
+  /** decimal mark */
+  comma: string[] | null;
+  /** ranges of the first three digits of a barcode, like "400-440" */
+  bar: string[] | null;
+  car: string[] | null;
+  plane: string[] | null;
+  /** first three digits of a ship's radio number */
+  ship: string[] | null;
+  /** emergency numbers */
+  help: string[] | null;
+  warn: string[] | null;
+  stop: string[] | null;
+  line: string[] | null;
+  plate: string[] | null;
+  strip: string[] | null;
+  speed: string[] | null;
 }
-const data = raw as unknown as { words: Record<"speech" | "script" | "money", Record<string, string>>; countries: Country[] };
+export type ListKind = "hz" | "plugs" | "money" | "speech" | "script" | "comma" | "bar" | "car" | "plane" | "ship" | "help" | "warn" | "stop" | "line" | "plate" | "strip" | "speed";
+const data = raw as unknown as { words: Record<"speech" | "script" | "money" | "letters", Record<string, string>>; countries: Country[] };
 if (rtl) inArabic();
 export const COUNTRIES = data.countries;
 export const WORDS = data.words;
@@ -39,7 +59,7 @@ function inArabic() {
   }
 }
 
-export type Kind = "side" | "half" | "hz" | "plug" | "script" | "speech" | "money" | "phone" | "web";
+export type Kind = "side" | "half" | "hz" | "plug" | "script" | "speech" | "money" | "phone" | "web" | "comma" | "bar" | "car" | "plane" | "ship" | "help" | "warn" | "stop" | "line" | "plate" | "strip" | "speed";
 export interface Clue {
   id: string;
   kind: Kind;
@@ -62,7 +82,42 @@ export const KIND: Record<Kind, string> = {
   money: tr("Money"),
   phone: tr("Phone code"),
   web: tr("Web ending"),
+  comma: tr("Decimal mark"),
+  bar: tr("Barcode"),
+  car: tr("Car country code"),
+  plane: tr("Aircraft registration"),
+  ship: tr("Ship number"),
+  help: tr("Emergency number"),
+  warn: tr("Warning signs"),
+  stop: tr("Stop sign says"),
+  line: tr("Line between directions"),
+  plate: tr("Number plates"),
+  strip: tr("Blue strip on the plate"),
+  speed: tr("Speed signs in"),
 };
+
+/** The words for values that the table keeps short. */
+const VALUE: Partial<Record<Kind, Record<string, string>>> = {
+  side: { L: tr("Left"), R: tr("Right") },
+  comma: { ",": tr("Comma, 1,50"), ".": tr("Point, 1.50") },
+  warn: { diamond: tr("Yellow diamond"), triangle: tr("Triangle") },
+  stop: { "no word": tr("No word, a hand") },
+  line: { yellow: tr("Yellow"), white: tr("White") },
+  plate: { white: tr("White"), yellow: tr("Yellow"), "white and yellow": tr("White in front, yellow behind"), black: tr("Black"), blue: tr("Blue"), orange: tr("Orange") },
+  strip: { yes: tr("Yes"), no: tr("No") },
+};
+export function valueName(kind: Kind, value: string): string {
+  if (kind === "speech" || kind === "script" || kind === "money") return WORDS[kind][value] ?? value;
+  if (kind === "plug") return tr("Type {0}", value);
+  if (kind === "hz") return tr("{0} Hz", value);
+  return VALUE[kind]?.[value] ?? value;
+}
+/** Every value the table has for a kind, the common ones first. */
+export function values(kind: "warn" | "stop" | "line" | "plate" | "strip" | "speed" | "comma"): string[] {
+  const count = new Map<string, number>();
+  for (const c of COUNTRIES) for (const v of c[kind] ?? []) count.set(v, (count.get(v) ?? 0) + 1);
+  return [...count].sort((a, b) => b[1] - a[1]).map(([v]) => v);
+}
 
 /** Whether a country reaches into the north and the south, from its outline; unknown when the map has no outline of it. */
 export type Halves = Record<string, { north: boolean; south: boolean }>;
@@ -70,39 +125,61 @@ export const halvesOf = (shapes: { id: string | undefined; bounds: [number, numb
   Object.fromEntries(shapes.filter((s) => s.id).map((s) => [s.id!, { north: s.bounds[3] > 0, south: s.bounds[1] < 0 }]));
 
 /** True or false when it is known, null when Trace has no data: that never rules a country out. */
+/** Nobody lives here, so there is no traffic, no money of its own and no socket on a wall to be unknown. */
+export const EMPTY: ReadonlySet<string> = new Set(["AQ", "BV", "GS", "HM", "TF", "UM"]);
+
 export function verdict(c: Country, clue: Clue, halves: Halves): boolean | null {
-  if (clue.fits && (clue.kind === "phone" || clue.kind === "web")) return clue.fits.includes(c.code);
+  if (clue.fits && ["phone", "web", "bar", "car", "plane", "ship"].includes(clue.kind)) return clue.fits.includes(c.code);
   const wanted = clue.fits ?? [clue.value];
-  const has = (list: readonly (string | number)[] | null) => (list ? list.some((v) => wanted.includes(String(v))) : null);
+  const unknown = EMPTY.has(c.code) ? false : null;
+  const has = (list: readonly (string | number)[] | null) => (list ? list.some((v) => wanted.includes(String(v))) : unknown);
   switch (clue.kind) {
-    case "side": return c.side === null ? null : c.side === clue.value;
+    case "side": return c.side === null ? unknown : c.side === clue.value;
     case "half": return halves[c.id] ? halves[c.id][clue.value === "N" ? "north" : "south"] : null;
     case "hz": return has(c.hz);
     case "plug": return has(c.plugs);
-    case "script": return has(c.script);
-    case "speech": return has(c.speech);
+    case "script": return has(c.script) || wanted.some((w) => Object.keys(c.share ?? {}).some((k) => WORDS.letters[k] === w)) || (wanted.includes("Latn") ? null : false);
+    // English is on signs everywhere, so its absence from the table says nothing
+    case "speech": return c.share && (wanted.some((w) => w in c.share!) || (wanted.includes("en") ? null : false));
     case "money": return has(c.money);
     case "web": return c.web === null ? null : c.web === clue.value;
     case "phone": return c.dial === null ? null : c.dial === clue.value;
+    default: return has(c[clue.kind]);
   }
 }
 
-export interface Row {
-  country: Country;
-  /** out: a sure clue speaks against it; weak: only an unsure one does */
-  state: "fits" | "weak" | "out";
-  against: Clue[];
-  unknown: Clue[];
-}
-
-export function judge(clues: Clue[], halves: Halves): Row[] {
-  const order = { fits: 0, weak: 1, out: 2 };
-  return COUNTRIES.map((country): Row => {
-    const said = clues.map((c) => [c, verdict(country, c, halves)] as const);
-    const against = said.filter(([, v]) => v === false).map(([c]) => c);
-    const state = against.some((c) => c.sure) ? "out" : against.length ? "weak" : "fits";
-    return { country, state, against, unknown: said.filter(([, v]) => v === null).map(([c]) => c) };
-  }).sort((a, b) => order[a.state] - order[b.state] || a.against.length - b.against.length || a.unknown.length - b.unknown.length || a.country.name.localeCompare(b.country.name));
+const inRange = (n: number) => (range: string) => {
+  const [from, to] = range.split("-").map(Number);
+  return n >= from && n <= to;
+};
+/** The countries a printed code belongs to; empty when none uses it. */
+export function readCode(kind: "bar" | "car" | "plane" | "ship" | "help", text: string): { value: string; label: string; fits: string[] } | null {
+  const t = text.trim().toUpperCase();
+  const digits = t.replace(/[\s-]/g, "");
+  const which = (test: (c: Country) => boolean | undefined) => COUNTRIES.filter(test).map((c) => c.code);
+  let value = t;
+  let fits: string[] = [];
+  if (kind === "bar") {
+    if (!/^\d{3}$|^\d{12,13}$/.test(digits)) return null;
+    // twelve digits are the American form of a code that starts with 0
+    value = (digits.length === 12 ? `0${digits}` : digits).slice(0, 3);
+    fits = which((c) => c.bar?.some(inRange(Number(value))));
+  } else if (kind === "ship") {
+    if (!/^\d{3}$|^\d{9}$/.test(digits)) return null;
+    value = digits.slice(0, 3);
+    fits = which((c) => c.ship?.includes(value));
+  } else if (kind === "car") {
+    fits = which((c) => c.car?.includes(t));
+  } else if (kind === "help") {
+    value = digits;
+    return which((c) => c.help?.includes(digits)).length ? { value, label: isolate(value), fits: [value] } : null;
+  } else {
+    // the longest prefix wins: B-H is Hong Kong, B alone China or Taiwan
+    const known = [...new Set(COUNTRIES.flatMap((c) => c.plane ?? []))].filter((p) => t.startsWith(p) && (t.length === p.length || p.includes("-") || p === "N" || t[p.length] === "-"));
+    value = known.sort((a, b) => b.length - a.length)[0] ?? "";
+    fits = which((c) => !!value && c.plane?.includes(value));
+  }
+  return fits.length ? { value, label: isolate(value), fits } : null;
 }
 
 /** ".qa", "www.shop.qa/en" or "someone@shop.qa": the last part of the address. Null when no country uses it. */
@@ -114,7 +191,7 @@ export function webEnding(text: string): string | null {
 
 /** Choices for a list, by name; entries without a real name are left out. */
 export function choices(kind: "speech" | "script" | "money"): [string, string][] {
-  const used = new Set(COUNTRIES.flatMap((c) => c[kind] ?? []));
+  const used = new Set(COUNTRIES.flatMap((c) => (kind === "speech" ? Object.keys(c.share ?? {}) : c[kind]) ?? []));
   return Object.entries(WORDS[kind]).filter(([k, v]) => k !== v && used.has(k)).sort((a, b) => a[1].localeCompare(b[1]));
 }
 
@@ -124,7 +201,11 @@ export const foundLabel = (f: { kind: Kind; label: string; fits: string[] }) =>
 
 export const named = (kind: "speech" | "script" | "money", codes: string[] | null) => (codes ? codes.map((c) => WORDS[kind][c] ?? c).join(", ") || tr("None listed") : tr("Not known"));
 
+const listed = (kind: Kind, l: readonly (string | number)[] | null) => l && { kind, text: l.map((v) => isolate(valueName(kind, String(v)))).join(", ") };
+
+/** What Trace knows about a country. The basic facts always stand there, the others only when they are known. */
 export function facts(c: Country): { kind: Kind; text: string }[] {
+  const more = [listed("warn", c.warn), listed("stop", c.stop), listed("line", c.line), listed("plate", c.plate), listed("strip", c.strip), listed("speed", c.speed), listed("comma", c.comma), listed("help", c.help), listed("bar", c.bar?.map((b) => (b.slice(0, 3) === b.slice(4) ? b.slice(0, 3) : b)) ?? null), listed("car", c.car), listed("plane", c.plane), listed("ship", c.ship)];
   return [
     { kind: "side", text: c.side ? tr("Drives on the {0}", c.side === "L" ? tr("left") : tr("right")) : tr("Not known") },
     { kind: "hz", text: c.hz ? c.hz.map((h) => tr("{0} Hz", h)).join(tr(" and ")) : tr("Not known") },
@@ -134,5 +215,6 @@ export function facts(c: Country): { kind: Kind; text: string }[] {
     { kind: "money", text: named("money", c.money) },
     { kind: "speech", text: named("speech", c.speech) },
     { kind: "script", text: named("script", c.script) },
+    ...more.filter((f) => f !== null),
   ];
 }

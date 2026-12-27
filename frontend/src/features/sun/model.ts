@@ -1,6 +1,5 @@
 /** The inputs of the Sun page and how they become a question for the backend. No drawing here. */
-import { create } from "zustand";
-import { project } from "@/lib/api";
+import { keptStore } from "@/lib/kept";
 import { localTimeZone } from "@/lib/time";
 import type { CheckBody, Inputs, Measured, PhotoBody, PhotoMarks, SavedCheck, ShadowBody } from "./types";
 import { plural } from "@/lib/format";
@@ -30,12 +29,8 @@ export function dayLine(path: { local: string; elevation: number }[]): [number, 
   return out;
 }
 
-/** Stays while other screens are open. A new project starts empty: its photos have other numbers. */
-export const useSun = create<{ tag: string; v: Inputs; set: (v: Partial<Inputs>) => void }>((set) => ({
-  tag: "",
-  v: fresh(),
-  set: (v) => set((s) => ({ tag: project.tag, v: { ...(s.tag === project.tag ? s.v : fresh()), ...v } })),
-}));
+/** Kept for every project by itself: another project's photos have other numbers. */
+export const useSun = keptStore<Inputs>("sun", fresh);
 
 /** A number from a text box; a decimal comma is fine. Null when it is not a number. */
 export function num(text: string): number | null {

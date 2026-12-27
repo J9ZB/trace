@@ -44,11 +44,11 @@ export function SkyPanel({ busy, onPlace, onShow }: Props) {
 }
 
 function Days({ onOpen }: { onOpen: (date: string) => void }) {
-  const { lat, lon, wish, date } = useWhereState();
+  const { lat, lon, wish, date, days: found } = useWhereState();
   const set = useWhere((s) => s.set);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  const [found, setFound] = useState<{ key: string; r: FoundDays } | null>(null);
+  const setFound = (days: { key: string; r: FoundDays } | null) => set({ days });
   const key = JSON.stringify([lat, lon, wish]);
   const change = (w: Partial<DayWish>) => set({ wish: { ...wish, ...w } });
   const [low, high] = [number(wish.min), number(wish.max)];

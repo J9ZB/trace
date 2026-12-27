@@ -1,0 +1,64 @@
+{
+ "note": "What a street shows, by country. Lists are partial: a country that is missing under a heading is unknown, not excluded. Most entries have one source, so the app never rules a country out because of them.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Traffic_warning_sign",
+  "https://en.wikipedia.org/wiki/Comparison_of_MUTCD-influenced_traffic_signs",
+  "https://en.wikipedia.org/wiki/Comparison_of_European_road_signs",
+  "https://en.wikipedia.org/wiki/Stop_sign",
+  "https://en.wikipedia.org/wiki/Road_surface_marking",
+  "https://en.wikipedia.org/wiki/Yellow_line_(road_marking)",
+  "https://en.wikipedia.org/wiki/Vehicle_registration_plates_of_Europe",
+  "https://en.wikipedia.org/wiki/European_vehicle_registration_plate",
+  "https://en.wikipedia.org/wiki/Vehicle_registration_plate",
+  "https://en.wikipedia.org/wiki/Miles_per_hour",
+  "https://plateatlas.org/questions/yellow-plates/"
+ ],
+ "facts": {
+  "warn": {
+   "diamond": "US CA MX AU NZ JP IE LK LR BR CL CO EC PE UY PA JM MY ID TH BO PY VE GY GT SV HN NI CR AR TW",
+   "triangle": "AT BE BG HR CY CZ DK EE FI FR DE GR HU IT LV LT LU MT NL PL PT RO SK SI ES SE AL AD BA BY CH FO IS LI MC MD ME MK NO RS SM TR UA GB VA XK KR VN CU NG CN KP SR GF AR TW PH"
+  },
+  "stop": {
+   "STOP": "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE AL AD BA BY CH FO IS LI MC MD ME MK NO RS SM UA GB VA XK US CA AU NZ IN BZ FJ GY PG TO MU SC LB DZ TN RU KZ KG UZ TJ TM AZ HK TW",
+   "PARE": "AR BO BR CL CO CU DO EC PY PE PR UY VE",
+   "ALTO": "MX GT SV HN NI CR PA",
+   "ARRÊT": "CA",
+   "DUR": "TR",
+   "СТОП": "RU BY UA KZ KG UZ TJ TM AZ",
+   "قف": "SA AE EG JO IQ KW QA BH OM YE LY MA MR DZ TN",
+   "ایست": "IR AF",
+   "止まれ": "JP",
+   "停": "CN TW HK",
+   "정지": "KR",
+   "섯": "KP",
+   "หยุด": "TH",
+   "BERHENTI": "MY BN",
+   "ԿԱՆԳ": "AM",
+   "ቁም": "ET",
+   "ឈប់": "KH",
+   "ຢຸດ": "LA",
+   "ရပ်": "MM",
+   "ЗОГС": "MN",
+   "no word": "IL PS BD NP PK"
+  },
+  "line": {
+   "yellow": "US CA KR NO MX BR CO PE CN VN TW JP FI AR UY CL NZ PH ID IN RU IS",
+   "white": "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE AL AD BA BY CH FO IS LI MC MD ME MK RS SM TR UA GB VA XK HK AU ZA VE JP AR UY CL NZ PH ID IN RU"
+  },
+  "plate": {
+   "white": "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT MT PL PT RO SK SI ES SE AL AD BA BY CH FO IS LI MC MD ME MK NO RS SM TR UA VA XK BR JP BM",
+   "yellow": "NL LU IL CO",
+   "white and yellow": "GB GI KE LK HK BW FK GG IM JE",
+   "black": "MY BN SG ID",
+   "blue": "CN",
+   "orange": "CM"
+  },
+  "strip": {
+   "yes": "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE RS ME BA TR MK MD AL IL NO UA XK",
+   "no": "US CA MX AU NZ JP KR CN IN QA SA AE KW BH OM EG ZA RU CH LI BR AR CL CO PE ID TH VN MY SG PH KE NG"
+  },
+  "speed": {
+   "mph": "US GB BS BZ AG DM GD KN LC VC FM MH PW AS GU MP PR VI AI VG IO KY FK MS SH TC GG IM JE LR"
+  }
+ }
+}
