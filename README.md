@@ -5,9 +5,9 @@ research. Your files stay on your PC. English and Arabic.
 
 **[Website](https://traceosint.app)** · **[Download for Windows](https://github.com/J9ZB/trace/releases/latest)** · **[Instagram](https://www.instagram.com/traceosint.app/)**
 
-[![Version](https://img.shields.io/github/v/release/J9ZB/trace?label=version&color=c8102e)](https://github.com/J9ZB/trace/releases/latest)
+[![For Windows](docs/pictures/badge-windows.svg)](https://github.com/J9ZB/trace/releases/latest)
 [![Tests](https://github.com/J9ZB/trace/actions/workflows/tests.yml/badge.svg)](https://github.com/J9ZB/trace/actions/workflows/tests.yml)
-[![Licence](https://img.shields.io/badge/licence-AGPL--3.0-c8102e)](LICENSE)
+[![Licence](docs/pictures/badge-licence.svg)](LICENSE)
 
 ![Trace names a country from the words on a road sign, follows the sun over the Eiffel Tower and turns the mountains around Zermatt](docs/pictures/demo.gif)
 
