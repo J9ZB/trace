@@ -162,6 +162,22 @@ def join(j: JobContext, pictures: list[np.ndarray]) -> tuple[np.ndarray, list[in
     return _crop(rgb, _covered(rgb)), used
 
 
+def join_frames(j: JobContext, pictures: list[np.ndarray]) -> tuple[np.ndarray, list[int], list[int]]:
+    """The wide picture, which frames were offered, and which are in it. Twice the frames take about five times as
+    long, so every second frame is tried first, and all of them only when those do not fit together."""
+    every = list(range(len(pictures)))
+    half = sorted({*every[::2], every[-1]})
+    if len(half) >= 6:
+        try:
+            wide, used = join(j, [pictures[i] for i in half])
+            if len(used) == len(half):
+                return wide, half, half
+        except JobError:
+            pass
+    wide, used = join(j, pictures)
+    return wide, every, used
+
+
 def _covered(rgb: np.ndarray) -> np.ndarray:
     """Where the result has a picture: all but the black that touches the edge."""
     _, areas = cv2.connectedComponents((~(rgb > 0).any(axis=2)).astype(np.uint8), connectivity=4)
@@ -198,9 +214,13 @@ def make(ctx: CaseContext, j: JobContext, items: list[Evidence], t0: float | Non
             j.check_cancelled()
             j.update(0.4 * k / len(items), f"Reading picture {k + 1} of {len(items)}")
             pictures.append(_small(_load(ctx, e)))
-    wide, used = join(j, pictures)
+    if numbers:
+        wide, offered, used = join_frames(j, pictures)
+    else:
+        wide, used = join(j, pictures)
+        offered = list(range(len(pictures)))
     j.check_cancelled()
-    facts |= {"offered": len(pictures), "used": len(used)}
+    facts |= {"offered": len(offered), "used": len(used)}
     if numbers:
         facts["frames"] = [numbers[i] for i in used]
     else:

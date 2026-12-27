@@ -492,3 +492,25 @@ def test_hostile_files_do_not_break_the_marks(tmp_path: Path) -> None:
     origin.marks(p, "bomb.png", {}, None)
     assert tracemalloc.get_traced_memory()[1] < 60_000_000
     tracemalloc.stop()
+
+
+def test_a_video_is_joined_from_every_second_frame_when_those_fit(monkeypatch: pytest.MonkeyPatch) -> None:
+    pictures = [np.zeros((2, 2, 3), np.uint8)] * 13
+    sizes: list[int] = []
+
+    def fits(_job: object, some: list[np.ndarray]) -> tuple[np.ndarray, list[int]]:
+        sizes.append(len(some))
+        return some[0], list(range(len(some)))
+
+    monkeypatch.setattr(stitch, "join", fits)
+    _, offered, used = stitch.join_frames(Quiet(), pictures)  # type: ignore[arg-type]
+    assert sizes == [7] and offered == used == [0, 2, 4, 6, 8, 10, 12]
+
+    def only_all(_job: object, some: list[np.ndarray]) -> tuple[np.ndarray, list[int]]:
+        if len(some) < 13:
+            raise stitch.JobError("too far apart")
+        return some[0], [0, 1, 2]
+
+    monkeypatch.setattr(stitch, "join", only_all)
+    _, offered, used = stitch.join_frames(Quiet(), pictures)  # type: ignore[arg-type]
+    assert offered == list(range(13)) and used == [0, 1, 2]
