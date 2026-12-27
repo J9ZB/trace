@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
+import { tr } from "@/lib/i18n";
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
@@ -34,7 +35,7 @@ export function ProgressBar({ value, className = "", tone = "accent" }: { value:
   );
 }
 
-export function Loading({ label = "Loading…" }: { label?: string }) {
+export function Loading({ label = tr("Loading…") }: { label?: string }) {
   return (
     <div className="flex items-center gap-2 p-6 text-sm text-muted">
       <Loader2 className="h-4 w-4 animate-spin" /> {label}
@@ -47,12 +48,12 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
     <div className="m-4 flex items-start gap-3 rounded-lg border border-danger/40 bg-danger/10 p-4 text-sm">
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
       <div className="flex-1">
-        <div className="font-medium text-danger">Something went wrong</div>
+        <div className="font-medium text-danger">{tr("Something went wrong")}</div>
         <div className="mt-1 text-muted">{error instanceof Error ? error.message : String(error)}</div>
       </div>
       {onRetry && (
         <button className="btn btn-sm" onClick={onRetry}>
-          Retry
+          {tr("Retry")}
         </button>
       )}
     </div>

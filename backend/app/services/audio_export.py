@@ -19,6 +19,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+from app.core.arabic import Words, isolate
 from app.core.case import CaseContext
 from app.core.words import count
 from app.models import Evidence
@@ -317,7 +318,14 @@ def result_blocks(kind: str, r: dict[str, Any]) -> tuple[str, list[Table]]:
     raise AudioError("Unknown result")
 
 
-def _enf_svg(kind: str, r: dict[str, Any]) -> str:
+def say_blocks(t: Words, found: tuple[str, list[Table]]) -> tuple[str, list[Table]]:
+    """The sentence and tables of ``result_blocks`` in the language of the document."""
+    text, tables = found
+    return t.known(text), [([t.known(c) for c in head], [[t.known(c) for c in row] for row in body])
+                           for head, body in tables]
+
+
+def _enf_svg(kind: str, r: dict[str, Any], t: Words) -> str:
     series = [("#0f766e", r["trace"]["f"] if kind == "enf" else r["trace"])]
     if kind == "enf_compare":
         series.append(("#c2410c", r["reference"]))
@@ -328,7 +336,7 @@ def _enf_svg(kind: str, r: dict[str, Any]) -> str:
     pad = max((hi - lo) * 0.08, 0.002)
     lo, hi = lo - pad, hi + pad
     n = len(series[0][1])
-    out = ['<svg viewBox="0 0 720 200" width="100%" font-size="10" fill="none">']
+    out = ['<svg direction="ltr" viewBox="0 0 720 200" width="100%" font-size="10" fill="none">']
     for v in nice_ticks(lo, hi, 4):
         y = 185 - (v - lo) / (hi - lo) * 175
         out.append(f'<path d="M60 {y:.1f}H715" stroke="#ddd"/><text x="55" y="{y + 3:.1f}" text-anchor="end" '
@@ -341,8 +349,9 @@ def _enf_svg(kind: str, r: dict[str, Any]) -> str:
                 path.append(f"{'L' if pen else 'M'}{x:.1f} {y:.1f}")
             pen = v is not None
         out.append(f'<path d="{"".join(path)}" stroke="{color}" stroke-width="1.3"/>')
-    legend = "Recording" + (" (green) and reference (orange)" if kind == "enf_compare" else "")
-    out.append(f'<text x="60" y="198" fill="#444">{legend}, one point per second</text></svg>')
+    legend = t("Recording (green) and reference (orange), one point per second" if kind == "enf_compare" else
+               "Recording, one point per second")
+    out.append(f'<text x="60" y="198" fill="#444">{legend}</text></svg>')
     return "".join(out)
 
 
@@ -361,7 +370,18 @@ CSS = """body{font:11pt/1.45 "Segoe UI",Arial,sans-serif;color:#1b1b1b}h1{font-s
 h2{font-size:14pt;margin:18pt 0 4pt;border-bottom:1px solid #bbb;padding-bottom:2pt;break-after:avoid}
 table{border-collapse:collapse;width:100%;margin:6pt 0;font-size:9.5pt}th,td{border:1px solid #ccc;padding:3pt 5pt;
 text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#f1f1f1}tr{break-inside:avoid}
-.s{color:#555;font-size:9pt}img{width:100%}ul{margin:4pt 0 0;padding-left:16pt}li{font-size:9.5pt}"""
+.s{color:#555;font-size:9pt}img{width:100%}ul{margin:4pt 0 0;padding-inline-start:16pt}li{font-size:9.5pt}"""
+RTL_CSS = "body{line-height:1.6}h1,h2,h3,p,li,th,td{text-align:right}p>span{unicode-bidi:isolate}"
+
+
+def document(title: str, css: str, body: str, t: Words) -> str:
+    return (f"<!doctype html><html lang='{t.language}' dir='{'rtl' if t.rtl else 'ltr'}'><meta charset='utf-8'>"
+            f"<title>{html.escape(title)}</title><style>{css}{RTL_CSS if t.rtl else ''}</style>{body}</html>")
+
+
+def right_to_left(md: str, t: Words) -> str:
+    """Markdown has no direction of its own; readers that know HTML follow this."""
+    return f'<div dir="rtl">\n\n{md}\n</div>\n' if t.rtl else md
 
 
 def report(ctx: CaseContext, ev: Evidence, result_ids: list[int], picture: bytes | None) -> list[dict[str, Any]]:
@@ -370,54 +390,61 @@ def report(ctx: CaseContext, ev: Evidence, result_ids: list[int], picture: bytes
     if not rows and not picture:
         raise AudioError("There is nothing to report yet: run an analysis first")
     case = ctx.info()
-    facts: list[list[Any]] = [["File", ev.original_name], ["File number", ev.id], ["SHA-256", ev.sha256],
-                              ["Size", f"{ev.size:,} bytes"],
-                              ["Project", case.name], ["Made by", ctx.examiner()],
-             ["Report made", f"{datetime.now(UTC):%Y-%m-%d %H:%M:%S} UTC"],
-             ["Software", ", ".join(f"{k} {v}" for k, v in dsp.tool_versions().items())]]
+    t = Words()
+    facts: list[list[Any]] = [[t("File"), ev.original_name], [t("File number"), ev.id], ["SHA-256", ev.sha256],
+                              [t("Size"), t("{0} bytes", f"{ev.size:,}")],
+                              [t("Project"), case.name], [t("Made by"), t.known(ctx.examiner())],
+                              [t("Report made"), f"{datetime.now(UTC):%Y-%m-%d %H:%M:%S} UTC"],
+                              [t("Software"), ", ".join(f"{k} {v}" for k, v in dsp.tool_versions().items())]]
     summary: Table = (["", ""], facts)
-    intro = ("Results marked with a confidence are indicators for you to weigh. They are not proof. "
-             "The original file was read only and has not been changed.")
-    md = ["# Audio report", "", intro, "", *_md_table(summary)]
-    h = [f"<h1>Audio report</h1><p>{html.escape(intro)}</p>", _html_table(summary)]
+    intro = t("Results marked with a confidence are indicators for you to weigh. They are not proof. "
+              "The original file was read only and has not been changed.")
+    name = t("Audio report")
+    md = [f"# {name}", "", intro, "", *_md_table(summary)]
+    h = [f"<h1>{name}</h1><p>{html.escape(intro)}</p>", _html_table(summary, t=t)]
     files = []
     if picture:
         pic = save(ctx, ev, file_name(ev, "spectrogram", "png"), picture, "png", {"for": "report"})
         files.append(pic)
-        md += ["", "## Spectrogram", "", f"![Spectrogram]({pic['name']})", "", f"Picture SHA-256: {pic['sha256']}"]
-        h.append(f"<h2>Spectrogram</h2><img src='data:image/png;base64,{base64.b64encode(picture).decode()}'>"
-                 f"<p class='s'>Picture SHA-256: {pic['sha256']}</p>")
+        what, sha = t("Spectrogram"), t("Picture SHA-256: {0}", pic["sha256"])
+        md += ["", f"## {what}", "", f"![{what}]({pic['name']})", "", sha]
+        h.append(f"<h2>{what}</h2><img src='data:image/png;base64,{base64.b64encode(picture).decode()}'>"
+                 f"<p class='s'>{sha}</p>")
     for r in rows:
         res, kind = r["result"], r["kind"]
-        text, tables = result_blocks(kind, res)
+        text, tables = say_blocks(t, result_blocks(kind, res))
         conf = res.get("confidence")
         st = r["settings"]
-        used = (f"Channel {r['channel']}. Edits: {lab.describe_recipe(r['recipe'])}. "
-                + ". ".join(f"{k}: {v}" for k, v in st.items()) + f". Measured {r['created_at']}.")
-        md += ["", f"## {r['title']}", ""]
-        h.append(f"<h2>{html.escape(r['title'])}</h2>")
+        title = t.known(r["title"])
+        used = (t("Channel {0}. Edits: {1}.", t(r["channel"]), lab.describe_recipe(r["recipe"], t.known)) + " "
+                + isolate(". ".join(f"{k}: {v}" for k, v in st.items()) + ".") + " "
+                + t("Measured {0}.", r["created_at"]))
+        md += ["", f"## {title}", ""]
+        h.append(f"<h2>{html.escape(title)}</h2>")
         if text:
             md += [_md(text), ""]
             h.append(f"<p>{html.escape(text)}</p>")
         if conf:
-            md += [f"**Confidence: {conf}**", ""]
-            h.append(f"<p><b>Confidence: {html.escape(conf)}</b></p>")
+            conf = t("Confidence: {0}", t.known(conf))
+            md += [f"**{_md(conf)}**", ""]
+            h.append(f"<p><b>{html.escape(conf)}</b></p>")
         if kind in ("enf", "enf_compare"):
-            h.append(_enf_svg(kind, res))
-        for t in tables:
-            md += [*_md_table(t), ""]
-            h.append(_html_table(t))
-        md += [f"Method: {_md(res['method'])}", "", _md(used)]
-        h.append(f"<p class='s'>Method: {html.escape(res['method'])}<br>{html.escape(used)}</p>")
+            h.append(_enf_svg(kind, res, t))
+        for table in tables:
+            md += [*_md_table(table), ""]
+            h.append(_html_table(table, t=t))
+        method = t("Method: {0}", t.known(res["method"]))
+        md += [_md(method), "", _md(used)]
+        h.append(f"<p class='s'>{html.escape(method)}<br>{html.escape(used)}</p>")
         if res.get("caveats"):
-            md += ["", *[f"- {_md(c)}" for c in res["caveats"]]]
-            h.append("<ul>" + "".join(f"<li>{html.escape(c)}</li>" for c in res["caveats"]) + "</ul>")
-    page = f"<!doctype html><meta charset='utf-8'><title>Audio report</title><style>{CSS}</style>{''.join(h)}"
-    pdf = html_to_pdf(page)
+            caveats = [t.known(c) for c in res["caveats"]]
+            md += ["", *[f"- {_md(c)}" for c in caveats]]
+            h.append("<ul>" + "".join(f"<li>{html.escape(c)}</li>" for c in caveats) + "</ul>")
+    pdf = html_to_pdf(document(name, CSS, "".join(h), t))
     base = file_name(ev, "report", "")
     info = {"results": result_ids}
     return [save(ctx, ev, base + "pdf", pdf, "report", info),
-            save(ctx, ev, base + "md", ("\n".join(md) + "\n").encode("utf-8"), "report", info), *files]
+            save(ctx, ev, base + "md", right_to_left("\n".join(md) + "\n", t).encode("utf-8"), "report", info), *files]
 
 
 def _md_table(t: Table) -> list[str]:
@@ -425,8 +452,11 @@ def _md_table(t: Table) -> list[str]:
             *["| " + " | ".join(_md(c) for c in r) + " |" for r in t[1]]]
 
 
-def _html_table(t: Table, whole: tuple[int, ...] = ()) -> str:
-    head = "<tr>" + "".join(f"<th>{html.escape(str(c))}</th>" for c in t[0]) + "</tr>" if any(t[0]) else ""
-    body = "".join("<tr>" + "".join(f"<td{' class=w' if n in whole else ''}>{html.escape(str(c))}</td>"
-                                       for n, c in enumerate(r)) + "</tr>" for r in t[1])
+def _html_table(table: Table, whole: tuple[int, ...] = (), t: Words | None = None) -> str:
+    def cell(tag: str, c: Any, cls: str = "") -> str:
+        return f"<{tag}{cls}{t.side(c) if t else ''}>{html.escape(str(c))}</{tag}>"
+
+    head = "<tr>" + "".join(cell("th", c) for c in table[0]) + "</tr>" if any(table[0]) else ""
+    body = "".join("<tr>" + "".join(cell("td", c, " class=w" if n in whole else "") for n, c in enumerate(r)) + "</tr>"
+                   for r in table[1])
     return f"<table>{head}{body}</table>"

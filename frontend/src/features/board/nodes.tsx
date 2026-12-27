@@ -15,6 +15,7 @@ import type { ModelView } from "@/features/model/scene";
 import { cardTitle, GRID, num, safeUrl, sourceBadge, str, threadPath, type Card, type CardInfo, type Group, type Rect, type Thread } from "./model";
 import { patchCard, useBoard } from "./store";
 import { caseUrl } from "@/lib/caseSwitch";
+import { tr } from "@/lib/i18n";
 
 const ModelViewer = lazy(() => import("./ModelViewer"));
 
@@ -61,7 +62,7 @@ export const CardNode = memo(function CardNode({ id, data, selected }: NodeProps
         }}
       />
       {SIDES.map((p) => (
-        <Handle key={p} id={p} type="source" position={p} className="!h-2.5 !w-2.5 !border-bg !bg-accent opacity-0 transition-opacity group-hover/card:opacity-100" title="Drag to another card to connect them" />
+        <Handle key={p} id={p} type="source" position={p} className="!h-2.5 !w-2.5 !border-bg !bg-accent opacity-0 transition-opacity group-hover/card:opacity-100" title={tr("Drag to another card to connect them")} />
       ))}
       <div className="h-full w-full overflow-hidden rounded-[7px]">
         <Body card={card} info={info} />
@@ -120,7 +121,7 @@ function MediaCard({ card, info }: { card: Card; info?: CardInfo }) {
   });
   return (
     <div className="flex h-full flex-col">
-      <button className="relative min-h-0 flex-1" onClick={open} title={visual ? "Open in the viewer" : "Open file details"} data-testid="card-open">
+      <button className="relative min-h-0 flex-1" onClick={open} title={visual ? tr("Open in the viewer") : tr("Open file details")} data-testid="card-open">
         <Picture src={info?.image} alt={cardTitle(card, info)} fit="contain" fallback={<KindIcon kind={info?.kind ?? "other"} className="h-8 w-8" />} />
         {info?.kind === "video" && num(card.data.frame) === null && <span className="absolute inset-0 m-auto flex h-9 w-9 items-center justify-center rounded-full bg-bg/75"><Play className="h-4 w-4 text-fg" /></span>}
       </button>
@@ -148,13 +149,13 @@ function PostCard({ card, info }: { card: Card; info?: CardInfo }) {
   const zone = useDisplayZone();
   const open = useOpen(() => card.ref_id && useUi.getState().setOpenPost(card.ref_id));
   return (
-    <button className="flex h-full w-full flex-col text-left" onClick={open} title="Open the post" data-testid="card-open">
+    <button className="flex h-full w-full flex-col text-start" onClick={open} title={tr("Open the post")} data-testid="card-open">
       <div className="px-2.5 pt-2 pb-1.5">
-        <div className="truncate text-xs font-semibold">{info?.author || "Unknown author"}</div>
-        <div className="truncate text-[11px] text-muted">{platformLabel(info?.platform ?? "")} · {info?.posted_at_utc ? formatTime(info.posted_at_utc, zone) : "no date"}</div>
+        <div className="truncate text-xs font-semibold">{info?.author || tr("Unknown author")}</div>
+        <div className="truncate text-[11px] text-muted">{platformLabel(info?.platform ?? "")} · {info?.posted_at_utc ? formatTime(info.posted_at_utc, zone) : tr("no date")}</div>
       </div>
       {info?.image && <div className="min-h-0 w-full flex-1"><Picture src={info.image} alt="" fit="cover" fallback={null} /></div>}
-      <div dir="auto" className={`px-2.5 py-1.5 text-xs leading-snug whitespace-pre-wrap ${info?.image ? "line-clamp-3 shrink-0" : "min-h-0 flex-1 overflow-hidden"}`}>{info?.text || <span className="text-faint">No text</span>}</div>
+      <div dir="auto" className={`px-2.5 py-1.5 text-xs leading-snug whitespace-pre-wrap ${info?.image ? "line-clamp-3 shrink-0" : "min-h-0 flex-1 overflow-hidden"}`}>{info?.text || <span className="text-faint">{tr("No text")}</span>}</div>
     </button>
   );
 }
@@ -164,14 +165,14 @@ function LinkCard({ card, info }: { card: Card; info?: CardInfo }) {
   const open = useOpen(() => info?.screenshot_id && useUi.getState().openViewer({ id: info.screenshot_id }));
   return (
     <div className="flex h-full flex-col">
-      <button className="min-h-0 flex-1" onClick={open} disabled={!info?.screenshot_id} title={info?.screenshot_id ? "Open the screenshot" : undefined}>
-        <Picture src={info?.image} alt="" fit="cover" fallback={<div className="flex flex-col items-center gap-1 text-[11px]"><Link2 className="h-6 w-6" />{card.ref_id ? "" : "Not captured"}</div>} />
+      <button className="min-h-0 flex-1" onClick={open} disabled={!info?.screenshot_id} title={info?.screenshot_id ? tr("Open the screenshot") : undefined}>
+        <Picture src={info?.image} alt="" fit="cover" fallback={<div className="flex flex-col items-center gap-1 text-[11px]"><Link2 className="h-6 w-6" />{card.ref_id ? "" : tr("Not captured")}</div>} />
       </button>
       <div className="flex items-center">
         <div className="min-w-0 flex-1">
-          <Foot title={cardTitle(card, info)} sub={url ?? "no address"} icon={info?.favicon ? <img src={info.favicon} alt="" className="h-4 w-4 shrink-0" draggable={false} /> : <Link2 className="h-4 w-4 shrink-0 text-faint" />} />
+          <Foot title={cardTitle(card, info)} sub={url ?? tr("no address")} icon={info?.favicon ? <img src={info.favicon} alt="" className="h-4 w-4 shrink-0" draggable={false} /> : <Link2 className="h-4 w-4 shrink-0 text-faint" />} />
         </div>
-        {url && <a className="nodrag px-2 text-faint hover:text-fg" href={url} target="_blank" rel="noreferrer noopener" title="Open the live page in a new tab (uses the internet)" aria-label="Open the live page"><ExternalLink className="h-3.5 w-3.5" /></a>}
+        {url && <a className="nodrag px-2 text-faint hover:text-fg" href={url} target="_blank" rel="noreferrer noopener" title={tr("Open the live page in a new tab (uses the internet)")} aria-label={tr("Open the live page")}><ExternalLink className="h-3.5 w-3.5" /></a>}
       </div>
     </div>
   );
@@ -191,8 +192,8 @@ function MapCard({ card }: { card: Card }) {
   });
   return (
     <div className="flex h-full flex-col">
-      <button className="min-h-0 flex-1" onClick={open} title="Open on the map" data-testid="map-open"><Picture src={snap ? `/api/board/assets/${snap}` : null} alt="Map" fit="cover" fallback={<MapPin className="h-7 w-7" />} /></button>
-      <Foot title={cardTitle(card)} sub={<>{lat.toFixed(6)}, {lon.toFixed(6)}{card.data.tiles === false && " · no map tiles (offline)"}</>} icon={<MapPin className="h-4 w-4 shrink-0 text-danger" />} />
+      <button className="min-h-0 flex-1" onClick={open} title={tr("Open on the map")} data-testid="map-open"><Picture src={snap ? `/api/board/assets/${snap}` : null} alt={tr("Map")} fit="cover" fallback={<MapPin className="h-7 w-7" />} /></button>
+      <Foot title={cardTitle(card)} sub={<>{lat.toFixed(6)}, {lon.toFixed(6)}{card.data.tiles === false && tr(" · no map tiles (offline)")}</>} icon={<MapPin className="h-4 w-4 shrink-0 text-danger" />} />
     </div>
   );
 }
@@ -207,23 +208,23 @@ function ModelCard({ card, info }: { card: Card; info?: CardInfo }) {
       patchCard(card.id, { view, snapshot: name });
       setActive(null);
     } catch (e) {
-      toast.error("The view could not be saved", errorMessage(e));
+      toast.error(tr("The view could not be saved"), errorMessage(e));
     }
   };
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1">
         {live && card.ref_id ? (
-          <Suspense fallback={<div className="p-3 text-xs text-muted">Loading 3D viewer…</div>}>
-            <ModelViewer url={caseUrl(`/api/evidence/${card.ref_id}/file`)} name={info?.name ?? "The file"} initial={(card.data.view as ModelView) ?? {}} onDone={(v, p) => void keep(v, p)} />
+          <Suspense fallback={<div className="p-3 text-xs text-muted">{tr("Loading 3D viewer…")}</div>}>
+            <ModelViewer url={caseUrl(`/api/evidence/${card.ref_id}/file`)} name={info?.name ?? tr("The file")} initial={(card.data.view as ModelView) ?? {}} onDone={(v, p) => void keep(v, p)} />
           </Suspense>
         ) : (
-          <button className="relative h-full w-full" onClick={() => mode !== "thread" && setActive(card.id)} title="Turn, zoom, wireframe, opacity" data-testid="card-open">
-            <Picture src={snap ? `/api/board/assets/${snap}` : null} alt="3D model" fit="contain" fallback={<div className="flex flex-col items-center gap-1.5 text-xs"><Box className="h-8 w-8" />Click to view in 3D</div>} />
+          <button className="relative h-full w-full" onClick={() => mode !== "thread" && setActive(card.id)} title={tr("Turn, zoom, wireframe, opacity")} data-testid="card-open">
+            <Picture src={snap ? `/api/board/assets/${snap}` : null} alt={tr("3D model")} fit="contain" fallback={<div className="flex flex-col items-center gap-1.5 text-xs"><Box className="h-8 w-8" />{tr("Click to view in 3D")}</div>} />
           </button>
         )}
       </div>
-      <Foot title={cardTitle(card, info)} sub={info?.source === "made_3d" ? "3D model, unseen sides guessed" : "3D model"} icon={<Box className="h-4 w-4 shrink-0 text-accent" />} />
+      <Foot title={cardTitle(card, info)} sub={info?.source === "made_3d" ? tr("3D model, unseen sides guessed") : tr("3D model")} icon={<Box className="h-4 w-4 shrink-0 text-accent" />} />
     </div>
   );
 }
@@ -256,19 +257,19 @@ function NoteCard({ card }: { card: Card }) {
     return (
       <div className="nodrag nopan nowheel flex h-full flex-col">
         <div className="flex gap-0.5 border-b border-black/10 px-1.5 py-1" onMouseDown={(e) => e.preventDefault()}>
-          {([["Bold", Bold, () => around("**")], ["Italic", Italic, () => around("*")], ["Heading", Heading2, () => lines("## ")], ["List", List, () => lines("- ")]] as const).map(([label, Icon, fn]) => (
+          {([[tr("Bold"), Bold, () => around("**")], [tr("Italic"), Italic, () => around("*")], [tr("Heading"), Heading2, () => lines("## ")], [tr("List"), List, () => lines("- ")]] as const).map(([label, Icon, fn]) => (
             <button key={label} className="rounded p-1 hover:bg-black/10" title={label} aria-label={label} onClick={fn}><Icon className="h-3.5 w-3.5" /></button>
           ))}
         </div>
-        <textarea ref={ref} dir="auto" className="min-h-0 w-full flex-1 resize-none bg-transparent p-2.5 text-[13px] leading-snug outline-none" value={text} onChange={(e) => put(e.target.value)} onBlur={() => setActive(null)} onKeyDown={(e) => e.key === "Escape" && setActive(null)} aria-label="Note text" placeholder="Write a note…" />
+        <textarea ref={ref} dir="auto" className="min-h-0 w-full flex-1 resize-none bg-transparent p-2.5 text-[13px] leading-snug outline-none" value={text} onChange={(e) => put(e.target.value)} onBlur={() => setActive(null)} onKeyDown={(e) => e.key === "Escape" && setActive(null)} aria-label={tr("Note text")} placeholder={tr("Write a note…")} />
       </div>
     );
   return (
-    <div dir="auto" className="board-note h-full overflow-hidden p-3 text-[13px] leading-snug" onDoubleClick={() => setActive(card.id)} title="Double-click to edit">
+    <div dir="auto" className="board-note h-full overflow-hidden p-3 text-[13px] leading-snug" onDoubleClick={() => setActive(card.id)} title={tr("Double-click to edit")}>
       {text ? (
         <Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]} components={{ a: ({ href, children }) => <a className="nodrag underline" href={safeUrl(href ?? "") ?? undefined} target="_blank" rel="noreferrer noopener">{children}</a> }}>{text}</Markdown>
       ) : (
-        <span className="opacity-50">Double-click to write</span>
+        <span className="opacity-50">{tr("Double-click to write")}</span>
       )}
     </div>
   );
@@ -284,8 +285,8 @@ function TextCard({ card }: { card: Card }) {
     if (editing) ref.current?.select();
   }, [editing]);
   if (editing)
-    return <textarea ref={ref} dir="auto" className="nodrag nopan nowheel h-full w-full resize-none bg-transparent px-1 py-0.5 font-semibold outline-none" style={style} value={str(card.data.text)} onChange={(e) => patchCard(card.id, { text: e.target.value.slice(0, 2000) }, `text:${card.id}`)} onBlur={() => setActive(null)} onKeyDown={(e) => e.key === "Escape" && setActive(null)} aria-label="Heading text" />;
-  return <div dir="auto" className="h-full overflow-hidden px-1 py-0.5 font-semibold break-words whitespace-pre-wrap" style={style} onDoubleClick={() => setActive(card.id)} title="Double-click to edit">{str(card.data.text) || <span className="opacity-40">Heading</span>}</div>;
+    return <textarea ref={ref} dir="auto" className="nodrag nopan nowheel h-full w-full resize-none bg-transparent px-1 py-0.5 font-semibold outline-none" style={style} value={str(card.data.text)} onChange={(e) => patchCard(card.id, { text: e.target.value.slice(0, 2000) }, `text:${card.id}`)} onBlur={() => setActive(null)} onKeyDown={(e) => e.key === "Escape" && setActive(null)} aria-label={tr("Heading text")} />;
+  return <div dir="auto" className="h-full overflow-hidden px-1 py-0.5 font-semibold break-words whitespace-pre-wrap" style={style} onDoubleClick={() => setActive(card.id)} title={tr("Double-click to edit")}>{str(card.data.text) || <span className="opacity-40">{tr("Heading")}</span>}</div>;
 }
 
 // ---------------------------------------------------------------- group frame and thread
@@ -294,7 +295,7 @@ export const GroupNode = memo(function GroupNode({ data, selected }: NodeProps<G
   const { group: g } = data;
   return (
     <div className="h-full w-full rounded-xl border-[1.5px] border-dashed" style={{ borderColor: g.color, background: `${g.color}0d`, boxShadow: selected ? `0 0 0 2px ${g.color}66` : undefined }} data-testid="board-group" data-id={g.id}>
-      <div className="truncate px-3 pt-2 text-xs font-semibold" style={{ color: g.color }}>{g.name || "Group"} – {plural(g.card_ids.length, "card")}</div>
+      <div className="truncate px-3 pt-2 text-xs font-semibold" style={{ color: g.color }}>{g.name || tr("Group")} – {plural(g.card_ids.length, "card")}</div>
     </div>
   );
 });
@@ -318,10 +319,10 @@ export const ThreadEdge = memo(function ThreadEdge({ id, source, target, data, s
             className="nodrag nopan pointer-events-auto absolute max-w-[180px] truncate rounded-full border bg-panel px-2.5 py-0.5 text-xs font-semibold"
             style={{ transform: `translate(-50%,-50%) translate(${p.mid.x}px,${p.mid.y}px)`, borderColor: t.color, color: t.color, zIndex: 5 }}
             onClick={() => select([id])}
-            title="Edit this thread"
+            title={tr("Edit this thread")}
             data-testid="thread-label"
           >
-            {t.label || "Add label"}
+            {t.label || tr("Add label")}
           </button>
         )}
       </EdgeLabelRenderer>

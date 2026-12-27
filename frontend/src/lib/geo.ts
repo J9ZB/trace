@@ -1,3 +1,5 @@
+import { tr } from "./i18n";
+
 /** Small map helpers on a sphere (good to about 0.5 %). For drawing only: every measured value comes from the backend. */
 
 const R = 6_371_008.8;
@@ -27,13 +29,14 @@ export function unitMetres(lat: number): number {
   return 2 * Math.PI * 6378137 * Math.cos(lat * rad);
 }
 
-const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+/** the eight directions, from north round by east */
+export const COMPASS = [tr("N"), tr("NE"), tr("E"), tr("SE"), tr("S"), tr("SW"), tr("W"), tr("NW")];
 export function compass(az: number): string {
   return COMPASS[Math.round((((az % 360) + 360) % 360) / 45) % 8];
 }
 
 export function formatDistance(m: number): string {
-  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10_000 ? 2 : 1)} km`;
+  return m < 1000 ? tr("{0} m", Math.round(m)) : tr("{0} km", (m / 1000).toFixed(m < 10_000 ? 2 : 1));
 }
 
 const A = 6378137;
@@ -95,8 +98,8 @@ export function shortestWay(a: LonLat, b: LonLat): LonLat[] {
 /** "12.2 m", "19,290.99 m", "1,234.6 km": exact while it is useful to be exact. */
 export function formatLength(m: number): string {
   const f = (v: number, d: number) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-  if (m < 1000) return `${f(m, 1)} m`;
-  return m < 100_000 ? `${f(m, 2)} m` : `${f(m / 1000, 1)} km`;
+  if (m < 1000) return tr("{0} m", f(m, 1));
+  return m < 100_000 ? tr("{0} m", f(m, 2)) : tr("{0} km", f(m / 1000, 1));
 }
 
 export function formatArea(m2: number): string {

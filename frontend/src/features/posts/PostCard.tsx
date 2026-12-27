@@ -6,20 +6,21 @@ import { SOURCE_LABEL, platformLabel } from "@/lib/accounts";
 import { formatTime } from "@/lib/time";
 import { Thumb } from "@/components/evidence";
 import { plural } from "@/lib/format";
+import { tr, tx } from "@/lib/i18n";
 
 export const KIND_LABEL: Record<string, string> = {
-  post: "Post",
-  album: "Album",
-  video: "Video",
-  photo: "Photo",
-  reel: "Reel",
-  story: "Story",
-  manual: "Added by hand",
+  post: tr("Post"),
+  album: tr("Album"),
+  video: tr("Video"),
+  photo: tr("Photo"),
+  reel: tr("Reel"),
+  story: tr("Story"),
+  manual: tr("Added by hand"),
 };
 
 export function PostTime({ p }: { p: Pick<Post, "posted_at_utc" | "posted_time_source"> }) {
   const zone = useDisplayZone();
-  if (!p.posted_at_utc) return <span className="text-faint">No posted time</span>;
+  if (!p.posted_at_utc) return <span className="text-faint">{tr("No posted time")}</span>;
   return (
     <span className="mono" title={p.posted_time_source}>
       {formatTime(p.posted_at_utc, zone, { seconds: false })}
@@ -35,7 +36,7 @@ export function PostCard({ p }: { p: Post }) {
   const shown = p.media.filter((m) => !m.missing).slice(0, 6);
   return (
     <article className="panel overflow-hidden" data-testid="post-card">
-      <button className="block w-full p-4 pb-3 text-left hover:bg-raised/40" onClick={() => openPost(p.id)}>
+      <button className="block w-full p-4 pb-3 text-start hover:bg-raised/40" onClick={() => openPost(p.id)}>
         <div className="flex items-center gap-2 text-xs">
           <span className="chip bg-accent/12 text-accent">{platformLabel(p.platform)}</span>
           <span className="chip bg-raised text-muted">{KIND_LABEL[p.kind] ?? p.kind}</span>
@@ -45,7 +46,7 @@ export function PostCard({ p }: { p: Post }) {
         </div>
         {p.title && p.kind !== "post" && <div className="mt-2 text-[13px] font-semibold" dir="auto">{p.title}</div>}
         <p className={`mt-2 line-clamp-4 text-[13px] leading-relaxed whitespace-pre-wrap ${p.text ? "" : "text-faint italic"}`} dir="auto">
-          {p.text || "No text"}
+          {p.text || tr("No text")}
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           {p.hashtags.length > 0 && (
@@ -54,8 +55,8 @@ export function PostCard({ p }: { p: Post }) {
           {p.place?.name && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{p.place.name}</span>}
           {p.links.length > 0 && <span className="flex items-center gap-1"><Link2 className="h-3 w-3" />{plural(p.links.length, "link")}</span>}
           {p.media.length > 0 && <span className="flex items-center gap-1"><Paperclip className="h-3 w-3" />{p.media.length}</span>}
-          {missing > 0 && <span className="flex items-center gap-1 text-warn"><AlertTriangle className="h-3 w-3" />{missing} missing</span>}
-          <span className="ml-auto text-faint">{SOURCE_LABEL[p.source] ?? p.source}</span>
+          {missing > 0 && <span className="flex items-center gap-1 text-warn"><AlertTriangle className="h-3 w-3" />{tx("{0} missing", missing)}</span>}
+          <span className="ms-auto text-faint">{SOURCE_LABEL[p.source] ?? p.source}</span>
         </div>
       </button>
       {shown.length > 0 && (

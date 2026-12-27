@@ -1,9 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { get, put, type ToolStatus } from "@/lib/api";
+import { tr } from "@/lib/i18n";
 
 export interface AppSettings {
   cases_root: string;
   examiner_name: string;
+  language: "en" | "ar";
   project_timezone: string;
   tool_paths: Record<string, string>;
   phash_threshold: number;
@@ -42,11 +44,11 @@ export const usePrereqs = (enabled = true) => useQuery({ queryKey: ["prereqs"], 
 
 /** What a missing helper means for you. */
 export const WITHOUT: Record<string, { name: string; without: string }> = {
-  python: { name: "Python", without: "Trace cannot run." },
-  ffmpeg: { name: "FFmpeg", without: "Videos and sound cannot be opened." },
-  ffprobe: { name: "FFprobe", without: "Length and format of videos stay unknown. It comes with FFmpeg." },
-  exiftool: { name: "ExifTool", without: "Times, places and cameras inside photos are not read." },
-  tesseract: { name: "Tesseract", without: "Text in pictures cannot be read or searched." },
-  "playwright-chromium": { name: "Chromium", without: "Web pages cannot be saved and reports have no PDF." },
-  "yt-dlp": { name: "yt-dlp", without: "Videos on web pages are not saved along with the page." },
+  python: { name: tr("Python"), without: tr("Trace cannot run.") },
+  ffmpeg: { name: tr("FFmpeg"), without: tr("Videos and sound cannot be opened.") },
+  ffprobe: { name: tr("FFprobe"), without: tr("Length and format of videos stay unknown. It comes with FFmpeg.") },
+  exiftool: { name: tr("ExifTool"), without: tr("Times, places and cameras inside photos are not read.") },
+  tesseract: { name: tr("Tesseract"), without: tr("Text in pictures cannot be read or searched.") },
+  "playwright-chromium": { name: tr("Chromium"), without: tr("Web pages cannot be saved and reports have no PDF.") },
+  "yt-dlp": { name: "yt-dlp", without: tr("Videos on web pages are not saved along with the page.") },
 };

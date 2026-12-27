@@ -12,20 +12,21 @@ import { PinButton } from "@/features/pinned/PinButton";
 import { api, get, post, project } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
 import { toast } from "@/lib/stores";
-import { formatTime } from "@/lib/time";
+import { dayOf, formatTime } from "@/lib/time";
 import { checkBody, clock, minuteText, num, photoBody, reopen, useSun } from "./model";
 import { PhotoMarker } from "./PhotoMarker";
 import { Readout, clueText } from "./Readout";
 import { direction } from "./SunDial";
 import { SunMap } from "./SunMap";
 import type { CheckBody, DayResult, How, Inputs, ManyDays, Measured, OneDay, PhotoInfo, PhotoMarks, PlacesResult, Question, SavedCheck } from "./types";
+import { tr, tx } from "@/lib/i18n";
 
 const QUESTIONS: [Question, string, string][] = [
-  ["day", "Sun position", "For a place and a time"],
-  ["times", "Find the time", "From a place and a shadow"],
-  ["places", "Find the place", "From an exact time and a shadow"],
+  ["day", tr("Sun position"), tr("For a place and a time")],
+  ["times", tr("Find the time"), tr("From a place and a shadow")],
+  ["places", tr("Find the place"), tr("From an exact time and a shadow")],
 ];
-const HOWS: [How, string][] = [["lengths", "Lengths"], ["photo", "On a photo"], ["height", "Sun height"]];
+const HOWS: [How, string][] = [["lengths", tr("Lengths")], ["photo", tr("On a photo")], ["height", tr("Sun height")]];
 
 /** The value after it stood still for a moment, so dragging the clock does not ask a hundred questions. */
 function useSettled<T>(value: T, ms = 120): T {
@@ -83,7 +84,7 @@ export function SunPage() {
     const turn = ++asked.current;
     if (guess)
       void post<{ zone: string; city: string; km: number }>("/api/sun/zone", { lat, lon }).then((z) => {
-        if (turn === asked.current && useSun.getState().v.tzFrom !== "") set({ tz: z.zone, tzFrom: `A guess from the nearest listed city, ${z.city}, ${z.km} km away. Change it if there is a border in between.` });
+        if (turn === asked.current && useSun.getState().v.tzFrom !== "") set({ tz: z.zone, tzFrom: tr("A guess from the nearest listed city, {0}, {1} km away. Change it if there is a border in between.", z.city, z.km) });
       }, () => undefined);
   };
 
@@ -177,13 +178,13 @@ export function SunPage() {
     if (!sent) return;
     setBusy(true);
     try {
-      const auto = { day: "Sun on", times: "Time on", places: "Places on" }[v.question];
+      const auto = { day: tr("Sun on"), times: tr("Time on"), places: tr("Places on") }[v.question];
       await post("/api/sun/saved", { ...sent, kind: v.question, name: name.trim() || `${auto} ${v.date}${v.question === "times" ? "" : ` ${v.time}`}` });
       setName("");
-      toast.success("Saved");
+      toast.success(tr("Saved"));
       await qc.invalidateQueries({ queryKey: ["sun-saved"] });
     } catch (e) {
-      toast.error("Could not save", errorMessage(e));
+      toast.error(tr("Could not save"), errorMessage(e));
     }
     setBusy(false);
   };
@@ -199,24 +200,24 @@ export function SunPage() {
       await api(`/api/sun/saved/${c.id}`, { method: "DELETE" });
       await qc.invalidateQueries({ queryKey: ["sun-saved"] });
     } catch (e) {
-      toast.error("Could not delete", errorMessage(e));
+      toast.error(tr("Could not delete"), errorMessage(e));
     }
   };
 
   return (
     <div className="flex h-full min-w-0">
-      <div className="flex w-[392px] shrink-0 flex-col overflow-y-auto border-r border-line bg-bg" data-testid="sun-panel">
-        <h1 className="sr-only">Sun and shadow</h1>
-        <div className="border-b border-line p-5 pb-3" role="radiogroup" aria-label="What do you want to know?">
+      <div className="flex w-[392px] shrink-0 flex-col overflow-y-auto border-e border-line bg-bg" data-testid="sun-panel">
+        <h1 className="sr-only">{tr("Sun and shadow")}</h1>
+        <div className="border-b border-line p-5 pb-3" role="radiogroup" aria-label={tr("What do you want to know?")}>
           {QUESTIONS.map(([q, title, sub]) => (
-            <button key={q} role="radio" aria-checked={v.question === q} onClick={() => ask(q)} className="group block w-full py-2 text-left">
+            <button key={q} role="radio" aria-checked={v.question === q} onClick={() => ask(q)} className="group block w-full py-2 text-start">
               <span className={`title block text-[32px] !leading-none transition-colors ${v.question === q ? "!text-accent" : "!text-faint group-hover:!text-fg"}`}>{title}</span>
               {v.question === q && <span className="mt-1.5 block text-[13px] text-muted">{sub}</span>}
             </button>
           ))}
         </div>
         <div className="space-y-5 p-5">
-          <PlaceSearch label={v.question === "places" ? "Check one place (optional)" : "Place"} lat={v.lat} lon={v.lon} testid="sun-place" onFound={(lat, lon) => setPlace(lat, lon, v.question === "places" ? undefined : 17)} />
+          <PlaceSearch label={v.question === "places" ? tr("Check one place (optional)") : tr("Place")} lat={v.lat} lon={v.lon} testid="sun-place" onFound={(lat, lon) => setPlace(lat, lon, v.question === "places" ? undefined : 17)} />
           <When v={v} set={set} zones={zones.data} />
           {v.question !== "day" && (
             <ShadowInputs v={v} set={set} measured={measured} error={marks ? measure.error : null} info={known} drawing={drawing}
@@ -226,24 +227,24 @@ export function SunPage() {
           {sent && !active.error && (
             <div className="space-y-2 border-t border-line pt-4">
               <div className="flex gap-2">
-                <input className="input min-w-0 flex-1" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="Name of this check" aria-label="Name of this check" onKeyDown={(e) => e.key === "Enter" && !busy && settled && void save()} />
-                <button className="btn" disabled={busy || !settled} onClick={() => void save()}><Save className="h-4 w-4" /> Save</button>
+                <input className="input min-w-0 flex-1" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder={tr("Name of this check")} aria-label={tr("Name of this check")} onKeyDown={(e) => e.key === "Enter" && !busy && settled && void save()} />
+                <button className="btn" disabled={busy || !settled} onClick={() => void save()}><Save className="h-4 w-4" />{tr(" Save")}</button>
               </div>
-              <button className="btn btn-sm" disabled={!settled || !active.data || active.isPlaceholderData} onClick={() => setDialog("clue")}><Lightbulb className="h-3.5 w-3.5" /> Use as a clue in an exercise</button>
+              <button className="btn btn-sm" disabled={!settled || !active.data || active.isPlaceholderData} onClick={() => setDialog("clue")}><Lightbulb className="h-3.5 w-3.5" />{tr(" Use as a clue in an exercise")}</button>
             </div>
           )}
           {!!saved.data?.length && (
             <div className="border-t border-line pt-4">
-              <h2 className="mb-1 text-[15px] font-semibold">Saved</h2>
+              <h2 className="mb-1 text-[15px] font-semibold">{tr("Saved")}</h2>
               <ul data-testid="sun-saved">
                 {saved.data.map((c) => (
                   <li key={c.id} className="flex items-center gap-1">
-                    <button className="min-w-0 flex-1 rounded-md px-2 py-2 text-left hover:bg-raised" onClick={() => open(c)}>
+                    <button className="min-w-0 flex-1 rounded-md px-2 py-2 text-start hover:bg-raised" onClick={() => open(c)}>
                       <span className="block truncate text-[13.5px] font-medium">{c.name}</span>
                       <span className="block truncate text-xs text-muted tabular-nums">{shortResult(c)}</span>
                     </button>
                     <PinButton kind="sun" id={c.id} small />
-                    <button className="btn btn-ghost btn-sm" aria-label={`Delete ${c.name}`} title="Delete" onClick={() => void remove(c)}><Trash2 className="h-3.5 w-3.5" /></button>
+                    <button className="btn btn-ghost btn-sm" aria-label={tr("Delete {0}", c.name)} title={tr("Delete")} onClick={() => void remove(c)}><Trash2 className="h-3.5 w-3.5" /></button>
                   </li>
                 ))}
               </ul>
@@ -260,10 +261,10 @@ export function SunPage() {
               setPlace(lat, lon);
               set({ direction: bearing.toFixed(1), directionError: "3", ...(v.how === "lengths" ? { shadow: m.toFixed(2) } : {}) });
             }}>
-            <div className="absolute top-3 right-3 z-20 flex rounded-md border border-line-strong bg-panel p-0.5" role="radiogroup" aria-label="Map">
+            <div className="absolute top-3 end-3 z-20 flex rounded-md border border-line-strong bg-panel p-0.5" role="radiogroup" aria-label={tr("Map")}>
               {BASES.map((b) => <button key={b.v} role="radio" aria-checked={base === b.v} className={`rounded px-2.5 py-1.5 text-xs font-medium ${base === b.v ? "bg-raised text-fg" : "text-muted hover:text-fg"}`} onClick={() => setBase(b.v)}>{b.l}</button>)}
             </div>
-            {place && <button className="btn btn-sm absolute top-3 left-3 z-20 bg-panel" onClick={() => go(place[1], place[0], v.question === "places" ? 5 : 17)}><Crosshair className="h-3.5 w-3.5" /> Go to the place</button>}
+            {place && <button className="btn btn-sm absolute top-3 start-3 z-20 bg-panel" onClick={() => go(place[1], place[0], v.question === "places" ? 5 : 17)}><Crosshair className="h-3.5 w-3.5" />{tr(" Go to the place")}</button>}
           </SunMap>
         </div>
         <Readout question={v.question} waiting={active.isFetching && !active.data} problem={problem} error={sent || v.question === "day" ? active.error : null} day={dayNow} times={timesNow} places={placesNow} here={place}
@@ -283,10 +284,10 @@ export function SunPage() {
 
 function shortResult(c: SavedCheck): string {
   const r = c.result;
-  if (c.kind === "day") return `Sun ${r.elevation?.toFixed(1)}° high, ${direction(r.azimuth ?? 0)}`;
-  if (c.kind === "places") return r.width_km ? `Band ${r.width_km.toLocaleString("en-US")} km wide` : "Area on the map";
-  if (r.times) return r.times.length ? `${r.times.map((t) => clock(t.best)).join(" or ")} on ${c.inputs.date}` : `No time fits on ${c.inputs.date}`;
-  return `${r.possible ?? 0} days possible`;
+  if (c.kind === "day") return tr("Sun {0}° high, {1}", r.elevation?.toFixed(1), direction(r.azimuth ?? 0));
+  if (c.kind === "places") return r.width_km ? tr("Band {0} km wide", r.width_km.toLocaleString("en-US")) : tr("Area on the map");
+  if (r.times) return r.times.length ? tr("{0} on {1}", r.times.map((t) => clock(t.best)).join(tr(" or ")), c.inputs.date) : tr("No time fits on {0}", c.inputs.date);
+  return tr("{0} days possible", r.possible ?? 0);
 }
 
 function When({ v, set, zones }: { v: Inputs; set: (v: Partial<Inputs>) => void; zones: string[] | undefined }) {
@@ -300,20 +301,20 @@ function When({ v, set, zones }: { v: Inputs; set: (v: Partial<Inputs>) => void;
   return (
     <div className="space-y-3">
       <div className="flex items-end gap-3">
-        <label className="min-w-0 flex-1"><span className="label">{v.question === "times" && v.range ? "First day" : "Date"}</span><input type="date" className="input" min="1900-01-01" max="2100-12-31" value={v.date} onChange={(e) => set({ date: e.target.value })} /></label>
-        {v.question === "times" ? v.range && <label className="min-w-0 flex-1"><span className="label">Last day</span><input type="date" className="input" min="1900-01-01" max="2100-12-31" value={v.dateTo} onChange={(e) => set({ dateTo: e.target.value })} /></label>
-          : <label className="w-32"><span className="label">Time</span><input type="time" className="input" value={v.time} onChange={(e) => set({ time: e.target.value })} /></label>}
+        <label className="min-w-0 flex-1"><span className="label">{v.question === "times" && v.range ? tr("First day") : tr("Date")}</span><input type="date" className="input" min="1900-01-01" max="2100-12-31" value={v.date} onChange={(e) => set({ date: e.target.value })} /></label>
+        {v.question === "times" ? v.range && <label className="min-w-0 flex-1"><span className="label">{tr("Last day")}</span><input type="date" className="input" min="1900-01-01" max="2100-12-31" value={v.dateTo} onChange={(e) => set({ dateTo: e.target.value })} /></label>
+          : <label className="w-32"><span className="label">{tr("Time")}</span><input type="time" className="input" value={v.time} onChange={(e) => set({ time: e.target.value })} /></label>}
       </div>
       {v.question === "times" && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
-          <label className="flex items-center gap-2"><input type="checkbox" checked={v.range} onChange={(e) => set({ range: e.target.checked, ...(e.target.checked && !oneYear ? year(v.date.slice(0, 4)) : {}) })} /> The day is not known</label>
-          {v.range && /^\d{4}/.test(v.date) && <button className="btn btn-sm" onClick={() => set(year(v.date.slice(0, 4)))}>All of {v.date.slice(0, 4)}</button>}
+          <label className="flex items-center gap-2"><input type="checkbox" checked={v.range} onChange={(e) => set({ range: e.target.checked, ...(e.target.checked && !oneYear ? year(v.date.slice(0, 4)) : {}) })} />{tr(" The day is not known")}</label>
+          {v.range && /^\d{4}/.test(v.date) && <button className="btn btn-sm" onClick={() => set(year(v.date.slice(0, 4)))}>{tx("All of {0}", v.date.slice(0, 4))}</button>}
         </div>
       )}
       <div>
-        <Field label="Timezone there"><input className={`input ${good ? "" : "border-danger"}`} list="sun-zones" value={tz} onChange={(e) => { setTz(e.target.value); if (!zones || zones.includes(e.target.value)) set({ tz: e.target.value, tzFrom: "" }); }} onBlur={() => !good && setTz(v.tz)} /></Field>
+        <Field label={tr("Timezone there")}><input className={`input ${good ? "" : "border-danger"}`} list="sun-zones" value={tz} onChange={(e) => { setTz(e.target.value); if (!zones || zones.includes(e.target.value)) set({ tz: e.target.value, tzFrom: "" }); }} onBlur={() => !good && setTz(v.tz)} /></Field>
         <datalist id="sun-zones">{zones?.map((z) => <option key={z} value={z} />)}</datalist>
-        {(v.tzFrom || !good) && <p className="mt-1 text-xs text-muted">{good ? v.tzFrom : "Pick a timezone from the list."}</p>}
+        {(v.tzFrom || !good) && <p className="mt-1 text-xs text-muted">{good ? v.tzFrom : tr("Pick a timezone from the list.")}</p>}
       </div>
     </div>
   );
@@ -338,32 +339,32 @@ function ShadowInputs({ v, set, measured, error, info, drawing, onDraw, onChoose
   );
   return (
     <div className="space-y-3 border-t border-line pt-4">
-      <div className="flex items-center gap-1" role="radiogroup" aria-label="How the shadow is measured">
-        <h2 className="flex-1 text-[15px] font-semibold">The shadow</h2>
+      <div className="flex items-center gap-1" role="radiogroup" aria-label={tr("How the shadow is measured")}>
+        <h2 className="flex-1 text-[15px] font-semibold">{tr("The shadow")}</h2>
         {HOWS.map(([k, l]) => <button key={k} role="radio" aria-checked={v.how === k} className={`btn btn-sm ${v.how === k ? "border-accent text-accent" : ""}`} onClick={() => set({ how: k })}>{l}</button>)}
       </div>
       {v.how === "photo" ? (
-        !v.photo ? <button className="btn w-full" onClick={onChoose}><Camera className="h-4 w-4" /> Choose the photo</button> : (
+        !v.photo ? <button className="btn w-full" onClick={onChoose}><Camera className="h-4 w-4" />{tr(" Choose the photo")}</button> : (
           <div className="space-y-2">
-            <p className="truncate text-[13px]" title={v.photo.name}>{v.photo.name || "Photo"}{v.photo.frame !== null && `, frame ${v.photo.frame + 1}`}</p>
-            {measured?.sun_height !== undefined && <p className="text-[13px] text-muted tabular-nums">Sun {measured.sun_height.toFixed(1)}° high, between {measured.low?.toFixed(1)}° and {measured.high?.toFixed(1)}°</p>}
+            <p className="truncate text-[13px]" title={v.photo.name}>{v.photo.name || tr("Photo")}{v.photo.frame !== null && tr(", frame {0}", v.photo.frame + 1)}</p>
+            {measured?.sun_height !== undefined && <p className="text-[13px] text-muted tabular-nums">{tx("Sun {0}° high, between {1}° and {2}°", measured.sun_height.toFixed(1), measured.low?.toFixed(1), measured.high?.toFixed(1))}</p>}
             {error != null && <p className="text-[13px] text-danger" role="alert">{errorMessage(error)}</p>}
             <div className="flex flex-wrap gap-2">
-              <button className="btn btn-sm" onClick={onMark}><Pencil className="h-3.5 w-3.5" /> Mark the shadow</button>
-              <button className="btn btn-sm" onClick={onChoose}>Another photo</button>
-              {info?.lat != null && info.lon !== null && <button className="btn btn-sm" onClick={() => onPlace(info.lat!, info.lon!)}>Use the place in the file</button>}
-              {info?.taken && v.question === "places" && <button className="btn btn-sm" onClick={() => { const t = formatTime(info.taken, v.tz); set({ date: t.slice(0, 10), time: t.slice(11, 16) }); }}>Use the time in the file</button>}
-              {info?.taken && v.question === "times" && <button className="btn btn-sm" onClick={() => set({ date: formatTime(info.taken, v.tz).slice(0, 10), range: false })}>Use the day in the file</button>}
+              <button className="btn btn-sm" onClick={onMark}><Pencil className="h-3.5 w-3.5" />{tr(" Mark the shadow")}</button>
+              <button className="btn btn-sm" onClick={onChoose}>{tr("Another photo")}</button>
+              {info?.lat != null && info.lon !== null && <button className="btn btn-sm" onClick={() => onPlace(info.lat!, info.lon!)}>{tr("Use the place in the file")}</button>}
+              {info?.taken && v.question === "places" && <button className="btn btn-sm" onClick={() => { const t = formatTime(info.taken, v.tz); set({ date: t.slice(0, 10), time: t.slice(11, 16) }); }}>{tr("Use the time in the file")}</button>}
+              {info?.taken && v.question === "times" && <button className="btn btn-sm" onClick={() => set({ date: dayOf(info.taken!, v.tz), range: false })}>{tr("Use the day in the file")}</button>}
             </div>
           </div>
         )
       ) : (
         <>
-          {v.how === "lengths" ? <><div className="grid grid-cols-3 gap-3">{box("object", "Object height")}{box("shadow", "Shadow length")}{box("errorPct", "Off by (%)")}</div><p className="text-xs text-muted">Any unit, as long as both use the same one. Heights in a photo can be compared too, if the shadow falls straight to the side.</p></>
-            : <div className="grid grid-cols-2 gap-3">{box("height", "Sun height (°)")}{box("heightError", "Off by (°)")}</div>}
-          <div className="grid grid-cols-2 gap-3">{box("direction", "Shadow points to (°)", "Not known")}{box("directionError", "Off by (°)")}</div>
-          <button className={`btn btn-sm ${drawing ? "border-accent text-accent" : ""}`} aria-pressed={drawing} onClick={onDraw}><Pencil className="h-3.5 w-3.5" /> {drawing ? "Stop drawing" : v.how === "lengths" ? "Draw the shadow on the satellite map" : "Draw its direction on the satellite map"}</button>
-          {drawing && v.how === "lengths" && <p className="text-xs text-muted">This gives its direction and its length in metres. The height of the object must then be in metres too.</p>}
+          {v.how === "lengths" ? <><div className="grid grid-cols-3 gap-3">{box("object", tr("Object height"))}{box("shadow", tr("Shadow length"))}{box("errorPct", tr("Off by (%)"))}</div><p className="text-xs text-muted">{tr("Any unit, as long as both use the same one. Heights in a photo can be compared too, if the shadow falls straight to the side.")}</p></>
+            : <div className="grid grid-cols-2 gap-3">{box("height", tr("Sun height (°)"))}{box("heightError", tr("Off by (°)"))}</div>}
+          <div className="grid grid-cols-2 gap-3">{box("direction", tr("Shadow points to (°)"), tr("Not known"))}{box("directionError", tr("Off by (°)"))}</div>
+          <button className={`btn btn-sm ${drawing ? "border-accent text-accent" : ""}`} aria-pressed={drawing} onClick={onDraw}><Pencil className="h-3.5 w-3.5" /> {drawing ? tr("Stop drawing") : v.how === "lengths" ? tr("Draw the shadow on the satellite map") : tr("Draw its direction on the satellite map")}</button>
+          {drawing && v.how === "lengths" && <p className="text-xs text-muted">{tr("This gives its direction and its length in metres. The height of the object must then be in metres too.")}</p>}
         </>
       )}
     </div>

@@ -9,6 +9,7 @@ import { formatTime } from "@/lib/time";
 import { errorMessage, shortHash, plural } from "@/lib/format";
 import { toast } from "@/lib/stores";
 import { EmptyState, ErrorState, Loading, PageHeader } from "@/components/ui";
+import { tr, tx } from "@/lib/i18n";
 
 const PAGE = 100;
 
@@ -46,10 +47,10 @@ export function LogPage() {
     onSuccess: (r) => {
       setVerify(r);
       void refetch();
-      if (r.ok) toast.success("The log is unchanged", `${r.count} entries checked`);
-      else toast.error("The log was changed", `${plural(r.breaks.length, "problem")}, first at entry #${r.first_break_id}`);
+      if (r.ok) toast.success(tr("The log is unchanged"), tr("{0} entries checked", r.count));
+      else toast.error(tr("The log was changed"), tr("{0}, first at entry #{1}", plural(r.breaks.length, "problem"), r.first_break_id));
     },
-    onError: (e) => toast.error("The check failed", errorMessage(e)),
+    onError: (e) => toast.error(tr("The check failed"), errorMessage(e)),
   });
 
   const asked = useRef(false); // the address changes only after a few renders; one wish is one check
@@ -68,18 +69,18 @@ export function LogPage() {
   return (
     <>
       <PageHeader
-        title="Activity log"
-        subtitle="Everything done in this project. Each entry is locked to the one before it, so Trace can tell if someone changes the log."
+        title={tr("Activity log")}
+        subtitle={tr("Everything done in this project. Each entry is locked to the one before it, so Trace can tell if someone changes the log.")}
         actions={
           <>
             <a className="btn" href="/api/log/export?format=csv" download>
-              <Download className="h-4 w-4" /> CSV
+              <Download className="h-4 w-4" />{tr(" CSV")}
             </a>
             <a className="btn" href="/api/log/export?format=jsonl" download>
-              <Download className="h-4 w-4" /> JSONL
+              <Download className="h-4 w-4" />{tr(" JSONL")}
             </a>
             <button className="btn btn-primary" onClick={() => runVerify.mutate()} disabled={runVerify.isPending}>
-              {runVerify.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />} Check log
+              {runVerify.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}{tr(" Check log")}
             </button>
           </>
         }
@@ -92,34 +93,34 @@ export function LogPage() {
 
         <div className="flex flex-wrap items-end gap-2">
           <label className="w-52">
-            <span className="label">Action</span>
+            <span className="label">{tr("Action")}</span>
             <select className="input" value={action} onChange={(e) => { setAction(e.target.value); setPage(0); }}>
-              <option value="">All actions</option>
+              <option value="">{tr("All actions")}</option>
               {data?.actions.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
           </label>
           <label className="w-40">
-            <span className="label">Target</span>
+            <span className="label">{tr("Target")}</span>
             <select className="input" value={targetType} onChange={(e) => { setTargetType(e.target.value); setPage(0); }}>
-              <option value="">All targets</option>
+              <option value="">{tr("All targets")}</option>
               {data?.target_types.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
           </label>
           <label className="w-40">
-            <span className="label">From (PC date)</span>
+            <span className="label">{tr("From (PC date)")}</span>
             <input type="date" className="input" value={since} onChange={(e) => { setSince(e.target.value); setPage(0); }} />
           </label>
           <label className="w-40">
-            <span className="label">To (PC date)</span>
+            <span className="label">{tr("To (PC date)")}</span>
             <input type="date" className="input" value={until} onChange={(e) => { setUntil(e.target.value); setPage(0); }} />
           </label>
           <label className="min-w-48 flex-1">
-            <span className="label">Search details</span>
-            <input className="input" placeholder="file name, hash, id…" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} />
+            <span className="label">{tr("Search details")}</span>
+            <input className="input" placeholder={tr("file name, hash, id…")} value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} />
           </label>
           {(action || targetType || q || since || until) && (
             <button className="btn btn-ghost" onClick={() => { setAction(""); setTargetType(""); setQ(""); setSince(""); setUntil(""); setPage(0); }}>
-              Clear filters
+              {tr("Clear filters")}
             </button>
           )}
         </div>
@@ -129,19 +130,19 @@ export function LogPage() {
         ) : error ? (
           <ErrorState error={error} onRetry={() => refetch()} />
         ) : !data || data.items.length === 0 ? (
-          <div className="panel"><EmptyState title="No log entries match" body="Try clearing the filters." /></div>
+          <div className="panel"><EmptyState title={tr("No log entries match")} body={tr("Try clearing the filters.")} /></div>
         ) : (
           <div className="panel overflow-hidden">
-            <table className="w-full text-left text-xs" data-testid="log-table">
+            <table className="w-full text-start text-xs" data-testid="log-table">
               <thead className="bg-panel-2 text-xs text-faint">
                 <tr>
                   <th className="w-16 px-3 py-2 font-medium">#</th>
-                  <th className="w-56 px-3 py-2 font-medium">Time</th>
-                  <th className="w-32 px-3 py-2 font-medium">Actor</th>
-                  <th className="w-48 px-3 py-2 font-medium">Action</th>
-                  <th className="w-32 px-3 py-2 font-medium">Target</th>
-                  <th className="px-3 py-2 font-medium">Details</th>
-                  <th className="w-32 px-3 py-2 font-medium">Entry hash</th>
+                  <th className="w-56 px-3 py-2 font-medium">{tr("Time")}</th>
+                  <th className="w-32 px-3 py-2 font-medium">{tr("Actor")}</th>
+                  <th className="w-48 px-3 py-2 font-medium">{tr("Action")}</th>
+                  <th className="w-32 px-3 py-2 font-medium">{tr("Target")}</th>
+                  <th className="px-3 py-2 font-medium">{tr("Details")}</th>
+                  <th className="w-32 px-3 py-2 font-medium">{tr("Entry hash")}</th>
                 </tr>
               </thead>
               <tbody className={isPlaceholderData ? "opacity-70" : ""}>
@@ -164,10 +165,10 @@ export function LogPage() {
               </tbody>
             </table>
             <div className="flex items-center gap-3 border-t border-line px-3 py-2 text-xs text-muted">
-              <span className="flex-1">{data.total.toLocaleString("en-US")} entries · newest first · times in {zone}</span>
-              <button className="btn btn-sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
-              <span className="tabular-nums">Page {page + 1} / {pages}</span>
-              <button className="btn btn-sm" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Next</button>
+              <span className="flex-1">{tx("{0} entries · newest first · times in {1}", data.total.toLocaleString("en-US"), zone)}</span>
+              <button className="btn btn-sm" disabled={page === 0} onClick={() => setPage(page - 1)}>{tr("Previous")}</button>
+              <span className="tabular-nums">{tx("Page {0} / {1}", page + 1, pages)}</span>
+              <button className="btn btn-sm" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>{tr("Next")}</button>
             </div>
           </div>
         )}
@@ -195,22 +196,22 @@ function VerifyBanner({ v, zone, onClose, onJump }: { v: VerifyResult; zone: str
         {v.ok ? <ShieldCheck className="mt-0.5 h-5 w-5 text-ok" /> : <ShieldAlert className="mt-0.5 h-5 w-5 text-danger" />}
         <div className="min-w-0 flex-1">
           <div className={`font-medium ${v.ok ? "text-ok" : "text-danger"}`}>
-            {v.ok ? `Log unchanged: ${plural(v.count, "log entry", "log entries")} checked` : `Log changed: ${plural(v.breaks.length, "problem")} in ${plural(v.count, "log entry", "log entries")}`}
+            {v.ok ? tr("Log unchanged: {0} checked", plural(v.count, "log entry", "log entries")) : tr("Log changed: {0} in {1}", plural(v.breaks.length, "problem"), plural(v.count, "log entry", "log entries"))}
           </div>
           <div className="mt-0.5 text-xs text-muted">
-            Checked {formatTime(v.verified_at, zone)} · last hash <span className="mono">{v.last_hash}</span>
+            {tx("Checked {0} · last hash {1}", formatTime(v.verified_at, zone), <span className="mono">{v.last_hash}</span>)}
           </div>
           {!v.ok && (
             <ul className="mt-3 space-y-1.5">
               {v.breaks.map((b, i) => (
                 <li key={i} className="text-xs">
-                  <button className="font-medium text-danger underline-offset-2 hover:underline" onClick={() => onJump(b.id)}>Entry #{b.id}</button>{" "}
+                  <button className="font-medium text-danger underline-offset-2 hover:underline" onClick={() => onJump(b.id)}>{tx("Entry #{0}", b.id)}</button>{" "}
                   <span className="text-muted">— {b.message}</span>
                   {b.changed_fields && Object.keys(b.changed_fields).length > 0 && (
-                    <div className="mono mt-1 ml-4 text-faint">
+                    <div className="mono mt-1 ms-4 text-faint">
                       {Object.entries(b.changed_fields).map(([k, d]) => (
                         <div key={k}>
-                          {k}: logged <span className="text-ok">{JSON.stringify(d.logged)}</span> → now <span className="text-danger">{JSON.stringify(d.now)}</span>
+                          {tx("{0}: logged {1} → now {2}", k, <span className="text-ok">{JSON.stringify(d.logged)}</span>, <span className="text-danger">{JSON.stringify(d.now)}</span>)}
                         </div>
                       ))}
                     </div>
@@ -219,9 +220,9 @@ function VerifyBanner({ v, zone, onClose, onJump }: { v: VerifyResult; zone: str
               ))}
             </ul>
           )}
-          <div className="mt-2 text-xs text-faint">This check is in the log too.</div>
+          <div className="mt-2 text-xs text-faint">{tr("This check is in the log too.")}</div>
         </div>
-        <button className="text-faint hover:text-fg" onClick={onClose} aria-label="Dismiss"><X className="h-4 w-4" /></button>
+        <button className="text-faint hover:text-fg" onClick={onClose} aria-label={tr("Dismiss")}><X className="h-4 w-4" /></button>
       </div>
     </div>
   );
@@ -232,12 +233,12 @@ function EntryDrawer({ entry, zone, breakInfo, onClose }: { entry: AuditEntry | 
     <Dialog.Root open={!!entry} onOpenChange={(o) => !o && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
-        <Dialog.Content className="fixed top-0 right-0 z-50 flex h-full w-[520px] flex-col border-l border-line-strong bg-panel shadow-2xl" aria-describedby={undefined}>
+        <Dialog.Content className="fixed top-0 end-0 z-50 flex h-full w-[520px] flex-col border-s border-line-strong bg-panel shadow-2xl" aria-describedby={undefined}>
           {entry && (
             <>
               <div className="flex h-14 items-center gap-3 border-b border-line px-5">
-                <Dialog.Title className="flex-1 text-[15px] font-semibold">Log entry #{entry.id}</Dialog.Title>
-                <Dialog.Close className="text-faint hover:text-fg" aria-label="Close"><X className="h-4 w-4" /></Dialog.Close>
+                <Dialog.Title className="flex-1 text-[15px] font-semibold">{tx("Log entry #{0}", entry.id)}</Dialog.Title>
+                <Dialog.Close className="text-faint hover:text-fg" aria-label={tr("Close")}><X className="h-4 w-4" /></Dialog.Close>
               </div>
               <div className="flex-1 space-y-4 overflow-y-auto p-5 text-[13px]">
                 {breakInfo.length > 0 && (
@@ -246,15 +247,15 @@ function EntryDrawer({ entry, zone, breakInfo, onClose }: { entry: AuditEntry | 
                   </div>
                 )}
                 <dl className="grid grid-cols-[110px_1fr] gap-y-1.5">
-                  <dt className="text-muted">Time</dt><dd className="mono">{formatTime(entry.ts_utc, zone)}<div className="text-faint">{entry.ts_utc} (stored, UTC)</div></dd>
-                  <dt className="text-muted">Actor</dt><dd>{entry.actor}</dd>
-                  <dt className="text-muted">Action</dt><dd className="mono text-accent">{entry.action}</dd>
-                  <dt className="text-muted">Target</dt><dd>{entry.target_type || "—"} {entry.target_id && `#${entry.target_id}`}</dd>
-                  <dt className="text-muted">Previous hash</dt><dd className="mono break-all text-faint">{entry.prev_hash}</dd>
-                  <dt className="text-muted">Entry hash</dt><dd className="mono break-all">{entry.entry_hash}</dd>
+                  <dt className="text-muted">{tr("Time")}</dt><dd className="mono">{formatTime(entry.ts_utc, zone)}<div className="text-faint">{tx("{0} (stored, UTC)", entry.ts_utc)}</div></dd>
+                  <dt className="text-muted">{tr("Actor")}</dt><dd>{entry.actor}</dd>
+                  <dt className="text-muted">{tr("Action")}</dt><dd className="mono text-accent">{entry.action}</dd>
+                  <dt className="text-muted">{tr("Target")}</dt><dd>{entry.target_type || "—"} {entry.target_id && `#${entry.target_id}`}</dd>
+                  <dt className="text-muted">{tr("Previous hash")}</dt><dd className="mono break-all text-faint">{entry.prev_hash}</dd>
+                  <dt className="text-muted">{tr("Entry hash")}</dt><dd className="mono break-all">{entry.entry_hash}</dd>
                 </dl>
                 <div>
-                  <div className="label">Details</div>
+                  <div className="label">{tr("Details")}</div>
                   <pre className="mono overflow-x-auto rounded-md border border-line bg-bg p-3 whitespace-pre-wrap break-all">{JSON.stringify(entry.details, null, 2)}</pre>
                 </div>
               </div>

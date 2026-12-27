@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { GeoJSONSource, LngLatBounds, Map as MlMap } from "maplibre-gl";
-import { BASES, baseStyle, showBase, showPlaces, type Base } from "@/components/baseMap";
+import { MAP_WORDS, BASES, baseStyle, showBase, showPlaces, type Base } from "@/components/baseMap";
 import { MapMarker } from "@/features/landmark/MapMarker";
 import { shortestWay, type LonLat } from "@/lib/geo";
 import { MINE, REAL } from "./mapPicture";
+import { tr } from "@/lib/i18n";
 
 const Dot = ({ colour, label }: { colour: string; label: string }) => (
   <span className="flex flex-col items-center">
@@ -20,7 +21,7 @@ export function PlaceMap({ mine, real, onPick }: { mine: LonLat | null; real: Lo
   const pick = useRef(onPick);
   pick.current = onPick;
   useEffect(() => {
-    const m = new MlMap({ container: el.current!, style: baseStyle(), center: [15, 25], zoom: 0.5, maxZoom: 20, maxPitch: 0, pitchWithRotate: false, dragRotate: false, attributionControl: { compact: true }, fadeDuration: 0 });
+    const m = new MlMap({ locale: MAP_WORDS, container: el.current!, style: baseStyle(), center: [15, 25], zoom: 0.5, maxZoom: 20, maxPitch: 0, pitchWithRotate: false, dragRotate: false, attributionControl: { compact: true }, fadeDuration: 0 });
     m.touchZoomRotate.disableRotation();
     m.on("load", () => {
       // the credits start folded: open they cover half of this small map
@@ -55,12 +56,12 @@ export function PlaceMap({ mine, real, onPick }: { mine: LonLat | null; real: Lo
   }, [map, key]);
   return (
     <div className="relative overflow-hidden rounded-md bg-well">
-      <div ref={el} className="h-60 w-full" data-testid="place-map" data-ready={map ? "1" : undefined} style={onPick ? { cursor: "crosshair" } : undefined} />
-      <div className="absolute top-2 right-2 z-10 flex rounded-md border border-line-strong bg-panel p-0.5" role="radiogroup" aria-label="Map">
+      <div dir="ltr" ref={el} className="h-60 w-full" data-testid="place-map" data-ready={map ? "1" : undefined} style={onPick ? { cursor: "crosshair" } : undefined} />
+      <div className="absolute top-2 end-2 z-10 flex rounded-md border border-line-strong bg-panel p-0.5" role="radiogroup" aria-label={tr("Map")}>
         {BASES.map((b) => <button key={b.v} type="button" role="radio" aria-checked={base === b.v} className={`rounded px-2 py-1 text-xs ${base === b.v ? "bg-raised text-fg" : "text-muted hover:text-fg"}`} onClick={() => setBase(b.v)}>{b.l}</button>)}
       </div>
-      {map && mine && <MapMarker map={map} at={mine} anchor="bottom" offset={[0, 8]} inert><Dot colour={MINE} label="You" /></MapMarker>}
-      {map && real && <MapMarker map={map} at={real} anchor="bottom" offset={[0, 8]} inert><Dot colour={REAL} label="Solution" /></MapMarker>}
+      {map && mine && <MapMarker map={map} at={mine} anchor="bottom" offset={[0, 8]} inert><Dot colour={MINE} label={tr("You")} /></MapMarker>}
+      {map && real && <MapMarker map={map} at={real} anchor="bottom" offset={[0, 8]} inert><Dot colour={REAL} label={tr("Solution")} /></MapMarker>}
     </div>
   );
 }

@@ -14,14 +14,15 @@ import { ProgressBar, Section, Stat } from "@/components/ui";
 import { JobProgress } from "@/components/JobProgress";
 import { filesFromInput } from "./collectFiles";
 import { AnalysisFollowup } from "./AnalysisFollowup";
+import { tr, tx } from "@/lib/i18n";
 
 const HOWTO: Record<string, string> = {
   facebook:
-    "Facebook → Settings & privacy → Accounts Centre → Your information and permissions → Download your information. Choose Format: JSON and Media quality: High. Select the downloaded .zip here (or the folder you extracted it to).",
+    tr("Facebook → Settings & privacy → Accounts Centre → Your information and permissions → Download your information. Choose Format: JSON and Media quality: High. Select the downloaded .zip here (or the folder you extracted it to)."),
   instagram:
-    "Instagram → Settings → Accounts Centre → Your information and permissions → Download your information. Choose Format: JSON. Select the .zip or the extracted folder.",
+    tr("Instagram → Settings → Accounts Centre → Your information and permissions → Download your information. Choose Format: JSON. Select the .zip or the extracted folder."),
   tiktok:
-    "TikTok → Settings and privacy → Account → Download your data. Choose File format: JSON. Select the .zip or the extracted user_data_tiktok.json folder. TikTok exports contain post details and links, not the video files.",
+    tr("TikTok → Settings and privacy → Account → Download your data. Choose File format: JSON. Select the .zip or the extracted user_data_tiktok.json folder. TikTok exports contain post details and links, not the video files."),
 };
 
 type Stage =
@@ -53,8 +54,8 @@ export function PlatformExportTab({ platforms }: { platforms: string[] }) {
     if (done.status === "done" && done.result) {
       setStage({ kind: "done", result: done.result });
       const c = done.result.counts;
-      toast.success(`${label} export imported`, `${plural(c.posts_new, "new post")} · ${plural(c.media_imported, "media file")}`);
-    } else setStage({ kind: "error", message: done.status === "cancelled" ? "Import cancelled. Items recorded before cancelling are kept." : done.error ?? "Import failed" });
+      toast.success(tr("{0} export imported", label), `${plural(c.posts_new, "new post")} · ${plural(c.media_imported, "media file")}`);
+    } else setStage({ kind: "error", message: done.status === "cancelled" ? tr("Import cancelled. Items recorded before cancelling are kept.") : done.error ?? tr("Import failed") });
   };
 
   const upload = async (files: FileList | null) => {
@@ -75,10 +76,10 @@ export function PlatformExportTab({ platforms }: { platforms: string[] }) {
   return (
     <div className="space-y-5">
       <Section
-        title={platforms.length > 1 ? "Platform export" : `${label} export`}
+        title={platforms.length > 1 ? tr("Platform export") : tr("{0} export", label)}
         actions={
           platforms.length > 1 ? (
-            <div className="flex rounded-md border border-line-strong p-0.5" role="radiogroup" aria-label="Platform">
+            <div className="flex rounded-md border border-line-strong p-0.5" role="radiogroup" aria-label={tr("Platform")}>
               {platforms.map((p) => (
                 <button
                   key={p}
@@ -102,9 +103,9 @@ export function PlatformExportTab({ platforms }: { platforms: string[] }) {
         <p className="mb-4 text-[13px] leading-relaxed text-muted">{HOWTO[platform]}</p>
         <div className="grid gap-4 md:grid-cols-[1fr_1fr]">
           <label className="block">
-            <span className="label">Account</span>
-            <select className="input" value={accountId} onChange={(e) => setAccountId(e.target.value)} disabled={busy} aria-label="Account">
-              <option value="">Detect from the export's profile information</option>
+            <span className="label">{tr("Account")}</span>
+            <select className="input" value={accountId} onChange={(e) => setAccountId(e.target.value)} disabled={busy} aria-label={tr("Account")}>
+              <option value="">{tr("Detect from the export's profile information")}</option>
               {mine.map((a) => (
                 <option key={a.id} value={a.id}>
                   @{a.handle}
@@ -112,18 +113,18 @@ export function PlatformExportTab({ platforms }: { platforms: string[] }) {
                 </option>
               ))}
             </select>
-            <span className="mt-1 block text-xs text-faint">Posts and media are linked to this account. Importing the same export again adds nothing twice.</span>
+            <span className="mt-1 block text-xs text-faint">{tr("Posts and media are linked to this account. Importing the same export again adds nothing twice.")}</span>
           </label>
           <div>
-            <span className="label">Export</span>
+            <span className="label">{tr("Export")}</span>
             <div className="flex flex-wrap gap-2">
               <input ref={zipRef} type="file" accept=".zip,application/zip" className="hidden" data-testid="export-zip-input" onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} />
               <input ref={folderRef} type="file" className="hidden" data-testid="export-folder-input" {...({ webkitdirectory: "", directory: "" } as Record<string, string>)} onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} />
               <button className="btn btn-primary" disabled={busy} onClick={() => zipRef.current?.click()}>
-                <FileArchive className="h-4 w-4" /> Choose .zip
+                <FileArchive className="h-4 w-4" />{tr(" Choose .zip")}
               </button>
               <button className="btn" disabled={busy} onClick={() => folderRef.current?.click()}>
-                <FolderUp className="h-4 w-4" /> Choose extracted folder
+                <FolderUp className="h-4 w-4" />{tr(" Choose extracted folder")}
               </button>
             </div>
           </div>
@@ -131,10 +132,10 @@ export function PlatformExportTab({ platforms }: { platforms: string[] }) {
         <div className="mt-4 flex gap-2 border-t border-line pt-4">
           <input
             className="input font-mono text-xs"
-            placeholder={`…or a path on this PC, e.g. C:\\Users\\me\\Downloads\\${platform}-export.zip`}
+            placeholder={tr("…or a path on this PC, e.g. C:\\Users\\me\\Downloads\\{0}-export.zip", platform)}
             value={path}
             onChange={(e) => setPath(e.target.value)}
-            aria-label="Export path"
+            aria-label={tr("Export path")}
           />
           <button
             className="btn"
@@ -147,7 +148,7 @@ export function PlatformExportTab({ platforms }: { platforms: string[] }) {
               }
             }}
           >
-            <FolderInput className="h-4 w-4" /> Import
+            <FolderInput className="h-4 w-4" />{tr(" Import")}
           </button>
         </div>
       </Section>
@@ -157,9 +158,9 @@ export function PlatformExportTab({ platforms }: { platforms: string[] }) {
           <div className="flex items-center gap-2">
             <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
             <span className="flex-1">
-              Uploading {Math.min(stage.done + 1, stage.total)} of {stage.total} · {formatBytes(stage.bytes)} / {formatBytes(stage.totalBytes)}
+              {tx("Uploading {0} of {1} · {2} / {3}", Math.min(stage.done + 1, stage.total), stage.total, formatBytes(stage.bytes), formatBytes(stage.totalBytes))}
             </span>
-            <button className="btn btn-ghost btn-sm" onClick={() => abortRef.current?.abort()}>Cancel</button>
+            <button className="btn btn-ghost btn-sm" onClick={() => abortRef.current?.abort()}>{tr("Cancel")}</button>
           </div>
           <ProgressBar value={stage.totalBytes ? stage.bytes / stage.totalBytes : 0} className="mt-2" />
         </div>
@@ -171,7 +172,7 @@ export function PlatformExportTab({ platforms }: { platforms: string[] }) {
       )}
       {stage.kind === "error" && (
         <div className="rounded-lg border border-danger/40 bg-danger/10 p-4 text-[13px]" data-testid="export-error">
-          <div className="font-medium text-danger">{label} export was not imported</div>
+          <div className="font-medium text-danger">{tx("{0} export was not imported", label)}</div>
           <div className="mt-1 text-muted">{stage.message}</div>
         </div>
       )}
@@ -184,27 +185,27 @@ function ExportReport({ r, onDismiss }: { r: PlatformImportResult; onDismiss: ()
   const zone = useDisplayZone();
   const c = r.counts;
   return (
-    <Section title={`${r.label} import report`} actions={<button className="btn btn-ghost btn-sm" onClick={onDismiss}>Dismiss</button>}>
+    <Section title={tr("{0} import report", r.label)} actions={<button className="btn btn-ghost btn-sm" onClick={onDismiss}>{tr("Dismiss")}</button>}>
       <div className="space-y-4" data-testid="export-report">
         <div className="grid gap-3 sm:grid-cols-5">
-          <Stat label="New posts" value={<span className="text-ok">{c.posts_new}</span>} hint={c.posts_existing ? `${c.posts_existing} already here` : `${c.posts_found} found`} />
-          <Stat label="Media imported" value={c.media_imported} hint={`${plural(c.media_files, "file")} in the export`} />
-          <Stat label="Already here" value={c.media_duplicates} hint="Not copied again" />
-          <Stat label="Missing media" value={<span className={c.media_missing ? "text-warn" : ""}>{c.media_missing}</span>} hint="Named in the export, but the file is not in it" />
-          <Stat label="JSON files read" value={c.source_files} hint="Kept in the library" />
+          <Stat label={tr("New posts")} value={<span className="text-ok">{c.posts_new}</span>} hint={c.posts_existing ? tr("{0} already here", c.posts_existing) : tr("{0} found", c.posts_found)} />
+          <Stat label={tr("Media imported")} value={c.media_imported} hint={tr("{0} in the export", plural(c.media_files, "file"))} />
+          <Stat label={tr("Already here")} value={c.media_duplicates} hint={tr("Not copied again")} />
+          <Stat label={tr("Missing media")} value={<span className={c.media_missing ? "text-warn" : ""}>{c.media_missing}</span>} hint={tr("Named in the export, but the file is not in it")} />
+          <Stat label={tr("JSON files read")} value={c.source_files} hint={tr("Kept in the library")} />
         </div>
         <dl className="grid grid-cols-[140px_1fr] gap-x-3 gap-y-1.5 text-[13px]">
-          <dt className="text-muted">Account</dt>
+          <dt className="text-muted">{tr("Account")}</dt>
           <dd>
             @{r.account.handle}
-            {r.account.display_name ? ` · ${r.account.display_name}` : ""} {r.account.created && <span className="chip ml-1 bg-accent/15 text-accent">new</span>}
+            {r.account.display_name ? ` · ${r.account.display_name}` : ""} {r.account.created && <span className="chip ms-1 bg-accent/15 text-accent">{tr("new")}</span>}
           </dd>
-          <dt className="text-muted">Source</dt>
+          <dt className="text-muted">{tr("Source")}</dt>
           <dd className="min-w-0">
             <span className="mono break-all">{r.source.name}</span>
-            {r.source.sha256 && <div className="mono text-xs break-all text-faint">SHA-256 {r.source.sha256}</div>}
+            {r.source.sha256 && <div className="mono text-xs break-all text-faint">{tx("SHA-256 {0}", r.source.sha256)}</div>}
           </dd>
-          <dt className="text-muted">Layout</dt>
+          <dt className="text-muted">{tr("Layout")}</dt>
           <dd className="text-muted">{r.layout || "—"}</dd>
         </dl>
         {r.analysis_job && <AnalysisFollowup jobId={r.analysis_job} />}
@@ -216,7 +217,7 @@ function ExportReport({ r, onDismiss }: { r: PlatformImportResult; onDismiss: ()
         )}
         {r.missing.length > 0 && (
           <details className="rounded-md border border-line bg-panel-2 p-3 text-xs">
-            <summary className="cursor-pointer text-muted">{plural(r.missing.length, "media file")} listed in the export but not found</summary>
+            <summary className="cursor-pointer text-muted">{tx("{0} listed in the export but not found", plural(r.missing.length, "media file"))}</summary>
             <ul className="mono mt-2 space-y-0.5 text-faint">{r.missing.map((m, i) => <li key={i}>{m.uri}</li>)}</ul>
           </details>
         )}
@@ -226,20 +227,20 @@ function ExportReport({ r, onDismiss }: { r: PlatformImportResult; onDismiss: ()
               <CheckCircle2 className="h-4 w-4 text-ok" />
               <span className="text-[13px] font-medium">{plural(c.posts_new, "new post")}</span>
               <span className="flex-1" />
-              <Link className="btn btn-sm" to={`/library?view=posts&account=${r.account.id}`}>Open posts in Library</Link>
+              <Link className="btn btn-sm" to={`/library?view=posts&account=${r.account.id}`}>{tr("Open posts in Library")}</Link>
             </div>
             <div className="max-h-80 overflow-auto rounded-md border border-line">
-              <table className="w-full text-left text-xs">
+              <table className="w-full text-start text-xs">
                 <thead className="sticky top-0 bg-panel-2 text-xs text-faint">
-                  <tr><th className="px-3 py-1.5 font-medium">Posted</th><th className="px-3 py-1.5 font-medium">Kind</th><th className="px-3 py-1.5 font-medium">Text</th><th className="px-3 py-1.5 font-medium">Media</th></tr>
+                  <tr><th className="px-3 py-1.5 font-medium">{tr("Posted")}</th><th className="px-3 py-1.5 font-medium">{tr("Kind")}</th><th className="px-3 py-1.5 font-medium">{tr("Text")}</th><th className="px-3 py-1.5 font-medium">{tr("Media")}</th></tr>
                 </thead>
                 <tbody>
                   {r.posts.map((p) => (
                     <tr key={p.id} className="border-t border-line">
                       <td className="mono px-3 py-1.5 whitespace-nowrap">{p.posted_at_utc ? formatTime(p.posted_at_utc, zone, { seconds: false }) : "—"}</td>
                       <td className="px-3 py-1.5">{p.kind}</td>
-                      <td className="max-w-md truncate px-3 py-1.5" dir="auto">{p.title && p.kind === "album" ? <b className="mr-1">{p.title}</b> : null}{p.text || <span className="text-faint">(no text)</span>}</td>
-                      <td className="px-3 py-1.5 whitespace-nowrap text-muted">{p.media}{p.missing ? <span className="text-warn"> ({p.missing} missing)</span> : ""}</td>
+                      <td className="max-w-md truncate px-3 py-1.5" dir="auto">{p.title && p.kind === "album" ? <b className="me-1">{p.title}</b> : null}{p.text || <span className="text-faint">{tr("(no text)")}</span>}</td>
+                      <td className="px-3 py-1.5 whitespace-nowrap text-muted">{p.media}{p.missing ? <span className="text-warn">{tx(" ({0} missing)", p.missing)}</span> : ""}</td>
                     </tr>
                   ))}
                 </tbody>

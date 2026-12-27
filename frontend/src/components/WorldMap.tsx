@@ -3,6 +3,7 @@ import { geoBounds, geoNaturalEarth1, geoPath } from "d3-geo";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { feature } from "topojson-client";
 import { Minus, Plus } from "lucide-react";
+import { tr } from "@/lib/i18n";
 
 const W = 960;
 const H = 500;
@@ -101,7 +102,7 @@ export function WorldMap({ shapes, look, marked, goTo, label, testid, onOver, on
   const chosen = shapes.find((s) => s.key === marked);
   return (
     <div className={fill ? "relative h-full" : "relative"}>
-      <svg
+      <svg direction="ltr"
         ref={svg}
         viewBox={`${win.x} ${win.y} ${W / win.k} ${H / win.k}`}
         className={`block w-full cursor-grab touch-none active:cursor-grabbing ${fill ? "h-full" : ""}`}
@@ -131,8 +132,8 @@ export function WorldMap({ shapes, look, marked, goTo, label, testid, onOver, on
         {chosen && <g pointerEvents="none">{path(chosen, true)}</g>}
       </svg>
       <div className="absolute end-3 bottom-3 flex flex-col gap-1">
-        <button className="btn btn-sm px-1.5" onClick={() => zoom(1.8)} aria-label="Zoom in"><Plus className="h-4 w-4" /></button>
-        <button className="btn btn-sm px-1.5" onClick={() => zoom(1 / 1.8)} aria-label="Zoom out"><Minus className="h-4 w-4" /></button>
+        <button className="btn btn-sm px-1.5" onClick={() => zoom(1.8)} aria-label={tr("Zoom in")}><Plus className="h-4 w-4" /></button>
+        <button className="btn btn-sm px-1.5" onClick={() => zoom(1 / 1.8)} aria-label={tr("Zoom out")}><Minus className="h-4 w-4" /></button>
       </div>
     </div>
   );

@@ -1,19 +1,26 @@
 import type { Map as MlMap, StyleSpecification } from "maplibre-gl";
 import { STYLE } from "./GpsMap";
+import { tr } from "@/lib/i18n";
 
 export type Base = "streets" | "relief" | "satellite";
-export const BASES: { v: Base; l: string }[] = [{ v: "streets", l: "Streets" }, { v: "relief", l: "Relief" }, { v: "satellite", l: "Satellite" }];
+export const BASES: { v: Base; l: string }[] = [{ v: "streets", l: tr("Streets") }, { v: "relief", l: tr("Relief") }, { v: "satellite", l: tr("Satellite") }];
 
 export const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
-export const ESRI_CREDIT = "Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community";
-export const TERRAIN_CREDIT = "Terrain: Mapzen / AWS Terrain Tiles (SRTM, NED, GMTED, ETOPO1) © OpenStreetMap contributors";
+export const ESRI_CREDIT = tr("Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community");
+export const TERRAIN_CREDIT = tr("Terrain: Mapzen / AWS Terrain Tiles (SRTM, NED, GMTED, ETOPO1) © OpenStreetMap contributors");
 
 const PLACES = "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
+
+/** The words MapLibre puts on its own buttons and scale. */
+export const MAP_WORDS = {
+  "AttributionControl.ToggleAttribution": tr("Map credits"), "NavigationControl.ZoomIn": tr("Zoom in"), "NavigationControl.ZoomOut": tr("Zoom out"), "Map.Title": tr("Map"),
+  "ScaleControl.Meters": tr("m"), "ScaleControl.Kilometers": tr("km"),
+};
 
 /** Names of towns, areas and borders over satellite pictures. Loaded the first time it is switched on. */
 export function showPlaces(m: MlMap, on: boolean, below?: string) {
   if (on && !m.getSource("places")) {
-    m.addSource("places", { type: "raster", tiles: [PLACES], tileSize: 256, maxzoom: 19, attribution: "Place names: Esri and contributors" });
+    m.addSource("places", { type: "raster", tiles: [PLACES], tileSize: 256, maxzoom: 19, attribution: tr("Place names: Esri and contributors") });
     m.addLayer({ id: "places", type: "raster", source: "places" }, below);
   }
   if (m.getLayer("places")) m.setLayoutProperty("places", "visibility", on ? "visible" : "none");

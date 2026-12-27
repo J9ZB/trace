@@ -2,6 +2,8 @@ import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { get, post } from "@/lib/api";
 import { useCurrentCase } from "@/lib/queries";
 import { useUi } from "@/lib/stores";
+import { tr } from "@/lib/i18n";
+import { serverText } from "@/lib/serverText";
 
 export type PinKind = "evidence" | "post" | "place" | "audio" | "horizon" | "sun";
 
@@ -39,18 +41,18 @@ export interface Pinned {
 }
 
 export const TYPE_NAME: Record<string, string> = {
-  image: "Pictures",
-  video: "Videos",
-  audio: "Sound results",
-  sound: "Sound files",
-  document: "Documents",
-  webcapture: "Web pages",
-  model3d: "3D models",
-  other: "Other files",
-  post: "Posts",
-  place: "Places",
-  horizon: "Horizons",
-  sun: "Sun checks",
+  image: tr("Pictures"),
+  video: tr("Videos"),
+  audio: tr("Sound results"),
+  sound: tr("Sound files"),
+  document: tr("Documents"),
+  webcapture: tr("Web pages"),
+  model3d: tr("3D models"),
+  other: tr("Other files"),
+  post: tr("Posts"),
+  place: tr("Places"),
+  horizon: tr("Horizons"),
+  sun: tr("Sun checks"),
 };
 
 /** A sound file and a result measured on it are both "audio" to the server. */
@@ -109,7 +111,7 @@ export function moveSection(layout: Layout, section: number, by: -1 | 1): Layout
 /** What a filter and a search leave. */
 export function matching(pins: PinnedItem[], q: string, type: string): PinnedItem[] {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  return pins.filter((p) => (!type || typeOf(p) === type) && words.every((w) => `${p.title} ${p.detail} ${p.note}`.toLowerCase().includes(w)));
+  return pins.filter((p) => (!type || typeOf(p) === type) && words.every((w) => `${pinTitle(p)} ${p.detail} ${p.note}`.toLowerCase().includes(w)));
 }
 
 /** Opens the thing itself, on the screen where it lives. */
@@ -152,14 +154,17 @@ export async function boardPin(p: PinnedItem, casePath: string): Promise<void> {
   if (p.kind === "place") {
     const [{ sendPins }, map] = await Promise.all([import("@/features/landmark/board"), get<{ pins: import("@/features/landmark/types").Pin[] }>(`/api/landmark/maps/${p.map_id}`)]);
     const pin = map.pins.find((x) => x.id === p.ref_id);
-    if (!pin) throw new Error("This place was deleted");
+    if (!pin) throw new Error(tr("This place was deleted"));
     await sendPins({ pins: [pin], mapId: p.map_id!, base: "satellite", places: true, zoom: 16, casePath });
     return;
   }
   const send = useBoard.getState().send;
   if (p.kind === "evidence") await send(casePath, p.type === "model3d" ? "model" : "media", p.ref_id, p.frame === null ? {} : { frame: p.frame });
   else if (p.kind === "post") await send(casePath, "post", p.ref_id, {});
-  else await send(casePath, "note", null, { text: [`**${p.title}**`, p.detail, p.note].filter(Boolean).join("\n\n") });
+  else await send(casePath, "note", null, { text: [`**${pinTitle(p)}**`, p.detail, p.note].filter(Boolean).join("\n\n") });
 }
 
 export const addPin = (kind: PinKind, ref_id: number, frame: number | null = null) => post<PinnedItem>("/api/pins", { kind, ref_id, frame });
+
+/** Names made by Trace ("Horizon A", "photo.jpg, frame 3") are in the interface language; the user's own stay as they are. */
+export const pinTitle = (p: PinnedItem) => (p.kind === "audio" || p.kind === "horizon" || p.frame != null ? serverText(p.title) : p.title);

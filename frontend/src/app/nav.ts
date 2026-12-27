@@ -1,4 +1,5 @@
 import { AudioWaveform, ChartColumn, CircleHelp, Clock, Earth, FileText, FolderInput, FolderOpen, Globe, House, Images, type LucideIcon, Lightbulb, MapPin, Mountain, Network, ScanSearch, ScrollText, Settings, Sun } from "lucide-react";
+import { tr } from "@/lib/i18n";
 
 export interface NavItem {
   path: string;
@@ -14,48 +15,48 @@ export interface NavGroup {
 }
 
 export const NAV_GROUPS: NavGroup[] = [
-  { title: "", items: [{ path: "/cases", label: "Home", icon: House, description: "Add files, open links, find places" }] },
+  { title: "", items: [{ path: "/cases", label: tr("Home"), icon: House, description: tr("Add files, open links, find places") }] },
   {
-    title: "Files",
+    title: tr("Files"),
     items: [
-      { path: "/collect", label: "Import", icon: FolderInput, description: "Add files, a social media export, a web page or a post" },
-      { path: "/library", label: "Library", icon: Images, description: "All your files, posts and saved pages" },
+      { path: "/collect", label: tr("Import"), icon: FolderInput, description: tr("Add files, a social media export, a web page or a post") },
+      { path: "/library", label: tr("Library"), icon: Images, description: tr("All your files, posts and saved pages") },
     ],
   },
   {
-    title: "Inspect",
+    title: tr("Inspect"),
     items: [
-      { path: "/analysis", label: "Metadata", icon: ChartColumn, description: "Camera, date, location and duplicates of all your files" },
-      { path: "/texts", label: "Text search", icon: FileText, description: "Search the text in pictures, videos, posts and pages" },
-      { path: "/objects", label: "Objects", icon: ScanSearch, description: "Cars, people and other things found in your pictures" },
-      { path: "/audio", label: "Audio", icon: AudioWaveform, description: "Spectrogram, filters and mains hum" },
+      { path: "/analysis", label: tr("Metadata"), icon: ChartColumn, description: tr("Camera, date, location and duplicates of all your files") },
+      { path: "/texts", label: tr("Text search"), icon: FileText, description: tr("Search the text in pictures, videos, posts and pages") },
+      { path: "/objects", label: tr("Objects"), icon: ScanSearch, description: tr("Cars, people and other things found in your pictures") },
+      { path: "/audio", label: tr("Audio"), icon: AudioWaveform, description: tr("Spectrogram, filters and mains hum") },
     ],
   },
   {
-    title: "Location",
+    title: tr("Location"),
     items: [
-      { path: "/landmark", label: "Map", icon: MapPin, description: "Satellite map with pins, photos and measurements" },
-      { path: "/where", label: "Find location", icon: Earth, description: "Find the country, nearby places and past weather" },
-      { path: "/terrain", label: "Terrain", icon: Mountain, description: "Hills and skylines in 3D, compared with your photo" },
-      { path: "/sun", label: "Sun and shadow", icon: Sun, description: "Find the time, date or place from a shadow" },
+      { path: "/landmark", label: tr("Map"), icon: MapPin, description: tr("Satellite map with pins, photos and measurements") },
+      { path: "/where", label: tr("Find location"), icon: Earth, description: tr("Find the country, nearby places and past weather") },
+      { path: "/terrain", label: tr("Terrain"), icon: Mountain, description: tr("Hills and skylines in 3D, compared with your photo") },
+      { path: "/sun", label: tr("Sun and shadow"), icon: Sun, description: tr("Find the time, date or place from a shadow") },
     ],
   },
   {
-    title: "Work",
+    title: tr("Work"),
     items: [
-      { path: "/board", label: "Board", icon: Network, description: "Connect people, posts, photos and maps" },
-      { path: "/timeline", label: "Timeline", icon: Clock, description: "Photos, posts and events in order of time" },
-      { path: "/browser", label: "Browser", icon: Globe, description: "Browse the web, highlight text and save pages" },
-      { path: "/practice", label: "Practice", icon: Lightbulb, description: "Solve OSINT exercises and check your answers" },
+      { path: "/board", label: tr("Board"), icon: Network, description: tr("Connect people, posts, photos and maps") },
+      { path: "/timeline", label: tr("Timeline"), icon: Clock, description: tr("Photos, posts and events in order of time") },
+      { path: "/browser", label: tr("Browser"), icon: Globe, description: tr("Browse the web, highlight text and save pages") },
+      { path: "/practice", label: tr("Practice"), icon: Lightbulb, description: tr("Solve OSINT exercises and check your answers") },
     ],
   },
   {
-    title: "Trace",
+    title: tr("Trace"),
     items: [
-      { path: "/session", label: "Project", icon: FolderOpen, description: "Project details, accounts and work sessions" },
-      { path: "/log", label: "Activity log", icon: ScrollText, description: "Everything that was done in this project" },
-      { path: "/settings", label: "Settings", icon: Settings, description: "Language, defaults, folders and helper programs" },
-      { path: "/help", label: "Help", icon: CircleHelp, description: "How to use every screen" },
+      { path: "/session", label: tr("Project"), icon: FolderOpen, description: tr("Project details, accounts and work sessions") },
+      { path: "/log", label: tr("Activity log"), icon: ScrollText, description: tr("Everything that was done in this project") },
+      { path: "/settings", label: tr("Settings"), icon: Settings, description: tr("Language, defaults, folders and helper programs") },
+      { path: "/help", label: tr("Help"), icon: CircleHelp, description: tr("How to use every screen") },
     ],
   },
 ];

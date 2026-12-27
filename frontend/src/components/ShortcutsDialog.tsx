@@ -1,23 +1,24 @@
 import { DIGIT_NAV } from "@/app/nav";
 import { useUi } from "@/lib/stores";
 import { Modal } from "./Modal";
+import { tr } from "@/lib/i18n";
 
 const GROUPS: { title: string; keys: [string[], string][] }[] = [
-  { title: "Anywhere", keys: [[["Ctrl", "K"], "Find a command, screen or project"], [["Ctrl", "V"], "Add a copied picture or file"], [["?"], "Show this list"], [["Esc"], "Close what is open"]] },
-  { title: "Viewer", keys: [[["+"], "Zoom in"], [["-"], "Zoom out"], [["0"], "Fit to window"], [["←"], "Previous video frame (Shift: 10)"], [["→"], "Next video frame (Shift: 10)"], [["Space"], "Play or pause video"]] },
-  { title: "Board", keys: [[["Ctrl", "Z"], "Undo"], [["Ctrl", "Y"], "Redo"], [["Ctrl", "A"], "Select all cards"], [["Ctrl", "C"], "Copy"], [["Ctrl", "V"], "Paste"], [["Ctrl", "D"], "Duplicate"], [["Ctrl", "G"], "Group cards"], [["Delete"], "Remove selected"]] },
-  { title: "Timeline (click it first)", keys: [[["←"], "Move earlier"], [["→"], "Move later"], [["+"], "Zoom in"], [["-"], "Zoom out"]] },
-  { title: "Landmark", keys: [[["V"], "Move the map"], [["P"], "Add a pin"], [["M"], "Measure a distance"], [["A"], "Measure an area"], [["L"], "Link two pins"], [["Enter"], "Finish the line or area"], [["Backspace"], "Remove the last point"], [["Esc"], "Stop drawing or close"]] },
-  { title: "Audio Lab", keys: [[["Space"], "Play or pause"], [["0"], "Show the whole recording"], [["+"], "Zoom in"], [["-"], "Zoom out"], [["G"], "Grid on or off"], [["V"], "Select"], [["M"], "Measure"], [["L"], "Line"], [["F"], "Free line"], [["B"], "Box"], [["N"], "Note"], [["E"], "Eraser"], [["Ctrl", "Z"], "Undo"], [["Ctrl", "Y"], "Redo"]] },
+  { title: tr("Anywhere"), keys: [[[tr("Ctrl"), "K"], tr("Find a command, screen or project")], [[tr("Ctrl"), "V"], tr("Add a copied picture or file")], [["?"], tr("Show this list")], [[tr("Esc")], tr("Close what is open")]] },
+  { title: tr("Viewer"), keys: [[["+"], tr("Zoom in")], [["-"], tr("Zoom out")], [["0"], tr("Fit to window")], [["←"], tr("Previous video frame (Shift: 10)")], [["→"], tr("Next video frame (Shift: 10)")], [[tr("Space")], tr("Play or pause video")]] },
+  { title: tr("Board"), keys: [[[tr("Ctrl"), "Z"], tr("Undo")], [[tr("Ctrl"), "Y"], tr("Redo")], [[tr("Ctrl"), "A"], tr("Select all cards")], [[tr("Ctrl"), "C"], tr("Copy")], [[tr("Ctrl"), "V"], tr("Paste")], [[tr("Ctrl"), "D"], tr("Duplicate")], [[tr("Ctrl"), "G"], tr("Group cards")], [["Delete"], tr("Remove selected")]] },
+  { title: tr("Timeline (click it first)"), keys: [[["←"], tr("Move earlier")], [["→"], tr("Move later")], [["+"], tr("Zoom in")], [["-"], tr("Zoom out")]] },
+  { title: tr("Landmark"), keys: [[["V"], tr("Move the map")], [["P"], tr("Add a pin")], [["M"], tr("Measure a distance")], [["A"], tr("Measure an area")], [["L"], tr("Link two pins")], [["Enter"], tr("Finish the line or area")], [["Backspace"], tr("Remove the last point")], [[tr("Esc")], tr("Stop drawing or close")]] },
+  { title: tr("Audio Lab"), keys: [[[tr("Space")], tr("Play or pause")], [["0"], tr("Show the whole recording")], [["+"], tr("Zoom in")], [["-"], tr("Zoom out")], [["G"], tr("Grid on or off")], [["V"], tr("Select")], [["M"], tr("Measure")], [["L"], tr("Line")], [["F"], tr("Free line")], [["B"], tr("Box")], [["N"], tr("Note")], [["E"], tr("Eraser")], [[tr("Ctrl"), "Z"], tr("Undo")], [[tr("Ctrl"), "Y"], tr("Redo")]] },
 ];
 
 export function ShortcutsDialog() {
   const open = useUi((s) => s.shortcutsOpen);
   const setOpen = useUi((s) => s.setShortcutsOpen);
   if (!open) return null;
-  const screens = { title: "Screens", keys: DIGIT_NAV.map((n, i): [string[], string] => [[String(i + 1)], n.label]) };
+  const screens = { title: tr("Screens"), keys: DIGIT_NAV.map((n, i): [string[], string] => [[String(i + 1)], n.label]) };
   return (
-    <Modal title="Keyboard shortcuts" width={940} onClose={() => setOpen(false)}>
+    <Modal title={tr("Keyboard shortcuts")} width={940} onClose={() => setOpen(false)}>
       <div className="gap-8 sm:columns-2 lg:columns-3" data-testid="shortcuts">
         {[screens, ...GROUPS].map((g) => (
           <section key={g.title} className="mb-6 break-inside-avoid">

@@ -4,6 +4,7 @@ import { clampRange } from "./scale";
 import { LEFT, Playhead, useSize } from "./Plot";
 import { useLive } from "./store";
 import { usePrepared, useWaveform, type AudioItem, type Channel, type SoundInfo, type Wave } from "./types";
+import { tr } from "@/lib/i18n";
 
 const NO_EDITS: never[] = [];
 
@@ -46,7 +47,7 @@ function WaveCanvas({ wave, view, color, left = LEFT }: { wave: Wave | undefined
     if (ref.current && size.w) draw(ref.current, wave, left, view.t0, view.t1, color);
   }, [wave, view.t0, view.t1, size, color, left]);
   return (
-    <div ref={box} className="absolute inset-0">
+    <div dir="ltr" ref={box} className="absolute inset-0">
       <canvas ref={ref} className="h-full w-full" />
     </div>
   );
@@ -65,7 +66,7 @@ export function WaveLane({ id, sound, channel, view, width, onSeek }: { id: numb
       }}
     >
       <WaveCanvas wave={data} view={view} color="#7dd3c8" />
-      <span className="absolute top-1/2 left-2 -translate-y-1/2 text-xs text-faint">Wave</span>
+      <span className="absolute top-1/2 start-2 -translate-y-1/2 text-xs text-faint">{tr("Wave")}</span>
       <Playhead view={view} width={width} />
     </div>
   );
@@ -86,7 +87,7 @@ export function Overview({ id, sound, channel, view, width, onRange }: { id: num
     <div
       className="relative h-9 shrink-0 cursor-grab touch-none border-b border-line bg-bg active:cursor-grabbing"
       data-testid="overview"
-      title="Whole sound. Drag to move the view."
+      title={tr("Whole sound. Drag to move the view.")}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         const x = t(e);
@@ -99,7 +100,7 @@ export function Overview({ id, sound, channel, view, width, onRange }: { id: num
       onPointerCancel={() => (grab.current = null)}
     >
       <WaveCanvas wave={data} view={all} color="#a3a3a3" />
-      <span className="absolute top-1/2 left-2 -translate-y-1/2 text-xs text-faint">Whole</span>
+      <span className="absolute top-1/2 start-2 -translate-y-1/2 text-xs text-faint">{tr("Whole")}</span>
       <div className="pointer-events-none absolute inset-y-0 border-x border-accent bg-accent/12" style={{ left: LEFT + (view.t0 / sound.duration) * width, width: Math.max(2, (len / sound.duration) * width) }} />
       <Playhead view={all} width={width} />
     </div>
@@ -113,13 +114,13 @@ export function TrackLane({ item, view, width, onOpen, onRemove }: { item: Audio
     <div className="group relative h-14 shrink-0 border-t border-line" data-testid="track-lane">
       <WaveCanvas wave={data} view={view} color="#b5b5b5" />
       <Playhead view={view} width={width} />
-      <div className="absolute top-1 left-[72px] flex items-center gap-1 rounded bg-black/70 px-2 py-0.5 text-xs">
+      <div className="absolute top-1 start-[72px] flex items-center gap-1 rounded bg-black/70 px-2 py-0.5 text-xs">
         <span className="max-w-60 truncate">{item.name}</span>
-        <span className="text-faint">{p.loading ? "preparing…" : p.error ? String(p.error.message) : ""}</span>
-        <button className="ml-1 text-accent hover:underline" onClick={onOpen}>
-          Open
+        <span className="text-faint">{p.loading ? tr("preparing…") : p.error ? String(p.error.message) : ""}</span>
+        <button className="ms-1 text-accent hover:underline" onClick={onOpen}>
+          {tr("Open")}
         </button>
-        <button className="text-muted hover:text-fg" aria-label={`Remove track ${item.name}`} onClick={onRemove}>
+        <button className="text-muted hover:text-fg" aria-label={tr("Remove track {0}", item.name)} onClick={onRemove}>
           <X className="h-3 w-3" />
         </button>
       </div>
@@ -142,7 +143,7 @@ export function LevelMeter({ id, sound, channel, view, width }: { id: number; so
   }
   const pct = (v: number) => `${Math.min(100, Math.max(0, ((v + 72) / 72) * 100))}%`;
   return (
-    <div className="flex h-full flex-col" data-testid="level-meter" title="Level at the playhead. Bar: RMS, line: peak">
+    <div className="flex h-full flex-col" data-testid="level-meter" title={tr("Level at the playhead. Bar: RMS, line: peak")}>
       <div className="relative w-3 flex-1 overflow-hidden rounded-sm bg-raised">
         <div className="absolute inset-x-0 bottom-0 bg-accent" style={{ height: pct(rms) }} />
         <div className={`absolute inset-x-0 h-0.5 ${peak > -0.1 ? "bg-danger" : "bg-white"}`} style={{ bottom: pct(peak) }} />

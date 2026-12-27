@@ -14,7 +14,7 @@ export function Lamp({ seed, children }: { seed: string; children: ReactNode }) 
   }, [seed]);
 
   const ridgeLayer = (cls: string) => (
-    <svg className={`pointer-events-none absolute inset-0 h-full w-full ${cls}`} aria-hidden>
+    <svg direction="ltr" className={`pointer-events-none absolute inset-0 h-full w-full ${cls}`} aria-hidden>
       <svg x="78%" y="42%" overflow="visible">
         <g fill="none" strokeWidth="7" strokeLinecap="round">{lines}</g>
       </svg>

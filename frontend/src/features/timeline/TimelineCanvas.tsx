@@ -3,6 +3,7 @@ import { DAY, HOUR, MIN, lowerBound, spanLabel, stack, ticks, wall } from "./sca
 import type { Lane, Mode, Prepared } from "./types";
 import { caseUrl } from "@/lib/caseSwitch";
 import { plural } from "@/lib/format";
+import { tr, tx } from "@/lib/i18n";
 
 // ---------------------------------------------------------------- geometry
 
@@ -22,9 +23,9 @@ interface LaneGeo {
 }
 
 const LANES: LaneGeo[] = [
-  { lane: "capture", label: "Files", rows: 3, rowH: 56, boxH: 48, w: 48 },
-  { lane: "post", label: "Posts", rows: 3, rowH: 64, boxH: 56, w: 170 },
-  { lane: "external", label: "Events", rows: 4, rowH: 28, boxH: 22, w: 0 },
+  { lane: "capture", label: tr("Files"), rows: 3, rowH: 56, boxH: 48, w: 48 },
+  { lane: "post", label: tr("Posts"), rows: 3, rowH: 64, boxH: 56, w: 170 },
+  { lane: "external", label: tr("Events"), rows: 4, rowH: 28, boxH: 22, w: 0 },
 ];
 
 function laneTops() {
@@ -473,7 +474,7 @@ export const TimelineCanvas = forwardRef<TimelineHandle, Props>(function Timelin
       ctx.font = `11px ${FONT}`;
       const n = L.byLane[g.lane].length;
       ctx.fillText(plural(n, "item"), 12, top + 34);
-      if (g.lane === "capture") ctx.fillText(m === "capture" ? "by time taken" : "by time posted", 12, top + 50);
+      if (g.lane === "capture") ctx.fillText(m === "capture" ? tr("by time taken") : tr("by time posted"), 12, top + 50);
     });
     ctx.fillStyle = P.lineStrong;
     ctx.fillRect(LABEL_W - 1, AXIS_H, 1, LANES_BOTTOM - AXIS_H);
@@ -533,7 +534,7 @@ export const TimelineCanvas = forwardRef<TimelineHandle, Props>(function Timelin
     ctx.strokeRect(Math.max(LABEL_W, vx0), mmY, Math.max(4, Math.min(LABEL_W + mmW, vx1) - Math.max(LABEL_W, vx0)), MINIMAP_H - 4);
     ctx.fillStyle = P.faint;
     ctx.font = `10px ${FONT}`;
-    ctx.fillText("Overview", 12, mmY + 8);
+    ctx.fillText(tr("Overview"), 12, mmY + 8);
     ctx.fillText(spanLabel(viewEnd - v.start), 12, mmY + 22);
 
     hits.current = hitList;
@@ -681,12 +682,12 @@ export const TimelineCanvas = forwardRef<TimelineHandle, Props>(function Timelin
   };
 
   return (
-    <div ref={wrapRef} className="relative select-none" data-testid="timeline-canvas-wrap">
+    <div dir="ltr" ref={wrapRef} className="relative select-none" data-testid="timeline-canvas-wrap">
       <canvas
         ref={canvasRef}
         tabIndex={0}
         role="img"
-        aria-label="Timeline. Drag to pan, mouse wheel to zoom, click an item to select it; arrow keys pan, + and - zoom."
+        aria-label={tr("Timeline. Drag to pan, mouse wheel to zoom, click an item to select it; arrow keys pan, + and - zoom.")}
         data-testid="timeline-canvas"
         className="block outline-none focus-visible:ring-1 focus-visible:ring-accent/50"
         onPointerDown={onPointerDown}
@@ -756,7 +757,7 @@ function drawMedia(
     ctx.fillStyle = "#fff";
     ctx.font = `600 9px ${FONT}`;
     ctx.textBaseline = "middle";
-    ctx.fillText(it.kind === "video" ? "▶ VIDEO" : "♪ AUDIO", x + 4, y + s - 7);
+    ctx.fillText(it.kind === "video" ? tr("▶ VIDEO") : tr("♪ AUDIO"), x + 4, y + s - 7);
   }
   const bad = it.flag === "capture_after_post";
   ctx.lineWidth = bad ? 2 : 1.5;
@@ -813,7 +814,7 @@ function drawPost(ctx: CanvasRenderingContext2D, P: Palette, l: Laid, x: number,
   if (!c || !c.lines.length) {
     ctx.font = `12px ${FONT}`;
     const tags = (it.hashtags ?? []).slice(0, 3).map((h) => `#${h}`).join(" ");
-    const body = it.text || it.title || "(no text)";
+    const body = it.text || it.title || tr("(no text)");
     const lines = wrap(ctx, body, l.w - 14, tags ? 1 : 2);
     if (tags) lines.push(tags);
     c = { lines, w: c?.w };
@@ -871,21 +872,21 @@ function Tooltip({ tip, zone, mode, width }: { tip: { x: number; y: number; laid
   const gap = p.capture !== null && p.post !== null ? p.post - p.capture : null;
   return (
     <div className="pointer-events-none absolute z-10 w-72 rounded-md border border-line-strong bg-panel p-2.5 text-xs shadow-xl" style={{ left, top: tip.y + 14 }} data-testid="timeline-tooltip">
-      <div className="truncate font-medium" dir="auto">{it.lane === "post" ? (it.text || it.title || "Post") : it.title}</div>
+      <div className="truncate font-medium" dir="auto">{it.lane === "post" ? (it.text || it.title || tr("Post")) : it.title}</div>
       <div className="mono mt-1 text-xs text-muted">{fmt(p.t, zone)}{p.tEnd ? ` → ${fmt(p.tEnd, zone)}` : ""}</div>
       {it.lane === "capture" && (
         <div className="mt-1 space-y-0.5 text-xs">
-          {p.capture !== null && <div className="text-muted">Taken {fmt(p.capture, zone)}</div>}
-          {p.post !== null && <div className="text-muted">Posted {fmt(p.post, zone)}</div>}
+          {p.capture !== null && <div className="text-muted">{tx("Taken {0}", fmt(p.capture, zone))}</div>}
+          {p.post !== null && <div className="text-muted">{tx("Posted {0}", fmt(p.post, zone))}</div>}
           {gap !== null && (
             <div className={gap < 0 ? "font-medium text-danger" : "text-fg"}>
-              {gap < 0 ? `Taken ${spanLabel(-gap)} after it was posted, which cannot be right` : `Posted ${spanLabel(gap)} after it was taken`}
+              {gap < 0 ? tr("Taken {0} after it was posted, which cannot be right", spanLabel(-gap)) : tr("Posted {0} after it was taken", spanLabel(gap))}
             </div>
           )}
-          {p.fallback && <div className="text-warn">{mode === "capture" ? "The time it was taken is not known. Placed at the time it was posted." : "The time it was posted is not known. Placed at the time it was taken."}</div>}
+          {p.fallback && <div className="text-warn">{mode === "capture" ? tr("The time it was taken is not known. Placed at the time it was posted.") : tr("The time it was posted is not known. Placed at the time it was taken.")}</div>}
         </div>
       )}
-      <div className={`mt-1 text-xs ${it.weak ? "text-warn" : "text-faint"}`}>{it.time_source}{it.weak ? " (weak)" : ""}</div>
+      <div className={`mt-1 text-xs ${it.weak ? "text-warn" : "text-faint"}`}>{it.time_source}{it.weak ? tr(" (weak)") : ""}</div>
     </div>
   );
 }

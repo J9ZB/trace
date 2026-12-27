@@ -5,6 +5,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { PLYLoader } from "three/examples/jsm/loaders/PLYLoader.js";
 import { insideFile } from "@/features/board/model";
+import { tr } from "@/lib/i18n";
 
 /** What the board card and the big 3D window share: reading a model file and drawing it. */
 
@@ -29,16 +30,16 @@ const CLAY = "#cbbcb8";
 
 export async function loadModel(url: string, name: string): Promise<{ root: THREE.Object3D; stats: ModelStats }> {
   const r = await fetch(url);
-  if (!r.ok) throw new Error(`The file could not be read (${r.status})`);
+  if (!r.ok) throw new Error(tr("The file could not be read ({0})", r.status));
   const buf = await r.arrayBuffer();
   const magic = new TextDecoder("latin1").decode(buf.slice(0, 4));
   let obj: THREE.Object3D;
   let format: string;
   if (magic === "glTF") {
-    format = "GLB";
+    format = tr("GLB");
     obj = (await new GLTFLoader(new THREE.LoadingManager().setURLModifier(insideFile)).parseAsync(buf, "")).scene;
   } else if (magic.startsWith("ply")) {
-    format = "PLY";
+    format = tr("PLY");
     const g = new PLYLoader().parse(buf);
     const coloured = g.hasAttribute("color");
     if (g.index) {
@@ -46,7 +47,7 @@ export async function loadModel(url: string, name: string): Promise<{ root: THRE
       obj = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: coloured ? "#ffffff" : CLAY, vertexColors: coloured, side: THREE.DoubleSide, roughness: 0.8 }));
     } else obj = new THREE.Points(g, new THREE.PointsMaterial({ color: coloured ? "#ffffff" : "#ff4d4d", vertexColors: coloured, size: 2, sizeAttenuation: false }));
   } else {
-    format = "OBJ";
+    format = tr("OBJ");
     obj = new OBJLoader().parse(new TextDecoder().decode(buf));
     obj.traverse((o) => {
       if (o instanceof THREE.Mesh) o.material = new THREE.MeshStandardMaterial({ color: CLAY, vertexColors: o.geometry.hasAttribute("color"), side: THREE.DoubleSide, roughness: 0.8 });
@@ -54,7 +55,7 @@ export async function loadModel(url: string, name: string): Promise<{ root: THRE
   }
   // centre the model and scale it by its diagonal, so any shape fits the view from every angle, whatever units the file uses
   const box = new THREE.Box3().setFromObject(obj);
-  if (box.isEmpty() || !Number.isFinite(box.min.x + box.max.x)) throw new Error(`${name} contains no geometry`);
+  if (box.isEmpty() || !Number.isFinite(box.min.x + box.max.x)) throw new Error(tr("{0} contains no geometry", name));
   const size = box.getSize(new THREE.Vector3());
   const k = 2.6 / (size.length() || 1);
   const wrap = new THREE.Group();

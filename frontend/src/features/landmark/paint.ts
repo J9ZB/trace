@@ -5,15 +5,16 @@ import { caseUrl } from "@/lib/caseSwitch";
 import { formatDecimal, unitMetres, type LonLat } from "@/lib/geo";
 import { centroid, lengthLabels } from "./LandmarkMap";
 import { ICONS, photoUrl, pinTitle, type Layers, type Pin, type Project } from "./types";
+import { tr } from "@/lib/i18n";
 
 const SANS = "'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', sans-serif";
 const DISPLAY = "'Big Shoulders Variable', 'Bahnschrift Condensed', 'Arial Narrow', sans-serif";
 export const TEARDROP = "M17 42.5C15 35 3 29 3 17a14 14 0 0 1 28 0c0 12-12 18-14 25.5Z";
 
 export function creditOf(base: Base, layers: Pick<Layers, "places" | "roads">): string {
-  const parts = [{ streets: "© OpenStreetMap contributors", relief: TERRAIN_CREDIT, satellite: ESRI_CREDIT }[base]];
-  if (layers.places) parts.push("Place names: Esri and contributors");
-  if (layers.roads) parts.push("Roads: OpenFreeMap © OpenMapTiles, data from OpenStreetMap");
+  const parts = [{ streets: tr("© OpenStreetMap contributors"), relief: TERRAIN_CREDIT, satellite: ESRI_CREDIT }[base]];
+  if (layers.places) parts.push(tr("Place names: Esri and contributors"));
+  if (layers.roads) parts.push(tr("Roads: OpenFreeMap © OpenMapTiles, data from OpenStreetMap"));
   return parts.join(" | ");
 }
 
@@ -33,7 +34,7 @@ const load = (src: string) =>
   new Promise<HTMLImageElement>((ok, no) => {
     const im = new Image();
     im.onload = () => ok(im);
-    im.onerror = () => no(new Error("The photo of a pin could not be loaded"));
+    im.onerror = () => no(new Error(tr("The photo of a pin could not be loaded")));
     im.src = src;
   });
 
@@ -106,7 +107,7 @@ export function footer(g: CanvasRenderingContext2D, w: number, h: number, credit
   g.font = `600 12px ${SANS}`;
   g.textAlign = "left";
   g.textBaseline = "middle";
-  const scale = step >= 1000 ? `${step / 1000} km` : `${step} m`;
+  const scale = step >= 1000 ? tr("{0} km", step / 1000) : tr("{0} m", step);
   g.fillText(scale, 20 + len, top + 15);
   const a = 34 + len + g.measureText(scale).width;
   g.save();
@@ -210,16 +211,16 @@ export async function paintMap(m: MlMap, project: Project, base: Base, layers: L
   g.font = `800 26px ${DISPLAY}`;
   g.textBaseline = "middle";
   const at = m.getCenter().wrap();
-  const when = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  const when = new Date().toISOString().slice(0, 16).replace("T", " ") + tr(" UTC");
   g.fillText(fit(g, project.name, w - 240), 12, head / 2 + 2);
   g.font = `12px ${SANS}`;
   g.fillStyle = "#c2c2c2";
   g.textAlign = "right";
-  g.fillText(`Exported ${when}`, w - 12, head / 2 + 1);
+  g.fillText(tr("Exported {0}", when), w - 12, head / 2 + 1);
   g.textAlign = "left";
   const mpp = unitMetres(at.lat) / (512 * 2 ** m.getZoom());
   const credit = creditOf(base, layers);
-  footer(g, w, h + head + 30, credit, mpp, m.getBearing(), `Centre ${formatDecimal(at.lat, at.lng)}`);
+  footer(g, w, h + head + 30, credit, mpp, m.getBearing(), tr("Centre {0}", formatDecimal(at.lat, at.lng)));
   return {
     png: c.toDataURL("image/png"),
     view: { lat: +at.lat.toFixed(6), lon: +at.lng.toFixed(6), zoom: +m.getZoom().toFixed(2), bearing: +m.getBearing().toFixed(1), background: base, metres_per_pixel: +(mpp / k).toFixed(3), complete, credit },

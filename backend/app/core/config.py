@@ -48,6 +48,7 @@ class AppSettings(BaseModel):
     workspace: str = ""  # folder of the personal workspace that is always there
     cases_root: str = Field(default_factory=lambda: str(default_cases_root()))
     examiner_name: str = ""
+    language: Literal["en", "ar"] = "en"  # of the screens, the reports and the bar in the browser
     project_timezone: str = ""  # for new projects; empty = the time zone of this PC
     tool_paths: ToolPaths = Field(default_factory=ToolPaths)
     phash_threshold: int = Field(default=8, ge=0, le=32)

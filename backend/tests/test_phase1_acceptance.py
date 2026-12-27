@@ -177,7 +177,7 @@ def test_report_csv_columns_stable_and_summary(client, analysed, open_case):
     assert float(riyadh["gps_lat"]) == pytest.approx(24.7136, abs=1e-6)
     assert "phash#" in next(x for x in rows if x["original_name"] == "near_dup_original.jpg")["duplicate_groups"]
     md = client.get("/api/analysis/files/summary.md").text
-    assert "# Analysis summary — Test Case" in md and "GPS-tagged items: 4" in md
+    assert "# Analysis summary — Test Case" in md and "Items with GPS: 4" in md
     assert "Indicators are heuristics" in md
     assert (Path(open_case["path"]) / "exports" / "report.csv").exists()
     actions = [i["action"] for i in client.get("/api/log", params={"limit": 50}).json()["items"]]

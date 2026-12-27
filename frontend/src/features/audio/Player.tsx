@@ -4,6 +4,7 @@ import { toast } from "@/lib/stores";
 import type { Selection } from "./Plot";
 import { fmtHz, fmtTime } from "./scale";
 import { useLive } from "./store";
+import { isolate, tr, tx } from "@/lib/i18n";
 
 interface Props {
   src: string;
@@ -64,7 +65,7 @@ export function usePlayer(src: string, duration: number, offset: number, selecti
     };
     const failed = () => {
       stop();
-      if (a.error && a.getAttribute("src")) toast.error("This sound cannot be played", a.error.message);
+      if (a.error && a.getAttribute("src")) toast.error(tr("This sound cannot be played"), a.error.message);
     };
     a.addEventListener("play", start);
     a.addEventListener("pause", stop);
@@ -117,7 +118,7 @@ export function usePlayer(src: string, duration: number, offset: number, selecti
     const { time } = useLive.getState();
     if (s && (time < s.t0 || time >= s.t1)) seek(s.t0);
     else if (time >= live.current.duration - 0.01) seek(0);
-    a.play().catch((e: Error) => e.name !== "AbortError" && toast.error("This sound cannot be played", e.message));
+    a.play().catch((e: Error) => e.name !== "AbortError" && toast.error(tr("This sound cannot be played"), e.message));
   }, [seek]);
   const stop = useCallback(() => {
     el.current!.pause();
@@ -129,7 +130,7 @@ export function usePlayer(src: string, duration: number, offset: number, selecti
 function Clock({ duration }: { duration: number }) {
   const time = useLive((s) => s.time);
   return (
-    <span className="tabular-nums" data-testid="clock">
+    <span className="tabular-nums" dir="ltr" data-testid="clock">
       <b className="text-[15px] font-semibold">{fmtTime(time)}</b> <span className="text-muted">/ {fmtTime(duration)}</span>
     </span>
   );
@@ -138,8 +139,8 @@ function Clock({ duration }: { duration: number }) {
 function Readout() {
   const c = useLive((s) => s.cursor);
   return (
-    <span className="ml-auto min-w-64 text-right text-muted tabular-nums" data-testid="readout">
-      {c ? `${fmtTime(c.t)}   ${fmtHz(c.f)}   ${c.db === null ? "no sound" : `${c.db.toFixed(1)} dBFS`}` : ""}
+    <span className="ms-auto min-w-64 text-end text-muted tabular-nums" data-testid="readout">
+      {c ? `${fmtTime(c.t)}   ${fmtHz(c.f)}   ${c.db === null ? tr("no sound") : isolate(`${c.db.toFixed(1)} dBFS`)}` : ""}
     </span>
   );
 }
@@ -149,14 +150,14 @@ export function PlayerBar(p: Props & { toggle: () => void; stop: () => void }) {
   const s = p.selection;
   return (
     <div className="flex h-12 shrink-0 items-center gap-2 border-t border-line bg-panel px-3 text-[12px]">
-      <button className="btn btn-primary w-9 px-0" onClick={p.toggle} aria-label={playing ? "Pause" : "Play"} title={`${playing ? "Pause" : "Play"} (Space)`}>
+      <button className="btn btn-primary w-9 px-0" onClick={p.toggle} aria-label={playing ? tr("Pause") : tr("Play")} title={tr("{0} (Space)", playing ? tr("Pause") : tr("Play"))}>
         {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
       </button>
-      <button className="btn btn-ghost w-8 px-0" onClick={p.stop} aria-label="Stop" title="Stop and go back">
+      <button className="btn btn-ghost w-8 px-0" onClick={p.stop} aria-label={tr("Stop")} title={tr("Stop and go back")}>
         <Square className="h-3.5 w-3.5 fill-current" />
       </button>
       <Clock duration={p.duration} />
-      <select className="input ml-1 h-7 w-20" aria-label="Playback speed" value={p.rate} onChange={(e) => p.onRate(Number(e.target.value))}>
+      <select className="input ms-1 h-7 w-20" aria-label={tr("Playback speed")} value={p.rate} onChange={(e) => p.onRate(Number(e.target.value))}>
         {[0.25, 0.5, 0.75, 1, 1.5, 2].map((r) => (
           <option key={r} value={r}>
             {r}×
@@ -164,27 +165,27 @@ export function PlayerBar(p: Props & { toggle: () => void; stop: () => void }) {
         ))}
       </select>
       {p.onListen && (
-        <div className="flex rounded-md border border-line-strong p-0.5" role="group" aria-label="Listen to">
+        <div className="flex rounded-md border border-line-strong p-0.5" role="group" aria-label={tr("Listen to")}>
           {(["A", "B"] as const).map((k) => (
-            <button key={k} aria-pressed={p.listen === k} title={`Listen to ${k}`} onClick={() => p.onListen!(k)} className={`h-6 w-7 rounded text-[12px] ${p.listen === k ? "bg-accent/15 text-accent" : "text-muted hover:text-fg"}`}>
+            <button key={k} aria-pressed={p.listen === k} title={tr("Listen to {0}", k)} onClick={() => p.onListen!(k)} className={`h-6 w-7 rounded text-[12px] ${p.listen === k ? "bg-accent/15 text-accent" : "text-muted hover:text-fg"}`}>
               {k}
             </button>
           ))}
         </div>
       )}
       {s && (
-        <div className="ml-1 flex items-center gap-1 rounded-md border border-line-strong bg-bg py-0.5 pr-0.5 pl-2.5" data-testid="selection">
+        <div className="ms-1 flex items-center gap-1 rounded-md border border-line-strong bg-bg py-0.5 pe-0.5 ps-2.5" data-testid="selection">
           <span className="whitespace-nowrap tabular-nums">
-            {fmtTime(s.t0, 0.01)} to {fmtTime(s.t1, 0.01)}, {fmtHz(Math.round(s.f0))} to {fmtHz(Math.round(s.f1))}
+            {tx("{0} to {1}, {2} to {3}", fmtTime(s.t0, 0.01), fmtTime(s.t1, 0.01), fmtHz(Math.round(s.f0)), fmtHz(Math.round(s.f1)))}
           </span>
-          <button className={`btn btn-ghost btn-sm ${p.loop ? "bg-accent/15 text-accent" : ""}`} aria-pressed={p.loop} onClick={() => p.onLoop(!p.loop)} title="Repeat the selected time">
-            <Repeat className="h-3.5 w-3.5" /> Loop
+          <button className={`btn btn-ghost btn-sm ${p.loop ? "bg-accent/15 text-accent" : ""}`} aria-pressed={p.loop} onClick={() => p.onLoop(!p.loop)} title={tr("Repeat the selected time")}>
+            <Repeat className="h-3.5 w-3.5" />{tr(" Loop")}
           </button>
           <button className="btn btn-ghost btn-sm" onClick={p.onZoomSelection}>
-            Zoom to it
+            {tr("Zoom to it")}
           </button>
-          <button className="btn btn-ghost btn-sm" onClick={p.onClearSelection} title="Clear the selection (Esc)">
-            Clear
+          <button className="btn btn-ghost btn-sm" onClick={p.onClearSelection} title={tr("Clear the selection (Esc)")}>
+            {tr("Clear")}
           </button>
         </div>
       )}

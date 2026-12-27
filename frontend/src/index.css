@@ -3,6 +3,11 @@
 @import "@fontsource-variable/ibm-plex-sans";
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/600.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
+@import "@fontsource-variable/changa";
 @import "tailwindcss";
 
 /*
@@ -35,9 +40,9 @@
   --color-danger: #ff9d52;
   --color-warn: #f2d94e;
   --color-ok: #5fd68b;
-  --font-sans: "IBM Plex Sans Variable", "Segoe UI", system-ui, sans-serif;
-  --font-display: "Big Shoulders Variable", "Bahnschrift Condensed", "Arial Narrow", sans-serif;
-  --font-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Big Shoulders Variable", "Changa Variable", "Bahnschrift Condensed", "Arial Narrow", sans-serif;
+  --font-mono: "IBM Plex Mono", "IBM Plex Sans Arabic", "Cascadia Mono", Consolas, monospace;
 }
 
 html,
@@ -110,16 +115,16 @@ table {
     @apply mb-3;
   }
   .markdown ul {
-    @apply list-disc pl-5;
+    @apply list-disc ps-5;
   }
   .markdown ol {
-    @apply list-decimal pl-5;
+    @apply list-decimal ps-5;
   }
   .markdown strong {
     @apply font-semibold text-fg;
   }
   .markdown :is(th, td) {
-    @apply border-b border-line py-1.5 pr-6 text-left align-top;
+    @apply border-b border-line py-1.5 pe-6 text-start align-top;
   }
   .markdown th {
     @apply font-medium text-faint;
@@ -132,6 +137,10 @@ table {
   }
   .btn-sm {
     @apply h-7 px-2 text-xs;
+  }
+  /* a long row of buttons drops its words, not its height, when the window gets narrow */
+  .icon-bar .btn {
+    @apply whitespace-nowrap;
   }
   .input {
     @apply h-8 w-full rounded-md border border-line-strong bg-bg px-2.5 text-[13px] text-fg placeholder:text-faint outline-none focus:border-accent/70 focus:ring-2 focus:ring-accent/20;
@@ -373,3 +382,86 @@ table {
   border-color: var(--color-line-strong);
   background: var(--color-panel);
 }
+
+/*
+ * Arabic: the page runs right to left. Numbers, sizes, file names and coordinates still read left to right (lib/bidi.ts
+ * marks them), and so do pictures, maps, charts and the timeline, which carry dir="ltr".
+ */
+@layer base {
+  [dir="rtl"] [data-ltr] {
+    direction: ltr;
+    unicode-bidi: isolate;
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
+  }
+  [dir="rtl"] [dir="ltr"] :where(p, span, div, button, label, a, h2, h3) {
+    unicode-bidi: plaintext;
+  }
+  [dir="rtl"] :where(input, textarea) {
+    unicode-bidi: plaintext;
+  }
+}
+/* Letters of a word are joined in Arabic, so no space goes between them. */
+html[lang="ar"] * {
+  letter-spacing: 0 !important;
+}
+/* The buttons, scale and credits of a map change sides with the rest of the page. */
+[dir="rtl"] :is(.maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right) {
+  right: auto;
+  left: 0;
+}
+[dir="rtl"] :is(.maplibregl-ctrl-top-left, .maplibregl-ctrl-bottom-left) {
+  left: auto;
+  right: 0;
+}
+[dir="rtl"] :is(.maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right) .maplibregl-ctrl {
+  float: left;
+  margin-right: 0;
+  margin-left: 10px;
+}
+[dir="rtl"] :is(.maplibregl-ctrl-top-left, .maplibregl-ctrl-bottom-left) .maplibregl-ctrl {
+  float: right;
+  margin-left: 0;
+  margin-right: 10px;
+}
+/* Arabic letters reach further above and below the line than Latin capitals. In the first layer, because there "important" wins over the sizes set on the titles. */
+@layer base {
+  [dir="rtl"] :is(.title, .markdown h1) {
+    line-height: 1.32 !important;
+  }
+}
+/* Icons that point somewhere point the other way. */
+[dir="rtl"] :is(.lucide-undo2, .lucide-undo-2, .lucide-redo2, .lucide-redo-2, .lucide-panel-right, .lucide-panel-left-close, .lucide-panel-left-open, .lucide-arrow-left, .lucide-arrow-right, .lucide-chevron-right, .lucide-external-link, .lucide-corner-down-left) {
+  transform: scaleX(-1);
+}
+[dir="rtl"] [dir="ltr"] :is(.lucide-chevron-right, .lucide-arrow-left, .lucide-arrow-right) {
+  transform: none;
+}
+
+[data-testid="viewer"] { container-type: inline-size; }
+@container (max-width: 1320px) {
+  .icon-bar .btn:not(.btn-primary) { font-size: 0; gap: 0; }
+}
+
+/* A marked element turns its own margins round as well, so they are put back on the side the page expects. */
+[dir="rtl"] [data-ltr].ms-0\.5:not([dir="ltr"] *) { margin-left: 0; margin-right: calc(var(--spacing) * 0.5); }
+[dir="rtl"] [data-ltr].ms-1:not([dir="ltr"] *) { margin-left: 0; margin-right: calc(var(--spacing) * 1); }
+[dir="rtl"] [data-ltr].ms-2:not([dir="ltr"] *) { margin-left: 0; margin-right: calc(var(--spacing) * 2); }
+[dir="rtl"] [data-ltr].ms-3:not([dir="ltr"] *) { margin-left: 0; margin-right: calc(var(--spacing) * 3); }
+[dir="rtl"] [data-ltr].ms-4:not([dir="ltr"] *) { margin-left: 0; margin-right: calc(var(--spacing) * 4); }
+[dir="rtl"] [data-ltr].ms-auto:not([dir="ltr"] *) { margin-left: 0; margin-right: auto; }
+[dir="rtl"] [data-ltr].me-1:not([dir="ltr"] *) { margin-right: 0; margin-left: calc(var(--spacing) * 1); }
+[dir="rtl"] [data-ltr].me-2:not([dir="ltr"] *) { margin-right: 0; margin-left: calc(var(--spacing) * 2); }
+[dir="rtl"] [data-ltr].me-3:not([dir="ltr"] *) { margin-right: 0; margin-left: calc(var(--spacing) * 3); }
+[dir="rtl"] [data-ltr].me-auto:not([dir="ltr"] *) { margin-right: 0; margin-left: auto; }
+[dir="rtl"] [data-ltr].ps-1\.5:not([dir="ltr"] *) { padding-left: 0; padding-right: calc(var(--spacing) * 1.5); }
+[dir="rtl"] [data-ltr].ps-2:not([dir="ltr"] *) { padding-left: 0; padding-right: calc(var(--spacing) * 2); }
+[dir="rtl"] [data-ltr].ps-4:not([dir="ltr"] *) { padding-left: 0; padding-right: calc(var(--spacing) * 4); }
+[dir="rtl"] [data-ltr].ps-5:not([dir="ltr"] *) { padding-left: 0; padding-right: calc(var(--spacing) * 5); }
+[dir="rtl"] [data-ltr].ps-8:not([dir="ltr"] *) { padding-left: 0; padding-right: calc(var(--spacing) * 8); }
+[dir="rtl"] [data-ltr].ps-9:not([dir="ltr"] *) { padding-left: 0; padding-right: calc(var(--spacing) * 9); }
+[dir="rtl"] [data-ltr].pe-1:not([dir="ltr"] *) { padding-right: 0; padding-left: calc(var(--spacing) * 1); }
+[dir="rtl"] [data-ltr].pe-2:not([dir="ltr"] *) { padding-right: 0; padding-left: calc(var(--spacing) * 2); }
+[dir="rtl"] [data-ltr].pe-3:not([dir="ltr"] *) { padding-right: 0; padding-left: calc(var(--spacing) * 3); }
+[dir="rtl"] [data-ltr].pe-4:not([dir="ltr"] *) { padding-right: 0; padding-left: calc(var(--spacing) * 4); }
+[dir="rtl"] [data-ltr].pe-6:not([dir="ltr"] *) { padding-right: 0; padding-left: calc(var(--spacing) * 6); }

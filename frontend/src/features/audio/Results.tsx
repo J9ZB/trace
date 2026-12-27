@@ -9,6 +9,8 @@ import { LineChart } from "./LineChart";
 import { MainsMap } from "./MainsMap";
 import { signed, fmtHz, fmtTime } from "./scale";
 import type { Exported, Result } from "./types";
+import { tr, tx } from "@/lib/i18n";
+import { autoName } from "@/lib/serverText";
 
 const A = "#199e90";
 const B = "#e0752d";
@@ -24,7 +26,7 @@ function MapButton({ hz }: { hz: 50 | 60 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="btn btn-sm my-2" onClick={() => setOpen(true)}><Globe className="h-3.5 w-3.5" /> Where is it {hz} Hz?</button>
+      <button className="btn btn-sm my-2" onClick={() => setOpen(true)}><Globe className="h-3.5 w-3.5" />{tx(" Where is it {0} Hz?", hz)}</button>
       {open && <MainsMap hz={hz} onClose={() => setOpen(false)} />}
     </>
   );
@@ -36,7 +38,7 @@ function Rows({ rows }: { rows: [string, ReactNode][] }) {
       {rows.map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="text-muted">{k}</dt>
-          <dd className="text-right tabular-nums">{v}</dd>
+          <dd className="text-end tabular-nums">{v}</dd>
         </div>
       ))}
     </dl>
@@ -48,11 +50,11 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
     <div className="overflow-x-auto">
       <table className="w-full text-[11.5px] tabular-nums">
         <thead>
-          <tr className="text-left text-muted">{head.map((h) => <th key={h} className="py-1 pr-2 font-medium">{h}</th>)}</tr>
+          <tr className="text-start text-muted">{head.map((h) => <th key={h} className="py-1 pe-2 font-medium">{h}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={i} className="border-t border-line">{r.map((c, j) => <td key={j} className="py-1 pr-2 align-top">{c}</td>)}</tr>
+            <tr key={i} className="border-t border-line">{r.map((c, j) => <td key={j} className="py-1 pe-2 align-top">{c}</td>)}</tr>
           ))}
         </tbody>
       </table>
@@ -60,7 +62,7 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   );
 }
 
-const db = (v: number | null, unit = "dBFS") => (v === null || v === undefined ? "not measurable" : `${v} ${unit}`);
+const db = (v: number | null, unit = "dBFS") => (v === null || v === undefined ? tr("not measurable") : `${v} ${unit}`);
 
 function Body({ r, onSeek }: { r: Result; onSeek: (t: number) => void }) {
   const q = r.result;
@@ -69,15 +71,15 @@ function Body({ r, onSeek }: { r: Result; onSeek: (t: number) => void }) {
       return (
         <Rows
           rows={[
-            ["Loudness", db(q.lufs, "LUFS")],
-            ["RMS level", db(q.rms_db)],
-            ["Peak", db(q.peak_db)],
-            ["Crest factor", db(q.crest_db, "dB")],
-            ["Noise floor", db(q.noise_floor_db)],
-            ["DC offset", q.dc_offset],
-            ["Clipped samples", q.clipped_samples.toLocaleString("en-US")],
-            ["Sample rate", `${q.sample_rate.toLocaleString("en-US")} Hz`],
-            ["Nyquist limit", fmtHz(q.nyquist_hz)],
+            [tr("Loudness"), db(q.lufs, tr("LUFS"))],
+            [tr("RMS level"), db(q.rms_db)],
+            [tr("Peak"), db(q.peak_db)],
+            [tr("Crest factor"), db(q.crest_db, "dB")],
+            [tr("Noise floor"), db(q.noise_floor_db)],
+            [tr("DC offset"), q.dc_offset],
+            [tr("Clipped samples"), q.clipped_samples.toLocaleString("en-US")],
+            [tr("Sample rate"), tr("{0} Hz", q.sample_rate.toLocaleString("en-US"))],
+            [tr("Nyquist limit"), fmtHz(q.nyquist_hz)],
           ]}
         />
       );
@@ -85,12 +87,12 @@ function Body({ r, onSeek }: { r: Result; onSeek: (t: number) => void }) {
       return q.found ? (
         <>
           <p className="mb-2">
-            Fundamental <b>{q.f0.toFixed(2)} Hz</b> with {q.partials.length} partials.
+            {tx("Fundamental {0} with {1} partials.", <b>{tx("{0} Hz", q.f0.toFixed(2))}</b>, q.partials.length)}
           </p>
-          <Table head={["#", "Frequency", "Level", "Off by"]} rows={q.partials.map((p: Record<string, number>) => [p.n, `${p.freq.toFixed(2)} Hz`, `${p.db.toFixed(1)} dB`, `${signed(p.off_hz)} Hz`])} />
+          <Table head={["#", tr("Frequency"), tr("Level"), tr("Off by")]} rows={q.partials.map((p: Record<string, number>) => [p.n, tr("{0} Hz", p.freq.toFixed(2)), `${p.db.toFixed(1)} dB`, tr("{0} Hz", signed(p.off_hz))])} />
         </>
       ) : (
-        <p>No harmonic series was found.</p>
+        <p>{tr("No harmonic series was found.")}</p>
       );
     case "enf":
       return (
@@ -98,25 +100,25 @@ function Body({ r, onSeek }: { r: Result; onSeek: (t: number) => void }) {
           <p className="mb-2">
             {q.found ? (
               <>
-                Mains hum near <b>{q.mains} Hz</b>, mean {q.mean_hz?.toFixed(4)} Hz, valid {Math.round(q.share * 100)} % of the time.
+                {tx("Mains hum near {0}, mean {1} Hz, valid {2} % of the time.", <b>{tx("{0} Hz", q.mains)}</b>, q.mean_hz?.toFixed(4), Math.round(q.share * 100))}
               </>
             ) : (
-              "No steady mains hum was found."
+              tr("No steady mains hum was found.")
             )}
           </p>
-          {q.found && <LineChart label="Mains frequency over time" x={q.trace.t} series={[{ name: "Recording", color: A, y: q.trace.f }]} fmtX={(t) => fmtTime(t, 1)} fmtY={(v) => v.toFixed(3)} minSpan={0.01} onPick={onSeek} />}
+          {q.found && <LineChart label={tr("Mains frequency over time")} x={q.trace.t} series={[{ name: tr("Recording"), color: A, y: q.trace.f }]} fmtX={(t) => fmtTime(t, 1)} fmtY={(v) => v.toFixed(3)} minSpan={0.01} onPick={onSeek} />}
           {q.found && (q.mains === 50 || q.mains === 60) && <MapButton hz={q.mains} />}
-          <Table head={["Harmonic", "Valid", "Median SNR"]} rows={q.harmonics.map((h: Record<string, number>) => [`${h.freq} Hz`, `${Math.round(h.share * 100)} %`, `${h.snr_db} dB`])} />
+          <Table head={[tr("Harmonic"), tr("Valid"), tr("Median SNR")]} rows={q.harmonics.map((h: Record<string, number>) => [tr("{0} Hz", h.freq), `${Math.round(h.share * 100)} %`, `${h.snr_db} dB`])} />
         </>
       );
     case "enf_compare":
       return (
         <>
           <p className="mb-2">
-            Best match {q.match_utc ? <>when the recording starts at <b>{q.match_utc}</b> by the reference clock</> : <>when the recording starts <b>{Math.abs(q.offset_s)} s</b> {q.offset_s < 0 ? "before" : "after"} the start of the reference</>}.
+            {tr("Best match ")}{q.match_utc ? <>{tx("when the recording starts at {0} by the reference clock", <b>{q.match_utc}</b>)}</> : <>{tx("when the recording starts {0} {1} the start of the reference", <b>{Math.abs(q.offset_s)} s</b>, q.offset_s < 0 ? tr("before") : tr("after"))}</>}.
           </p>
-          <LineChart label="Recording and reference" x={q.trace.map((_: unknown, i: number) => i)} series={[{ name: "Recording", color: A, y: q.trace }, { name: "Reference", color: B, y: q.reference }]} fmtX={(t) => `${t} s`} fmtY={(v) => v.toFixed(3)} minSpan={0.01} />
-          <Rows rows={[["RMS difference", `${q.rmse_hz} Hz`], ["Next best place", q.second_rmse_hz === null ? "none" : `${q.second_rmse_hz} Hz`], ["Correlation", q.correlation], ["Points compared", q.points]]} />
+          <LineChart label={tr("Recording and reference")} x={q.trace.map((_: unknown, i: number) => i)} series={[{ name: tr("Recording"), color: A, y: q.trace }, { name: tr("Reference"), color: B, y: q.reference }]} fmtX={(t) => `${t} s`} fmtY={(v) => v.toFixed(3)} minSpan={0.01} />
+          <Rows rows={[[tr("RMS difference"), tr("{0} Hz", q.rmse_hz)], [tr("Next best place"), q.second_rmse_hz === null ? "none" : tr("{0} Hz", q.second_rmse_hz)], [tr("Correlation"), q.correlation], [tr("Points compared"), q.points]]} />
         </>
       );
     case "environment":
@@ -125,37 +127,37 @@ function Body({ r, onSeek }: { r: Result; onSeek: (t: number) => void }) {
           <p className="mb-2">
             {q.rt60_s !== null ? (
               <>
-                Room echo (RT60) about <b>{q.rt60_s} s</b>, from {q.decays} stops (middle half {q.rt60_low} to {q.rt60_high} s).
+                {tx("Room echo (RT60) about {0}, from {1} stops (middle half {2} to {3} s).", <b>{q.rt60_s} s</b>, q.decays, q.rt60_low, q.rt60_high)}
               </>
             ) : (
-              `Too few clean stops to estimate the echo (${q.decays} found, 3 needed).`
+              tr("Too few clean stops to estimate the echo ({0} found, 3 needed).", q.decays)
             )}
           </p>
-          <Table head={["Band", "Energy", "Mean", "Quietest 10 %"]} rows={q.bands.map((b: Record<string, number>) => [fmtHz(b.hz), `${(b.share * 100).toFixed(1)} %`, `${b.mean_db.toFixed(1)} dB`, `${b.floor_db.toFixed(1)} dB`])} />
+          <Table head={[tr("Band"), tr("Energy"), tr("Mean"), tr("Quietest 10 %")]} rows={q.bands.map((b: Record<string, number>) => [fmtHz(b.hz), `${(b.share * 100).toFixed(1)} %`, `${b.mean_db.toFixed(1)} dB`, `${b.floor_db.toFixed(1)} dB`])} />
         </>
       );
     case "resampling":
       return q.found ? (
         <p>
-          The spectrum ends near <b>{fmtHz(q.cutoff_hz)}</b>, {q.drop_db} dB down, although the file could hold up to {fmtHz(q.nyquist_hz)}.
-          {q.likely_rate && <> Likely upsampled from <b>{q.likely_rate / 1000} kHz</b>, or limited by a codec or filter.</>}
+          {tx("The spectrum ends near {0}, {1} dB down, although the file could hold up to {2}.", <b>{fmtHz(q.cutoff_hz)}</b>, q.drop_db, fmtHz(q.nyquist_hz))}
+          {q.likely_rate && <>{tx(" Likely upsampled from {0}, or limited by a codec or filter.", <b>{tx("{0} kHz", q.likely_rate / 1000)}</b>)}</>}
         </p>
       ) : (
-        <p>No steep cut-off below {fmtHz(q.nyquist_hz)} (Nyquist limit) was found.</p>
+        <p>{tx("No steep cut-off below {0} (Nyquist limit) was found.", fmtHz(q.nyquist_hz))}</p>
       );
     case "edits":
       return (
         <>
           <p className="mb-2">
-            {q.found ? `${plural(q.candidates.length, "place")} to listen to. ` : "No possible cuts were found. "}
+            {q.found ? tr("{0} to listen to. ", plural(q.candidates.length, "place")) : tr("No possible cuts were found. ")}
             {q.phase_note}
           </p>
           {q.found && (
             <Table
-              head={["Time", "Signs", "Confidence"]}
+              head={[tr("Time"), tr("Signs"), tr("Confidence")]}
               rows={q.candidates.map((c: { t: number; confidence: string; signs: Record<string, number | string>[] }) => [
                 <button key="t" className="text-accent hover:underline" onClick={() => onSeek(c.t)}>{fmtTime(c.t, 0.01)}</button>,
-                c.signs.map((s) => (s.kind === "noise" ? `noise floor ${Number(s.change_db) > 0 ? "+" : ""}${s.change_db} dB` : `hum phase jump ${s.jump_deg}°`)).join(", "),
+                c.signs.map((s) => (s.kind === "noise" ? tr("noise floor {0}{1} dB", Number(s.change_db) > 0 ? "+" : "", s.change_db) : tr("hum phase jump {0}°", s.jump_deg))).join(", "),
                 c.confidence,
               ])}
             />
@@ -169,8 +171,8 @@ function Body({ r, onSeek }: { r: Result; onSeek: (t: number) => void }) {
             <div key={i.name}>
               <div className="flex items-baseline gap-2">
                 <span className="flex-1 font-medium">{i.name}</span>
-                <span className="tabular-nums">{i.value === null ? "not found" : `${i.value} ${i.unit}`}</span>
-                <span className={`chip ${i.flag ? "bg-warn/15 text-warn" : "bg-raised text-muted"}`}>{i.flag === null ? "no limit" : i.flag ? "flagged" : "not flagged"}</span>
+                <span className="tabular-nums">{i.value === null ? tr("not found") : `${i.value} ${i.unit}`}</span>
+                <span className={`chip ${i.flag ? "bg-warn/15 text-warn" : "bg-raised text-muted"}`}>{i.flag === null ? tr("no limit") : i.flag ? tr("flagged") : tr("not flagged")}</span>
               </div>
               <p className="text-xs text-muted">{i.rule} {i.innocent}</p>
             </div>
@@ -213,27 +215,27 @@ export function ResultCard({ r, evidenceId, shown, onShow, inReport, onReport, o
     <article className="panel p-3 text-[12.5px]" data-testid={`result-${r.kind}`}>
       <header className="mb-2 flex items-center gap-2">
         {r.kind === "ai" && <FlaskConical className="h-3.5 w-3.5 text-warn" />}
-        <h3 className="flex-1 font-semibold">{r.title}</h3>
-        {conf && <span className={`chip ${CONF[conf]}`}>{conf === "none" ? "no confidence" : `${conf} confidence`}</span>}
+        <h3 className="flex-1 font-semibold">{autoName(r.title)}</h3>
+        {conf && <span className={`chip ${CONF[conf]}`}>{conf === "none" ? tr("no confidence") : tr("{0} confidence", conf)}</span>}
       </header>
       <Body r={r} onSeek={onSeek} />
-      {(conf || r.result.caveats) && <p className="mt-2 text-xs text-muted">Indicator, not proof. {r.result.caveats?.[0]}</p>}
+      {(conf || r.result.caveats) && <p className="mt-2 text-xs text-muted">{tx("Indicator, not proof. {0}", r.result.caveats?.[0])}</p>}
       <details className="mt-2 text-xs text-muted">
-        <summary className="cursor-pointer hover:text-fg">Method and settings</summary>
+        <summary className="cursor-pointer hover:text-fg">{tr("Method and settings")}</summary>
         <p className="mt-1">{r.result.method}</p>
         {r.result.caveats?.slice(1).map((c: string) => <p key={c} className="mt-1">{c}</p>)}
         <p className="mt-1">
-          Channel {r.channel}, {r.recipe.length ? `${plural(r.recipe.length, "edit")} applied` : "original sound"}, {Object.entries(r.settings).filter(([k]) => k !== "reference_sha256").map(([k, v]) => `${k} ${v}`).join(", ")}
+          {tx("Channel {0}, {1}, {2}", r.channel, r.recipe.length ? tr("{0} applied", plural(r.recipe.length, "edit")) : tr("original sound"), Object.entries(r.settings).filter(([k]) => k !== "reference_sha256").map(([k, v]) => `${k} ${v}`).join(", "))}
         </p>
       </details>
       <footer className="mt-2 flex flex-wrap items-center gap-1 border-t border-line pt-2">
-        <label className="mr-auto flex items-center gap-1.5 text-xs text-muted">
-          <input type="checkbox" className="accent-[var(--color-accent)]" checked={inReport} onChange={(e) => onReport(e.target.checked)} /> In report
+        <label className="me-auto flex items-center gap-1.5 text-xs text-muted">
+          <input type="checkbox" className="accent-[var(--color-accent)]" checked={inReport} onChange={(e) => onReport(e.target.checked)} />{tr(" In report")}
         </label>
         {r.kind === "enf" && r.result.found && (
           <>
-            <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => file.current?.click()} title="CSV with time (seconds or ISO date-time) and frequency">
-              <Upload className="h-3.5 w-3.5" /> Compare with reference
+            <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => file.current?.click()} title={tr("CSV with time (seconds or ISO date-time) and frequency")}>
+              <Upload className="h-3.5 w-3.5" />{tr(" Compare with reference")}
             </button>
             <input
               ref={file}
@@ -244,21 +246,21 @@ export function ResultCard({ r, evidenceId, shown, onShow, inReport, onReport, o
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 e.target.value = "";
-                if (f) void run(async () => { await post(`/api/audio/${evidenceId}/enf-compare`, { result_id: r.id, name: f.name, csv: await f.text() }); await refresh(); }, "The reference could not be compared");
+                if (f) void run(async () => { await post(`/api/audio/${evidenceId}/enf-compare`, { result_id: r.id, name: f.name, csv: await f.text() }); await refresh(); }, tr("The reference could not be compared"));
               }}
             />
           </>
         )}
         {onShow && (
-          <button className="btn btn-ghost btn-sm" onClick={onShow} aria-pressed={shown} title={shown ? "Hide on the spectrogram" : "Show on the spectrogram"} aria-label={shown ? "Hide on the spectrogram" : "Show on the spectrogram"}>
+          <button className="btn btn-ghost btn-sm" onClick={onShow} aria-pressed={shown} title={shown ? tr("Hide on the spectrogram") : tr("Show on the spectrogram")} aria-label={shown ? tr("Hide on the spectrogram") : tr("Show on the spectrogram")}>
             {shown ? <Eye className="h-3.5 w-3.5 text-accent" /> : <EyeOff className="h-3.5 w-3.5" />}
           </button>
         )}
         <PinButton kind="audio" id={r.id} small />
-        <button className="btn btn-ghost btn-sm" disabled={busy} title="Export as CSV" aria-label="Export as CSV" onClick={() => run(async () => onExported(await post<Exported>(`/api/audio/${evidenceId}/export/result/${r.id}`)), "Export failed")}>
+        <button className="btn btn-ghost btn-sm" disabled={busy} title={tr("Export as CSV")} aria-label={tr("Export as CSV")} onClick={() => run(async () => onExported(await post<Exported>(`/api/audio/${evidenceId}/export/result/${r.id}`)), tr("Export failed"))}>
           <Download className="h-3.5 w-3.5" />
         </button>
-        <button className="btn btn-ghost btn-sm" disabled={busy} title="Delete this result" aria-label="Delete this result" onClick={() => run(async () => { await api(`/api/audio/${evidenceId}/results/${r.id}`, { method: "DELETE" }); await refresh(); }, "Could not delete")}>
+        <button className="btn btn-ghost btn-sm" disabled={busy} title={tr("Delete this result")} aria-label={tr("Delete this result")} onClick={() => run(async () => { await api(`/api/audio/${evidenceId}/results/${r.id}`, { method: "DELETE" }); await refresh(); }, tr("Could not delete"))}>
           <Trash2 className="h-3.5 w-3.5" />
         </button>
       </footer>

@@ -1,3 +1,5 @@
+import { tr } from "@/lib/i18n";
+
 export interface SkyPicture {
   url: string;
   corners: [[number, number], [number, number], [number, number], [number, number]];
@@ -23,7 +25,7 @@ export async function skyPicture(lat: number, lon: number, on: string, name: str
   const res = await fetch(`/api/where/satellite?${q}`, { signal });
   if (!res.ok) {
     const answer = (await res.json().catch(() => null)) as { detail?: unknown } | null;
-    throw new Error(typeof answer?.detail === "string" ? answer.detail : "The satellite picture could not be loaded");
+    throw new Error(typeof answer?.detail === "string" ? answer.detail : tr("The satellite picture could not be loaded"));
   }
   const box = JSON.parse(res.headers.get("X-Box") ?? "") as [number, number, number, number];
   const [s, w, n, e] = box;

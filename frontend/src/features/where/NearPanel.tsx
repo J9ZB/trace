@@ -9,6 +9,8 @@ import { get, post } from "@/lib/api";
 import { errorMessage, plural } from "@/lib/format";
 import { useWhere, useWhereState, type Thing } from "./store";
 import type { NearResult } from "./types";
+import { tr, tx } from "@/lib/i18n";
+import { thingName } from "@/lib/serverText";
 
 const LARGEST = 60_000;
 export type Box = [number, number, number, number];
@@ -20,7 +22,7 @@ export const boxOf = (m: MlMap): Box => {
 };
 /** the same rule as on the server */
 export const areaOf = ([s, w, n, e]: Box) => (n - s) * 111.32 * (e - w) * 111.32 * Math.max(0, Math.cos(((s + n) / 2) * (Math.PI / 180)));
-const metres = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`);
+const metres = (m: number) => (m < 1000 ? tr("{0} m", Math.round(m)) : tr("{0} km", (m / 1000).toFixed(1)));
 
 interface Props {
   map: MlMap | null;
@@ -51,7 +53,7 @@ export function NearPanel({ map, result, chosen, onResult, onChoose }: Props) {
   const area = box ? areaOf(box) : Infinity;
   const empty = things.some((t) => !t.key && !t.name.trim());
   const far = things.slice(1).some((t) => !(Number(t.within) >= 1 && Number(t.within) <= 5000));
-  const why = area > LARGEST ? "Zoom in further: the map shows too large an area to search." : empty ? "Choose a type or enter a name in every row." : far ? "The distance must be between 1 and 5,000 metres." : "";
+  const why = area > LARGEST ? tr("Zoom in further: the map shows too large an area to search.") : empty ? tr("Choose a type or enter a name in every row.") : far ? tr("The distance must be between 1 and 5,000 metres.") : "";
   const ask = async () => {
     if (!map) return;
     setBusy(true);
@@ -67,50 +69,48 @@ export function NearPanel({ map, result, chosen, onResult, onChoose }: Props) {
   if (kinds.error) return <ErrorState error={kinds.error} onRetry={() => void kinds.refetch()} />;
   return (
     <div className="space-y-5 p-5">
-      <PlaceSearch label="Move the map to" lat={null} lon={null} testid="near-place" hint="The search covers what the map shows." onFound={(lat, lon) => map?.jumpTo({ center: [lon, lat], zoom: 12 })} />
+      <PlaceSearch label={tr("Move the map to")} lat={null} lon={null} testid="near-place" hint={tr("The search covers what the map shows.")} onFound={(lat, lon) => map?.jumpTo({ center: [lon, lat], zoom: 12 })} />
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (!why && !busy) void ask(); }}>
         {things.map((t, i) => (
           <fieldset key={i} className="border-t border-line pt-3">
-            <legend className="sr-only">Place {i + 1}</legend>
+            <legend className="sr-only">{tx("Place {0}", i + 1)}</legend>
             <div className="mb-1.5 flex min-h-8 items-center gap-2 text-[13px]">
-              {i === 0 ? <span className="font-semibold">Find a</span> : (
-                <><span className="font-semibold">within</span><input className="input w-20 !py-1 tabular-nums" inputMode="numeric" aria-label={`Metres to place ${i + 1}`} value={t.within} onChange={(e) => change(i, { within: e.target.value.replace(/[^\d]/g, "").slice(0, 4) })} /><span>metres of a</span></>
+              {i === 0 ? <span className="font-semibold">{tr("Find a")}</span> : (
+                <><span className="font-semibold">{tr("within")}</span><input className="input w-20 !py-1 tabular-nums" inputMode="numeric" aria-label={tr("Metres to place {0}", i + 1)} value={t.within} onChange={(e) => change(i, { within: e.target.value.replace(/[^\d]/g, "").slice(0, 4) })} /><span>{tr("metres of a")}</span></>
               )}
-              {things.length > 1 && i > 0 && <button type="button" className="btn btn-ghost btn-sm ms-auto" aria-label={`Remove place ${i + 1}`} onClick={() => set({ things: things.filter((_, k) => k !== i) })}><X className="h-3.5 w-3.5" /></button>}
+              {things.length > 1 && i > 0 && <button type="button" className="btn btn-ghost btn-sm ms-auto" aria-label={tr("Remove place {0}", i + 1)} onClick={() => set({ things: things.filter((_, k) => k !== i) })}><X className="h-3.5 w-3.5" /></button>}
             </div>
             <div className="grid grid-cols-2 gap-1.5">
-              <select className="input" aria-label={`Type of place ${i + 1}`} value={t.key} onChange={(e) => change(i, { key: e.target.value })}>
-                <option value="">Anything named</option>
-                {kinds.data?.map((k) => <option key={k.key} value={k.key}>{k.name}</option>)}
+              <select className="input" aria-label={tr("Type of place {0}", i + 1)} value={t.key} onChange={(e) => change(i, { key: e.target.value })}>
+                <option value="">{tr("Anything named")}</option>
+                {kinds.data?.map((k) => <option key={k.key} value={k.key}>{thingName(k.name)}</option>)}
               </select>
-              <input className="input" dir="auto" aria-label={`Name of place ${i + 1}`} maxLength={60} value={t.name} placeholder={t.key ? "Name (optional)" : "Name"} onChange={(e) => change(i, { name: e.target.value })} />
+              <input className="input" dir="auto" aria-label={tr("Name of place {0}", i + 1)} maxLength={60} value={t.name} placeholder={t.key ? tr("Name (optional)") : tr("Name")} onChange={(e) => change(i, { name: e.target.value })} />
             </div>
           </fieldset>
         ))}
-        {things.length < 4 && <button type="button" className="btn btn-sm" onClick={() => set({ things: [...things, { key: "", name: "", within: "200" }] })}><Plus className="h-3.5 w-3.5" /> Add another place</button>}
-        <button className="btn btn-primary btn-lg w-full" disabled={!!why || busy || !map}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} {busy ? "Searching" : "Search this area"}</button>
-        <p className="text-xs leading-relaxed text-muted" data-testid="near-area">{why || `${area < 1 ? "Less than 1" : Math.round(area).toLocaleString("en-US")} km² on the map. The area and your search are sent to a public OpenStreetMap server.`}</p>
+        {things.length < 4 && <button type="button" className="btn btn-sm" onClick={() => set({ things: [...things, { key: "", name: "", within: "200" }] })}><Plus className="h-3.5 w-3.5" />{tr(" Add another place")}</button>}
+        <button className="btn btn-primary btn-lg w-full" disabled={!!why || busy || !map}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} {busy ? tr("Searching") : tr("Search this area")}</button>
+        <p className="text-xs leading-relaxed text-muted" data-testid="near-area">{why || tr("{0} km² on the map. The area and your search are sent to a public OpenStreetMap server.", area < 1 ? tr("Less than 1") : Math.round(area).toLocaleString("en-US"))}</p>
         {problem && <p className="text-[13px] text-danger" role="alert">{problem}</p>}
       </form>
       {result && (
         <section className="border-t border-line pt-4">
-          <h2 className="title text-[26px] !leading-none" data-testid="near-count">{result.found ? plural(result.found, "place") : "Nothing found"}</h2>
+          <h2 className="title text-[26px] !leading-none" data-testid="near-count">{result.found ? plural(result.found, "place") : tr("Nothing found")}</h2>
           <p className="mt-1.5 text-xs leading-relaxed text-muted">
-            {result.found ? (result.found > result.groups.length ? `The ${result.groups.length} closest groups are shown. ` : "") : "Try a larger distance or another area. "}
-            {result.cut && "The area holds more than Trace reads at once, so some are missing: zoom in. "}
-            OpenStreetMap is not complete, so some places may be missing.{result.data_from && ` Data from ${result.data_from.slice(0, 10)}.`}
+            {tx("{0}{1}OpenStreetMap is not complete, so some places may be missing.{2}", result.found ? (result.found > result.groups.length ? tr("The {0} closest groups are shown. ", result.groups.length) : "") : tr("Try a larger distance or another area. "), result.cut && tr("The area holds more than Trace reads at once, so some are missing: zoom in. "), result.data_from && tr(" Data from {0}.", result.data_from.slice(0, 10)))}
           </p>
           <ol className="mt-3" data-testid="near-list">
             {result.groups.map((g, i) => (
               <li key={`${g.osm}-${i}`} className={`border-b border-line ${chosen === i ? "bg-raised" : ""}`}>
                 <button className="flex w-full gap-3 px-2 py-2.5 text-start hover:bg-raised" aria-pressed={chosen === i} onClick={() => onChoose(i)}>
                   <span className="w-5 shrink-0 text-[13px] text-muted tabular-nums">{i + 1}</span>
-                  <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-medium" dir="auto">{g.name || g.thing}</span>{g.near.map((n, k) => <span key={k} className="block truncate text-xs text-muted" dir="auto">{metres(n.distance_m)} to {n.name || n.thing}</span>)}</span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-medium" dir="auto">{g.name || thingName(g.thing)}</span>{g.near.map((n, k) => <span key={k} className="block truncate text-xs text-muted" dir="auto">{tx("{0} to {1}", metres(n.distance_m), n.name || thingName(n.thing))}</span>)}</span>
                 </button>
                 {chosen === i && (
                   <div className="flex gap-1.5 px-2 pb-2.5 ps-10">
-                    <Link className="btn btn-sm" to={`/landmark?${new URLSearchParams({ lat: String(g.lat), lon: String(g.lon), label: g.name || g.thing, how: `Found by what stands together: ${result.asked.join(", ")} (OpenStreetMap)` })}`}><MapPin className="h-3.5 w-3.5" /> Add a pin</Link>
-                    <a className="btn btn-sm" href={g.osm} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /> OpenStreetMap</a>
+                    <Link className="btn btn-sm" to={`/landmark?${new URLSearchParams({ lat: String(g.lat), lon: String(g.lon), label: g.name || thingName(g.thing), how: `Found by what stands together: ${result.asked.join(", ")} (OpenStreetMap)` })}`}><MapPin className="h-3.5 w-3.5" />{tr(" Add a pin")}</Link>
+                    <a className="btn btn-sm" href={g.osm} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" />{tr(" OpenStreetMap")}</a>
                   </div>
                 )}
               </li>

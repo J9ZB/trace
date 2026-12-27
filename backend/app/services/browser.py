@@ -24,6 +24,7 @@ from urllib.parse import urldefrag
 from sqlmodel import col, select
 
 from app.core import case as case_mod
+from app.core.arabic import Words
 from app.core.case import CaseContext
 from app.core.jobs import JobCancelled, JobContext, JobError, job_to_dict, manager
 from app.core.ws import hub
@@ -33,9 +34,19 @@ from app.services import chromium
 
 WORLD = "trace"
 BAR_JS = (Path(__file__).parent / "browser_bar.js").read_text(encoding="utf-8")
+BAR_WORDS = ("Highlight", "Save the selected text with the address and the time", "Select some text on the page first",
+             "Save page", "Save this page as a picture, HTML and MHTML", "Hide", "Make this bar small",
+             "Saving this page…")
 ZOOMS = (0.5, 3.0)
 MAX_TABS = 20
 T = TypeVar("T")
+
+
+def bar_script() -> str:
+    """The bar in the language of Trace. A tab keeps the language it was opened with."""
+    t = Words()
+    words = {w: t(w) for w in BAR_WORDS} if t.rtl else {}
+    return f"globalThis.traceWords = {json.dumps(words)};\n{BAR_JS}"
 
 
 class BrowserError(Exception):
@@ -189,19 +200,20 @@ class BrowserWindow:
         page.on("framenavigated", lambda f: self._spawn(self._moved(tab)) if f == page.main_frame else None)
         page.on("domcontentloaded", lambda *_: self._spawn(self._settled(tab, loading=True)))
         page.on("load", lambda *_: self._spawn(self._settled(tab, loading=False)))
+        bar = bar_script()
         try:
             tab.cdp = cdp = await self._context.new_cdp_session(page)
             cdp.on("Runtime.bindingCalled", lambda e: self._called(tab, e))
             await cdp.send("Runtime.enable")
             await cdp.send("Runtime.addBinding", {"name": "traceSay", "executionContextName": WORLD})
             await cdp.send("Page.enable")
-            await cdp.send("Page.addScriptToEvaluateOnNewDocument", {"source": BAR_JS, "worldName": WORLD})
+            await cdp.send("Page.addScriptToEvaluateOnNewDocument", {"source": bar, "worldName": WORLD})
             # a pop-up can already show its page: give that document the bar too
             tree = await cdp.send("Page.getFrameTree")
             made = await cdp.send("Page.createIsolatedWorld", {
                 "frameId": tree["frameTree"]["frame"]["id"], "worldName": WORLD})
             tab.world = made["executionContextId"]
-            await cdp.send("Runtime.evaluate", {"expression": BAR_JS, "contextId": tab.world})
+            await cdp.send("Runtime.evaluate", {"expression": bar, "contextId": tab.world})
         finally:
             tab.ready.set()
         self.tell()
@@ -267,6 +279,9 @@ class BrowserWindow:
             raise BrowserError("The page did not allow this")
         return r["result"].get("value")
 
+    async def note(self, tab: Tab, text: str) -> None:
+        await self.bar(tab, f"note({json.dumps(Words().known(text))})")
+
     async def _heard(self, tab: Tab, m: dict[str, Any]) -> None:
         if m["do"] == "front":
             if self.active != tab.id:
@@ -275,15 +290,15 @@ class BrowserWindow:
         elif m["do"] == "highlight":
             try:
                 n = await self._keep(tab, m)
-                await self.bar(tab, f"note({json.dumps(f'Highlight saved ({n} on this page)')})")
+                await self.note(tab, f"Highlight saved ({n} on this page)")
             except (cap.CaptureError, BrowserError) as exc:
-                await self.bar(tab, f"note({json.dumps(str(exc))})")
+                await self.note(tab, str(exc))
         elif m["do"] == "record":
             try:
                 record(self, tab.id)
             except BrowserError as exc:
                 await self.bar(tab, "busy(false)")
-                await self.bar(tab, f"note({json.dumps(str(exc))})")
+                await self.note(tab, str(exc))
 
     async def _keep(self, tab: Tab, m: dict[str, Any]) -> int:
         url = tab.page.url
@@ -506,7 +521,7 @@ def record(w: BrowserWindow, tid: int, account_id: int | None = None) -> dict[st
 
     async def _answer(text: str) -> None:
         await w.bar(tab, "busy(false)")
-        await w.bar(tab, f"note({json.dumps(text)})")
+        await w.note(tab, text)
 
     def load(_url: str, work: Path, job: JobContext | None) -> dict[str, Any]:
         if job:

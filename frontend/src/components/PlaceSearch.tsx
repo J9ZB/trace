@@ -4,6 +4,7 @@ import { Field } from "./ui";
 import { post, project } from "@/lib/api";
 import { formatDecimal } from "@/lib/geo";
 import { errorMessage } from "@/lib/format";
+import { tr } from "@/lib/i18n";
 
 interface Props {
   label: string;
@@ -16,7 +17,7 @@ interface Props {
 }
 
 /** A place by name, coordinates or map link. Only a name is sent out, to OpenStreetMap. */
-export function PlaceSearch({ label, lat, lon, testid, hint = "Or click the map.", onFound }: Props) {
+export function PlaceSearch({ label, lat, lon, testid, hint = tr("Or click the map."), onFound }: Props) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState("");
@@ -41,8 +42,8 @@ export function PlaceSearch({ label, lat, lon, testid, hint = "Or click the map.
       <Field label={label}>
         <span className="relative block">
           <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" aria-hidden />
-          <input className="input !ps-8 !pe-14" dir="auto" aria-label={label} value={text} onChange={(e) => { setText(e.target.value); setFailed(""); }} placeholder={lat === null ? "Name, coordinates or map link" : "Another place"} />
-          {text.trim() && <button className="btn btn-sm btn-primary absolute end-1 top-1/2 -translate-y-1/2" disabled={busy}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Go"}</button>}
+          <input className="input !ps-8 !pe-14" aria-label={label} value={text} onChange={(e) => { setText(e.target.value); setFailed(""); }} placeholder={lat === null ? tr("Name, coordinates or map link") : tr("Another place")} />
+          {text.trim() && <button className="btn btn-sm btn-primary absolute end-1 top-1/2 -translate-y-1/2" disabled={busy}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : tr("Go")}</button>}
         </span>
       </Field>
       {failed ? <p className="mt-1.5 text-xs text-danger" role="alert">{failed}</p> : (

@@ -3,6 +3,7 @@ import { ApiError, get as apiGet, post } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
 import { toast } from "@/lib/stores";
 import { DEFAULT_SIZE, diff, emptySnap, removeItems, type Card, type CardInfo, type CardType, type Group, type Snap, type Thread } from "./model";
+import { tr } from "@/lib/i18n";
 
 /** Board state. Every edit replaces the snapshot, so undo is "put the old snapshot back" and saving is
  *  "send the difference between what the server has and what is on screen". */
@@ -100,12 +101,12 @@ export const useBoard = create<BoardStore>((set, get) => {
       } catch (e) {
         if (gen !== generation) return false;
         if (e instanceof ApiError && e.status === 409) {
-          toast.error("Board reloaded", `${errorMessage(e)}. The latest saved board is shown; your last unsaved edit was not kept.`);
+          toast.error(tr("Board reloaded"), tr("{0}. The latest saved board is shown; your last unsaved edit was not kept.", errorMessage(e)));
           await fetchBoard();
           return false;
         }
         set({ save: "error", saveError: errorMessage(e) });
-        if (e instanceof ApiError && e.status < 500) toast.error("The board could not be saved", errorMessage(e));
+        if (e instanceof ApiError && e.status < 500) toast.error(tr("The board could not be saved"), errorMessage(e));
         // the server may only be restarting: keep the edits and try again
         if (!(e instanceof ApiError) || e.status >= 500) schedule(5000);
         return false;
@@ -133,7 +134,7 @@ export const useBoard = create<BoardStore>((set, get) => {
     leave: async () => {
       const gen = generation;
       if (get().loaded && !(await get().flush()) && get().save === "error") {
-        toast.error("The board is not saved yet", "Your last edits are kept while Trace stays open, and saving is tried again.");
+        toast.error(tr("The board is not saved yet"), tr("Your last edits are kept while Trace stays open, and saving is tried again."));
         return;
       }
       if (gen !== generation) return; // opened again meanwhile
@@ -185,7 +186,7 @@ export const useBoard = create<BoardStore>((set, get) => {
 
     send: async (casePath, type, refId, data) => {
       while (running) await running;
-      if (get().loaded && !(await get().flush())) throw new Error("The board has unsaved changes");
+      if (get().loaded && !(await get().flush())) throw new Error(tr("The board has unsaved changes"));
       while (running) await running;
       const gen = generation;
       const request = post<{ card: Card; info: Record<string, CardInfo>; revision: number }>("/api/board/send", { case: casePath, type, ref_id: refId, data, ...DEFAULT_SIZE[type] });
@@ -223,6 +224,6 @@ export const deleteItems = (ids: { cards?: string[]; groups?: string[]; edges?: 
 export async function settleBoard(): Promise<boolean> {
   const b = useBoard.getState();
   if (!b.loaded || (await b.flush()) || useBoard.getState().save !== "error") return true;
-  toast.error("The board is not saved yet", "Open the board, undo the last change, then try again.");
+  toast.error(tr("The board is not saved yet"), tr("Open the board, undo the last change, then try again."));
   return false;
 }

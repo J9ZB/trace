@@ -4,6 +4,7 @@ import { ApiError, get, post, type Job } from "@/lib/api";
 import { waitForJob } from "@/lib/ws";
 import { toScale, type FreqScale, type View } from "./scale";
 import { caseUrl } from "@/lib/caseSwitch";
+import { tr } from "@/lib/i18n";
 
 export type Channel = "mono" | "left" | "right" | "mid" | "side";
 export type Shape = "line" | "free" | "rect" | "note" | "measure";
@@ -141,10 +142,10 @@ export async function prepareSound(id: number, recipe: Step[], onJob: (jobId: st
     for (let i = 0; i < 3 && !r.sound && r.job; i++) {
       onJob(r.job.id);
       const job = await waitForJob(r.job.id);
-      if (job.status !== "done") throw new Error(job.error || "Preparing the sound was cancelled");
+      if (job.status !== "done") throw new Error(job.error || tr("Preparing the sound was cancelled"));
       r = await ask();
     }
-    if (!r.sound) throw new Error("The sound could not be prepared");
+    if (!r.sound) throw new Error(tr("The sound could not be prepared"));
     return r.sound;
   } finally {
     onJob(null);

@@ -1,4 +1,5 @@
 import raw from "./countries.json";
+import { isolate, rtl, tr } from "@/lib/i18n";
 
 export interface Country {
   code: string;
@@ -14,8 +15,29 @@ export interface Country {
   script: string[] | null;
 }
 const data = raw as unknown as { words: Record<"speech" | "script" | "money", Record<string, string>>; countries: Country[] };
+if (rtl) inArabic();
 export const COUNTRIES = data.countries;
 export const WORDS = data.words;
+
+/** The file has English names; the browser knows nearly all of them in Arabic, and the rest stay English. */
+function inArabic() {
+  const names = (type: "region" | "language" | "script" | "currency") => {
+    const list = new Intl.DisplayNames("ar", { type, fallback: "none" });
+    return (code: string, english: string) => {
+      try {
+        return list.of(code) ?? tr(english);
+      } catch {
+        return tr(english);
+      }
+    };
+  };
+  const region = names("region");
+  for (const c of data.countries) c.name = region(c.code, c.name);
+  for (const [kind, type] of [["speech", "language"], ["script", "script"], ["money", "currency"]] as const) {
+    const name = names(type);
+    for (const [code, english] of Object.entries(data.words[kind])) data.words[kind][code] = name(code, english);
+  }
+}
 
 export type Kind = "side" | "half" | "hz" | "plug" | "script" | "speech" | "money" | "phone" | "web";
 export interface Clue {
@@ -31,15 +53,15 @@ export interface Clue {
 }
 
 export const KIND: Record<Kind, string> = {
-  side: "Side of the road",
-  half: "Half of the world",
-  hz: "Mains hum",
-  plug: "Socket",
-  script: "Letters",
-  speech: "Language",
-  money: "Money",
-  phone: "Phone code",
-  web: "Web ending",
+  side: tr("Side of the road"),
+  half: tr("Half of the world"),
+  hz: tr("Mains hum"),
+  plug: tr("Socket"),
+  script: tr("Letters"),
+  speech: tr("Language"),
+  money: tr("Money"),
+  phone: tr("Phone code"),
+  web: tr("Web ending"),
 };
 
 /** Whether a country reaches into the north and the south, from its outline; unknown when the map has no outline of it. */
@@ -98,17 +120,17 @@ export function choices(kind: "speech" | "script" | "money"): [string, string][]
 
 /** a clue found in a file, in words: the server knows money and letters by their codes */
 export const foundLabel = (f: { kind: Kind; label: string; fits: string[] }) =>
-  f.kind === "money" || f.kind === "script" ? f.fits.map((c) => WORDS[f.kind as "money" | "script"][c] ?? c).join(" or ") : f.label;
+  f.kind === "money" || f.kind === "script" ? f.fits.map((c) => WORDS[f.kind as "money" | "script"][c] ?? c).join(tr(" or ")) : f.kind === "speech" ? tr(f.label) : isolate(f.label);
 
-export const named = (kind: "speech" | "script" | "money", codes: string[] | null) => (codes ? codes.map((c) => WORDS[kind][c] ?? c).join(", ") || "None listed" : "Not known");
+export const named = (kind: "speech" | "script" | "money", codes: string[] | null) => (codes ? codes.map((c) => WORDS[kind][c] ?? c).join(", ") || tr("None listed") : tr("Not known"));
 
 export function facts(c: Country): { kind: Kind; text: string }[] {
   return [
-    { kind: "side", text: c.side ? `Drives on the ${c.side === "L" ? "left" : "right"}` : "Not known" },
-    { kind: "hz", text: c.hz ? c.hz.map((h) => `${h} Hz`).join(" and ") : "Not known" },
-    { kind: "plug", text: c.plugs?.length ? c.plugs.join(", ") : "Not known" },
-    { kind: "phone", text: c.dial ? `+${c.dial}` : "Not known" },
-    { kind: "web", text: c.web ? `.${c.web}` : "Not known" },
+    { kind: "side", text: c.side ? tr("Drives on the {0}", c.side === "L" ? tr("left") : tr("right")) : tr("Not known") },
+    { kind: "hz", text: c.hz ? c.hz.map((h) => tr("{0} Hz", h)).join(tr(" and ")) : tr("Not known") },
+    { kind: "plug", text: c.plugs?.length ? c.plugs.join(", ") : tr("Not known") },
+    { kind: "phone", text: c.dial ? isolate(`+${c.dial}`) : tr("Not known") },
+    { kind: "web", text: c.web ? isolate(`.${c.web}`) : tr("Not known") },
     { kind: "money", text: named("money", c.money) },
     { kind: "speech", text: named("speech", c.speech) },
     { kind: "script", text: named("script", c.script) },

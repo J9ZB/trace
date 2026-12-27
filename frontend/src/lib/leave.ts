@@ -1,6 +1,7 @@
 import { settleBoard } from "@/features/board/store";
 import { writes } from "./api";
 import { toast } from "./stores";
+import { tr } from "@/lib/i18n";
 
 /** Saves what is still being typed or on its way. False: something could not be saved. */
 export async function saveAll(limit = 10_000): Promise<boolean> {
@@ -36,6 +37,6 @@ window.traceLeave = leave;
 /** The program's window calls this when a file has been downloaded. No path: it did not work. */
 window.traceSaved = (path) => {
   const cut = path.lastIndexOf("\\");
-  if (path) toast.success(`Saved ${path.slice(cut + 1)}`, `It is in ${path.slice(0, cut)}`);
-  else toast.error("The file could not be saved", "Check that there is free space on the disk, then try again.");
+  if (path) toast.success(tr("Saved {0}", path.slice(cut + 1)), tr("It is in {0}", path.slice(0, cut)));
+  else toast.error(tr("The file could not be saved"), tr("Check that there is free space on the disk, then try again."));
 };

@@ -19,23 +19,25 @@ import { LandmarkMap, outline, type MapViewpoint } from "./LandmarkMap";
 import { paintMap } from "./paint";
 import { BackHeader, copyText, DeleteButton, Lists, PinDetail, ShapeDetail } from "./Panel";
 import { pinTitle, shapeTitle, type Exported, type Found, type Layers, type MapInfo, type Measure, type Pin, type Project, type Sel, type Shape, type ShapeKind, type Tool } from "./types";
+import { howText } from "./how";
+import { tr, tx } from "@/lib/i18n";
 
 const TOOLS: { v: Tool; key: string; label: string; icon: LucideIcon }[] = [
-  { v: "pan", key: "v", label: "Move", icon: Hand },
-  { v: "pin", key: "p", label: "Add a pin", icon: MapPinPlus },
-  { v: "distance", key: "m", label: "Measure a distance", icon: Ruler },
-  { v: "area", key: "a", label: "Measure an area", icon: Shapes },
-  { v: "link", key: "l", label: "Link two pins", icon: Link2 },
+  { v: "pan", key: "v", label: tr("Move"), icon: Hand },
+  { v: "pin", key: "p", label: tr("Add a pin"), icon: MapPinPlus },
+  { v: "distance", key: "m", label: tr("Measure a distance"), icon: Ruler },
+  { v: "area", key: "a", label: tr("Measure an area"), icon: Shapes },
+  { v: "link", key: "l", label: tr("Link two pins"), icon: Link2 },
 ];
 
 const LAYERS: [keyof Layers, string][] = [
-  ["places", "Place names (Esri)"],
-  ["roads", "Roads and borders"],
-  ["names", "Pin names"],
-  ["photos", "Photos on pins"],
-  ["lengths", "Lengths and areas"],
-  ["files", "Files with a location"],
-  ["viewpoints", "Terrain viewpoints"],
+  ["places", tr("Place names (Esri)")],
+  ["roads", tr("Roads and borders")],
+  ["names", tr("Pin names")],
+  ["photos", tr("Photos on pins")],
+  ["lengths", tr("Lengths and areas")],
+  ["files", tr("Files with a location")],
+  ["viewpoints", tr("Terrain viewpoints")],
 ];
 const LAYER_START: Layers = { places: true, roads: false, names: true, photos: true, lengths: true, files: false, viewpoints: false };
 
@@ -145,14 +147,14 @@ export function LandmarkPage() {
   /** The first pin or line in a case makes its first map. */
   const ensureMap = async (): Promise<number> => {
     if (mapId !== null) return mapId;
-    const m = await post<{ id: number }>("/api/landmark/maps", { name: "Map 1" });
+    const m = await post<{ id: number }>("/api/landmark/maps", { name: tr("Map 1") });
     setWanted(m.id);
     keep(`trace.landmark.map.${tag}`, m.id);
     return m.id;
   };
 
   const addPin = (v: { lat: number; lon: number; label?: string; how: string; evidence_id?: number; frame?: number | null }) =>
-    guard("The pin could not be added", async () => {
+    guard(tr("The pin could not be added"), async () => {
       const id = await ensureMap();
       const p = await post<Pin>(`/api/landmark/maps/${id}/pins`, v);
       await refresh();
@@ -160,7 +162,7 @@ export function LandmarkPage() {
       return p;
     });
   const addShape = (body: { kind: ShapeKind; points?: LonLat[]; pin_a?: number; pin_b?: number }) =>
-    guard("The measurement could not be saved", async () => {
+    guard(tr("The measurement could not be saved"), async () => {
       const id = await ensureMap();
       const s = await post<Shape>(`/api/landmark/maps/${id}/shapes`, body);
       await refresh();
@@ -308,35 +310,35 @@ export function LandmarkPage() {
   // ---------------------------------------------------------------- buttons
 
   const locate = () =>
-    guard("The position of this computer is not available", () => new Promise<void>((ok, no) => {
-      if (!navigator.geolocation) return no(new Error("This browser cannot tell where the computer is."));
+    guard(tr("The position of this computer is not available"), () => new Promise<void>((ok, no) => {
+      if (!navigator.geolocation) return no(new Error(tr("This browser cannot tell where the computer is.")));
       navigator.geolocation.getCurrentPosition(({ coords: c }) => {
-        setFound({ lat: c.latitude, lon: c.longitude, kind: "point", name: "This computer", how: `Position of this computer, given by the browser, accurate to about ${formatLength(c.accuracy)}` });
+        setFound({ lat: c.latitude, lon: c.longitude, kind: "point", name: tr("This computer"), how: `Position of this computer, given by the browser, accurate to about ${Math.round(c.accuracy).toLocaleString("en-US")} m` });
         goTo(c.latitude, c.longitude, c.accuracy * 6);
         ok();
-      }, (e) => no(new Error(e.code === 1 ? "The browser does not allow Trace to ask for it. Allow location for this address to use this button." : "The browser could not find the position.")), { timeout: 12_000, enableHighAccuracy: true });
+      }, (e) => no(new Error(e.code === 1 ? tr("The browser does not allow Trace to ask for it. Allow location for this address to use this button.") : tr("The browser could not find the position."))), { timeout: 12_000, enableHighAccuracy: true });
     }), "locate");
-  const movePlace = (p: Pin, text: string) => guard("The pin was not moved", async () => {
+  const movePlace = (p: Pin, text: string) => guard(tr("The pin was not moved"), async () => {
     const list = await post<Found[]>("/api/landmark/search", { text, near: [p.lon, p.lat] });
     await patch(`/api/landmark/pins/${p.id}`, { lat: list[0].lat, lon: list[0].lon, how: list[0].how });
     await refresh();
     goTo(list[0].lat, list[0].lon);
   });
-  const pinToBoard = (p: Pin) => guard("Could not add to the board", async () => {
+  const pinToBoard = (p: Pin) => guard(tr("Could not add to the board"), async () => {
     if (!kase || mapId === null) return;
     const { poor } = await sendPins({ pins: [p], mapId, base, places: layers.places, zoom: snapshotZoom(), casePath: kase.path });
-    toast.success("Added to the board", poor ? "The map picture is not complete, because the map could not be loaded in time." : undefined);
+    toast.success(tr("Added to the board"), poor ? tr("The map picture is not complete, because the map could not be loaded in time.") : undefined);
   }, "board");
   const snapshotZoom = () => Math.min(18, Math.max(12, map.current?.getZoom() ?? 16));
   const ownWindow = () => {
     const w = window.open(`/landmark?window=1${mapId ? `&map=${mapId}` : ""}`, "trace-landmark", "popup,width=1400,height=900");
-    if (!w) toast.error("The window was blocked", "Allow pop-ups for this address and try again.");
+    if (!w) toast.error(tr("The window was blocked"), tr("Allow pop-ups for this address and try again."));
   };
   /** Other screens open in the main window's place, except from the map's own window. */
   const leave = (path: string) => (OWN_WINDOW ? void window.open(path, "_blank") : navigate(path));
   const putPhoto = (p: Pin, c: PhotoChoice) => {
     setPhotoFor(null);
-    void change(`/api/landmark/pins/${p.id}`, "The photo could not be added", { evidence_id: c.evidence_id, frame: c.frame, crop: c.crop }).then(() => select({ type: "pin", id: p.id }));
+    void change(`/api/landmark/pins/${p.id}`, tr("The photo could not be added"), { evidence_id: c.evidence_id, frame: c.frame, crop: c.crop }).then(() => select({ type: "pin", id: p.id }));
   };
 
   const drawing = tool === "distance" || tool === "area";
@@ -357,14 +359,14 @@ export function LandmarkPage() {
             m?.on("rotate", () => setBearing(m.getBearing()));
           }}
           onPoint={(p, on) => void onPoint(p, on)} onFinish={() => void finish()} onSelect={select}
-          onMovePin={(id, [lon, lat]) => change(`/api/landmark/pins/${id}`, "The pin was not moved", { lat, lon, how: "Moved by hand on the map" }).then((ok) => !!ok)}
+          onMovePin={(id, [lon, lat]) => change(`/api/landmark/pins/${id}`, tr("The pin was not moved"), { lat, lon, how: "Moved by hand on the map" }).then((ok) => !!ok)}
           onClosePhoto={(id) => setClosed((c) => [...c, id])} onFile={setOpenEvidence} onViewpoint={() => leave("/terrain")}
         />
 
         <div className="pointer-events-none absolute inset-x-3 top-3 z-30 flex items-start gap-2 [&>*]:pointer-events-auto">
           <div className="relative shrink-0">
-            <button className="btn map-tool h-10 max-w-48" aria-expanded={menu === "maps"} onClick={() => setMenu(menu === "maps" ? null : "maps")} title="Your maps" data-testid="maps-button">
-              <FolderOpen className="h-4 w-4 shrink-0" /><span className="truncate">{current?.name ?? "Maps"}</span><span className="text-faint">({maps.data?.length ?? 0})</span>
+            <button className="btn map-tool h-10 max-w-48" aria-expanded={menu === "maps"} onClick={() => setMenu(menu === "maps" ? null : "maps")} title={tr("Your maps")} data-testid="maps-button">
+              <FolderOpen className="h-4 w-4 shrink-0" /><span className="truncate">{current?.name ?? tr("Maps")}</span><span className="text-faint">({maps.data?.length ?? 0})</span>
             </button>
             {menu === "maps" && <MapsMenu maps={maps.data ?? []} current={mapId} onPick={(id) => { setMapId(id); setMenu(null); }} onChanged={refresh} />}
           </div>
@@ -372,29 +374,29 @@ export function LandmarkPage() {
         </div>
 
         {found && !placing && (
-          <div className="absolute top-16 left-16 z-20 max-h-[70%] w-80 overflow-y-auto rounded-lg border border-line-strong bg-panel p-4" data-testid="found-card">
+          <div className="absolute top-16 start-16 z-20 max-h-[70%] w-80 overflow-y-auto rounded-lg border border-line-strong bg-panel p-4" data-testid="found-card">
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
                 {found.name && <div className="truncate text-sm font-semibold">{found.name}</div>}
                 <div className="text-[15px] font-semibold tabular-nums">{formatDecimal(found.lat, found.lon)}</div>
               </div>
-              <button className="btn btn-ghost btn-sm" aria-label="Close" onClick={() => setFound(null)}><X className="h-4 w-4" /></button>
+              <button className="btn btn-ghost btn-sm" aria-label={tr("Close")} onClick={() => setFound(null)}><X className="h-4 w-4" /></button>
             </div>
-            {found.how && <p className="mt-1 text-xs text-muted">{found.how[0].toUpperCase() + found.how.slice(1)}</p>}
-            {found.heading != null && <p className="mt-1 text-xs text-muted">The camera looks towards {found.heading.toFixed(0)}°.</p>}
+            {found.how && <p className="mt-1 text-xs text-muted">{howText(found.how)}</p>}
+            {found.heading != null && <p className="mt-1 text-xs text-muted">{tx("The camera looks towards {0}°.", found.heading.toFixed(0))}</p>}
             <div className="mt-3 flex gap-2">
-              <button className="btn btn-sm btn-primary" disabled={!!busy} onClick={() => void addPin({ lat: found.lat, lon: found.lon, label: found.name, how: found.how, ...(found.evidence ? { evidence_id: found.evidence.id, frame: found.evidence.frame } : {}) }).then((p) => p && setFound(null))}><MapPinPlus className="h-3.5 w-3.5" /> Add pin</button>
-              <button className="btn btn-sm" onClick={() => void copyText(formatDecimal(found.lat, found.lon))}><Copy className="h-3.5 w-3.5" /> Copy</button>
+              <button className="btn btn-sm btn-primary" disabled={!!busy} onClick={() => void addPin({ lat: found.lat, lon: found.lon, label: found.name, how: found.how, ...(found.evidence ? { evidence_id: found.evidence.id, frame: found.evidence.frame } : {}) }).then((p) => p && setFound(null))}><MapPinPlus className="h-3.5 w-3.5" />{tr(" Add pin")}</button>
+              <button className="btn btn-sm" onClick={() => void copyText(formatDecimal(found.lat, found.lon))}><Copy className="h-3.5 w-3.5" />{tr(" Copy")}</button>
             </div>
             {choices.length > 1 && choices.includes(found) && (
-              <ul className="-mx-2 mt-3 border-t border-line pt-2 text-[13px]" aria-label="Places found">
-                {choices.map((f, i) => <li key={i}><button className={`w-full rounded px-2 py-1.5 text-left hover:bg-raised ${f === found ? "text-accent" : ""}`} aria-pressed={f === found} onClick={() => { setFound(f); goTo(f.lat, f.lon, f.size_m); }}><span className="font-semibold tabular-nums">{formatDecimal(f.lat, f.lon)}</span> <span className="text-muted">{f.how}</span></button></li>)}
+              <ul className="-mx-2 mt-3 border-t border-line pt-2 text-[13px]" aria-label={tr("Places found")}>
+                {choices.map((f, i) => <li key={i}><button className={`w-full rounded px-2 py-1.5 text-start hover:bg-raised ${f === found ? "text-accent" : ""}`} aria-pressed={f === found} onClick={() => { setFound(f); goTo(f.lat, f.lon, f.size_m); }}><span className="font-semibold tabular-nums">{formatDecimal(f.lat, f.lon)}</span> <span className="text-muted">{howText(f.how)}</span></button></li>)}
               </ul>
             )}
           </div>
         )}
 
-        <div className="absolute top-16 left-3 z-20 flex flex-col rounded-md border border-line-strong bg-panel p-1" role="toolbar" aria-label="Map tools" aria-orientation="vertical">
+        <div className="absolute top-16 start-3 z-20 flex flex-col rounded-md border border-line-strong bg-panel p-1" role="toolbar" aria-label={tr("Map tools")} aria-orientation="vertical">
           {TOOLS.map(({ v, key, label, icon: Icon }) => (
             <button key={v} className={`grid h-10 w-10 place-items-center rounded ${tool === v ? "bg-accent text-on-accent" : "text-muted hover:bg-raised hover:text-fg"}`} aria-pressed={tool === v} aria-label={label} title={`${label} (${key.toUpperCase()})`} onClick={() => setTool(v)}><Icon className="h-[18px] w-[18px]" /></button>
           ))}
@@ -403,59 +405,59 @@ export function LandmarkPage() {
         {tool !== "pan" && (
           <div className="absolute bottom-14 left-1/2 z-20 flex max-w-[calc(100%-140px)] -translate-x-1/2 items-center gap-3 rounded-lg border border-line-strong bg-panel px-4 py-2 text-[13px]" role="status" data-testid="draw-bar">
             <span>
-              {tool === "pin" && (placing ? `Click the place where ${placing.name || "this picture"} belongs. The picture will be put on the pin.` : "Click the place for the pin.")}
-              {tool === "link" && (pins.length < 2 ? "Add two pins first, then link them." : linkFrom === null ? "Click the first pin." : "Now click the second pin.")}
-              {drawing && !draft.length && (tool === "area" ? "Click the corners of the area." : "Click where to start measuring. Click a pin to start exactly there.")}
-              {drawing && draft.length > 0 && <strong className="tabular-nums">{draftArea?.area_m2 !== undefined ? formatArea(draftArea.area_m2) : draft.length > 1 ? formatLength(draftTotal) : "Click the next point."}</strong>}
-              {draftArea?.warning && <span className="ml-2 text-warn">{draftArea.warning}</span>}
+              {tool === "pin" && (placing ? tr("Click the place where {0} belongs. The picture will be put on the pin.", placing.name || tr("this picture")) : tr("Click the place for the pin."))}
+              {tool === "link" && (pins.length < 2 ? tr("Add two pins first, then link them.") : linkFrom === null ? tr("Click the first pin.") : tr("Now click the second pin."))}
+              {drawing && !draft.length && (tool === "area" ? tr("Click the corners of the area.") : tr("Click where to start measuring. Click a pin to start exactly there."))}
+              {drawing && draft.length > 0 && <strong className="tabular-nums">{draftArea?.area_m2 !== undefined ? formatArea(draftArea.area_m2) : draft.length > 1 ? formatLength(draftTotal) : tr("Click the next point.")}</strong>}
+              {draftArea?.warning && <span className="ms-2 text-warn">{draftArea.warning}</span>}
             </span>
-            {drawing && draft.length >= (tool === "area" ? 3 : 2) && <button className="btn btn-sm btn-primary" disabled={!!busy} onClick={() => void finish()}>Finish</button>}
-            {drawing && draft.length > 0 && <button className="btn btn-sm" onClick={() => setDraft(draft.slice(0, -1))}>Undo point</button>}
-            <button className="btn btn-sm btn-ghost" onClick={() => setTool("pan")}>Cancel</button>
+            {drawing && draft.length >= (tool === "area" ? 3 : 2) && <button className="btn btn-sm btn-primary" disabled={!!busy} onClick={() => void finish()}>{tr("Finish")}</button>}
+            {drawing && draft.length > 0 && <button className="btn btn-sm" onClick={() => setDraft(draft.slice(0, -1))}>{tr("Undo point")}</button>}
+            <button className="btn btn-sm btn-ghost" onClick={() => setTool("pan")}>{tr("Cancel")}</button>
           </div>
         )}
 
-        <div className="absolute bottom-3 left-3 z-20 flex items-end gap-2">
+        <div className="absolute bottom-3 start-3 z-20 flex items-end gap-2">
           <div className="relative">
-            <button className="btn map-tool h-10" aria-expanded={menu === "layers"} onClick={() => setMenu(menu === "layers" ? null : "layers")} data-testid="layers-button"><LayersIcon className="h-4 w-4" /> Layers</button>
+            <button className="btn map-tool h-10" aria-expanded={menu === "layers"} onClick={() => setMenu(menu === "layers" ? null : "layers")} data-testid="layers-button"><LayersIcon className="h-4 w-4" />{tr(" Layers")}</button>
             {menu === "layers" && (
-              <div className="absolute bottom-12 left-0 w-64 rounded-lg border border-line-strong bg-panel p-3">
-                <div className="mb-3 flex gap-1" role="group" aria-label="Background">
+              <div className="absolute bottom-12 start-0 w-64 rounded-lg border border-line-strong bg-panel p-3">
+                <div className="mb-3 flex gap-1" role="group" aria-label={tr("Background")}>
                   {BASES.map(({ v, l }) => <button key={v} className={`btn btn-sm flex-1 ${base === v ? "border-accent text-accent" : ""}`} aria-pressed={base === v} onClick={() => setBase(v)}>{l}</button>)}
                 </div>
                 {LAYERS.map(([k, l]) => <label key={k} className="flex items-center gap-2.5 py-1 text-[13px]"><input type="checkbox" checked={layers[k]} onChange={(e) => setLayers({ ...layers, [k]: e.target.checked })} /> {l}</label>)}
                 {(files.error || views.error) && <p className="mt-1 text-xs text-danger">{errorMessage(files.error ?? views.error)}</p>}
-                <p className="mt-2 border-t border-line pt-2 text-xs leading-relaxed text-muted">Maps are loaded from the internet, so the map service can see which area you open. Place names you search go to OpenStreetMap. Your pins, photos and notes stay on this PC.</p>
+                <p className="mt-2 border-t border-line pt-2 text-xs leading-relaxed text-muted">{tr("Maps are loaded from the internet, so the map service can see which area you open. Place names you search go to OpenStreetMap. Your pins, photos and notes stay on this PC.")}</p>
               </div>
             )}
           </div>
           <div className="flex rounded-md border border-line-strong bg-panel p-0.5">
-            <MapButton label="Zoom in" icon={Plus} onClick={() => map.current?.zoomIn()} />
-            <MapButton label="Zoom out" icon={Minus} onClick={() => map.current?.zoomOut()} />
-            <MapButton label="Show everything" icon={House} onClick={home} />
-            <MapButton label="Where this computer is" icon={busy === "locate" ? Loader2 : LocateFixed} spin={busy === "locate"} onClick={() => void locate()} />
-            {Math.abs(bearing) > 0.5 && <MapButton label="Turn north up" icon={Compass} onClick={() => map.current?.rotateTo(0)} />}
+            <MapButton label={tr("Zoom in")} icon={Plus} onClick={() => map.current?.zoomIn()} />
+            <MapButton label={tr("Zoom out")} icon={Minus} onClick={() => map.current?.zoomOut()} />
+            <MapButton label={tr("Show everything")} icon={House} onClick={home} />
+            <MapButton label={tr("Where this computer is")} icon={busy === "locate" ? Loader2 : LocateFixed} spin={busy === "locate"} onClick={() => void locate()} />
+            {Math.abs(bearing) > 0.5 && <MapButton label={tr("Turn north up")} icon={Compass} onClick={() => map.current?.rotateTo(0)} />}
           </div>
         </div>
-        {!panel && <button className="btn map-tool absolute top-3 right-3 z-20 h-10" onClick={() => setPanel(true)} aria-label="Show the list"><PanelRightOpen className="h-4 w-4" /></button>}
+        {!panel && <button className="btn map-tool absolute top-3 end-3 z-20 h-10" onClick={() => setPanel(true)} aria-label={tr("Show the list")}><PanelRightOpen className="h-4 w-4" /></button>}
       </div>
 
       {panel && (
-        <aside className="flex w-[340px] shrink-0 flex-col border-l border-line bg-panel" aria-label="Pins and measurements">
+        <aside className="flex w-[340px] shrink-0 flex-col border-s border-line bg-panel" aria-label={tr("Pins and measurements")}>
           <div className="flex items-center gap-1 border-b border-line p-2">
             <div className="relative">
-              <button className="btn btn-sm" disabled={!data || !(pins.length + shapes.length)} aria-expanded={menu === "export"} onClick={() => setMenu(menu === "export" ? null : "export")}><Download className="h-3.5 w-3.5" /> Export</button>
+              <button className="btn btn-sm" disabled={!data || !(pins.length + shapes.length)} aria-expanded={menu === "export"} onClick={() => setMenu(menu === "export" ? null : "export")}><Download className="h-3.5 w-3.5" />{tr(" Export")}</button>
               {menu === "export" && data && (
                 <ExportMenu project={data} paint={async () => {
-                  if (!map.current) throw new Error("The map is not ready yet");
+                  if (!map.current) throw new Error(tr("The map is not ready yet"));
                   return paintMap(map.current, data, base, layers, photos);
                 }} />
               )}
             </div>
-            <button className="btn btn-sm" disabled={!pins.length} onClick={() => setBoardOpen(true)} title="Send all pins to the board"><Network className="h-3.5 w-3.5" /> Pins to board</button>
+            <button className="btn btn-sm" disabled={!pins.length} onClick={() => setBoardOpen(true)} title={tr("Send all pins to the board")}><Network className="h-3.5 w-3.5" />{tr(" Pins to board")}</button>
             <span className="flex-1" />
-            {!OWN_WINDOW && <button className="btn btn-sm btn-ghost" onClick={ownWindow} aria-label="Open in its own window" title="Open in its own window"><PictureInPicture2 className="h-4 w-4" /></button>}
-            <button className="btn btn-sm btn-ghost" onClick={() => setPanel(false)} aria-label="Hide the list" title="Hide the list"><PanelRightClose className="h-4 w-4" /></button>
+            {!OWN_WINDOW && <button className="btn btn-sm btn-ghost" onClick={ownWindow} aria-label={tr("Open in its own window")} title={tr("Open in its own window")}><PictureInPicture2 className="h-4 w-4" /></button>}
+            <button className="btn btn-sm btn-ghost" onClick={() => setPanel(false)} aria-label={tr("Hide the list")} title={tr("Hide the list")}><PanelRightClose className="h-4 w-4" /></button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {pin ? (
@@ -463,9 +465,9 @@ export function LandmarkPage() {
                 <BackHeader title={pinTitle(pin)} onBack={() => setSelRaw(null)} />
                 <PinDetail
                   key={pin.id} pin={pin} busy={busy}
-                  onPatch={(v) => void change(`/api/landmark/pins/${pin.id}`, "The pin was not changed", v)}
+                  onPatch={(v) => void change(`/api/landmark/pins/${pin.id}`, tr("The pin was not changed"), v)}
                   onPlace={(t) => void movePlace(pin, t)} onPhoto={() => setPhotoFor(pin)}
-                  onDelete={() => void change(`/api/landmark/pins/${pin.id}`, "The pin was not deleted")}
+                  onDelete={() => void change(`/api/landmark/pins/${pin.id}`, tr("The pin was not deleted"))}
                   onBoard={() => void pinToBoard(pin)} onEvidence={setOpenEvidence} onCentre={() => goTo(pin.lat, pin.lon)}
                   onTerrain={() => leave(`/terrain?lat=${pin.lat}&lon=${pin.lon}&name=${encodeURIComponent(pin.label)}`)}
                 />
@@ -473,7 +475,7 @@ export function LandmarkPage() {
             ) : shape ? (
               <>
                 <BackHeader title={shapeTitle(shape, pins)} onBack={() => setSelRaw(null)} />
-                <ShapeDetail key={shape.id} shape={shape} pins={pins} onPatch={(v) => void change(`/api/landmark/shapes/${shape.id}`, "The measurement was not changed", v)} onDelete={() => void change(`/api/landmark/shapes/${shape.id}`, "The measurement was not deleted")} onCentre={() => fit(outline(shape.points, shape.kind === "area"))} />
+                <ShapeDetail key={shape.id} shape={shape} pins={pins} onPatch={(v) => void change(`/api/landmark/shapes/${shape.id}`, tr("The measurement was not changed"), v)} onDelete={() => void change(`/api/landmark/shapes/${shape.id}`, tr("The measurement was not deleted"))} onCentre={() => fit(outline(shape.points, shape.kind === "area"))} />
               </>
             ) : (
               <Lists project={data} onPick={(s) => {
@@ -482,11 +484,11 @@ export function LandmarkPage() {
                 const l = s.type === "shape" ? shapes.find((x) => x.id === s.id) : undefined;
                 if (p) goTo(p.lat, p.lon);
                 if (l) fit(outline(l.points, l.kind === "area"));
-              }} extra={<AddLocated pins={pins} onAdd={() => guard("The files could not be added", async () => {
+              }} extra={<AddLocated pins={pins} onAdd={() => guard(tr("The files could not be added"), async () => {
                 const id = await ensureMap();
                 const r = await post<{ added: number; already: number }>(`/api/landmark/maps/${id}/pins/from-items`);
                 await refresh();
-                toast.success(r.added ? `${plural(r.added, "pin")} added` : "Nothing new to add", r.already ? `${plural(r.already, "file")} already on this map.` : undefined);
+                toast.success(r.added ? tr("{0} added", plural(r.added, "pin")) : tr("Nothing new to add"), r.already ? tr("{0} already on this map.", plural(r.already, "file")) : undefined);
               })} />} />
             )}
           </div>
@@ -508,7 +510,7 @@ function AddLocated({ pins, onAdd }: { pins: Pin[]; onAdd: () => Promise<unknown
   const [busy, setBusy] = useState(false);
   const fresh = (data ?? []).filter((f) => !pins.some((p) => p.evidence_id === f.evidence_id)).length;
   if (!fresh) return null;
-  return <button className="btn btn-sm mt-3 w-full" disabled={busy} onClick={() => { setBusy(true); void onAdd().finally(() => setBusy(false)); }}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Images className="h-3.5 w-3.5" />} Add {plural(fresh, "file")} with a location</button>;
+  return <button className="btn btn-sm mt-3 w-full" disabled={busy} onClick={() => { setBusy(true); void onAdd().finally(() => setBusy(false)); }}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Images className="h-3.5 w-3.5" />}{tx(" Add {0} with a location", plural(fresh, "file"))}</button>;
 }
 
 function SearchBox({ map, onFound }: { map: React.RefObject<MlMap | null>; onFound: (f: Found, all: Found[]) => void }) {
@@ -532,14 +534,14 @@ function SearchBox({ map, onFound }: { map: React.RefObject<MlMap | null>; onFou
   return (
     <div className="relative max-w-[460px] min-w-0 flex-1">
       <form onSubmit={(e) => { e.preventDefault(); void run(); }} role="search">
-        <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-faint" />
-        <input className="input h-10 w-full border-line-strong bg-panel pr-16 pl-9" dir="auto" value={text} onChange={(e) => { setText(e.target.value); setFailed(""); }} onKeyDown={(e) => { if (e.key === "Escape") { setFailed(""); } }} placeholder="Place name, coordinates or map link" aria-label="Find a place" />
-        <button className="btn btn-sm btn-primary absolute top-1.5 right-1.5" disabled={busy || !text.trim()}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Go"}</button>
+        <Search className="pointer-events-none absolute top-3 start-3 h-4 w-4 text-faint" />
+        <input className="input h-10 w-full border-line-strong bg-panel pe-16 ps-9" value={text} onChange={(e) => { setText(e.target.value); setFailed(""); }} onKeyDown={(e) => { if (e.key === "Escape") { setFailed(""); } }} placeholder={tr("Place name, coordinates or map link")} aria-label={tr("Find a place")} />
+        <button className="btn btn-sm btn-primary absolute top-1.5 end-1.5" disabled={busy || !text.trim()}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : tr("Go")}</button>
       </form>
       {failed && (
         <div className="mt-1 rounded-md border border-line-strong bg-panel p-3 text-[13px]" role="alert">
           <p>{failed}</p>
-          {words && <p className="mt-2 text-muted">You can also look on <a className="text-accent underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text.trim())}`}>Google Maps</a> or <a className="text-accent underline" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(text.trim())}`}>OpenStreetMap</a>, then paste the address here.</p>}
+          {words && <p className="mt-2 text-muted">{tx("You can also look on {0} or {1}, then paste the address here.", <a className="text-accent underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text.trim())}`}>{tr("Google Maps")}</a>, <a className="text-accent underline" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(text.trim())}`}>{tr("OpenStreetMap")}</a>)}</p>}
         </div>
       )}
     </div>
@@ -559,12 +561,12 @@ function MapsMenu({ maps, current, onPick, onChanged }: { maps: MapInfo[]; curre
   };
   const here = maps.find((m) => m.id === current);
   return (
-    <div className="absolute top-12 left-0 w-80 rounded-lg border border-line-strong bg-panel p-3" data-testid="maps-menu">
-      {maps.length === 0 && <p className="mb-2 text-[13px] text-muted">A map keeps its own pins and measurements. The first one is made when you add a pin.</p>}
+    <div className="absolute top-12 start-0 w-80 rounded-lg border border-line-strong bg-panel p-3" data-testid="maps-menu">
+      {maps.length === 0 && <p className="mb-2 text-[13px] text-muted">{tr("A map keeps its own pins and measurements. The first one is made when you add a pin.")}</p>}
       <ul className="mb-3 max-h-64 overflow-y-auto">
         {maps.map((m) => (
           <li key={m.id}>
-            <button className={`w-full rounded px-2 py-2 text-left ${m.id === current ? "bg-raised" : "hover:bg-raised"}`} aria-current={m.id === current} onClick={() => onPick(m.id)}>
+            <button className={`w-full rounded px-2 py-2 text-start ${m.id === current ? "bg-raised" : "hover:bg-raised"}`} aria-current={m.id === current} onClick={() => onPick(m.id)}>
               <span className="block truncate text-[13.5px] font-medium" dir="auto">{m.name}</span>
               <span className="text-xs text-muted">{plural(m.pins, "pin")}, {plural(m.shapes, "measure")}</span>
             </button>
@@ -572,24 +574,24 @@ function MapsMenu({ maps, current, onPick, onChanged }: { maps: MapInfo[]; curre
         ))}
       </ul>
       {here && (rename === here.id ? (
-        <form className="mb-3 flex gap-1.5" onSubmit={(e) => { e.preventDefault(); const v = String(new FormData(e.currentTarget).get("name")).trim(); if (v) void run("The map was not renamed", () => patch(`/api/landmark/maps/${here.id}`, { name: v })).then(() => setRename(null)); }}>
-          <input className="input min-w-0 flex-1" name="name" autoFocus defaultValue={here.name} aria-label="New name" maxLength={120} /><button className="btn btn-sm btn-primary">Rename</button>
+        <form className="mb-3 flex gap-1.5" onSubmit={(e) => { e.preventDefault(); const v = String(new FormData(e.currentTarget).get("name")).trim(); if (v) void run(tr("The map was not renamed"), () => patch(`/api/landmark/maps/${here.id}`, { name: v })).then(() => setRename(null)); }}>
+          <input className="input min-w-0 flex-1" name="name" autoFocus defaultValue={here.name} aria-label={tr("New name")} maxLength={120} /><button className="btn btn-sm btn-primary">{tr("Rename")}</button>
         </form>
       ) : (
         <div className="mb-3 flex gap-1.5">
-          <button className="btn btn-sm" onClick={() => setRename(here.id)}>Rename</button>
-          <DeleteButton key={here.id} what={`map with ${plural(here.pins, "pin")}`} onDelete={() => void run("The map was not deleted", () => api(`/api/landmark/maps/${here.id}`, { method: "DELETE" }))} />
+          <button className="btn btn-sm" onClick={() => setRename(here.id)}>{tr("Rename")}</button>
+          <DeleteButton key={here.id} what={tr("map with {0}", plural(here.pins, "pin"))} onDelete={() => void run(tr("The map was not deleted"), () => api(`/api/landmark/maps/${here.id}`, { method: "DELETE" }))} />
         </div>
       ))}
       <form className="flex gap-1.5 border-t border-line pt-3" onSubmit={(e) => {
         e.preventDefault();
-        if (name.trim()) void run("The map could not be made", async () => {
+        if (name.trim()) void run(tr("The map could not be made"), async () => {
           const m = await post<{ id: number }>("/api/landmark/maps", { name: name.trim() });
           await onChanged();
           onPick(m.id);
         });
       }}>
-        <input className="input min-w-0 flex-1" dir="auto" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name of a new map" aria-label="Name of a new map" maxLength={120} /><button className="btn btn-sm" disabled={!name.trim()}>New map</button>
+        <input className="input min-w-0 flex-1" dir="auto" value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Name of a new map")} aria-label={tr("Name of a new map")} maxLength={120} /><button className="btn btn-sm" disabled={!name.trim()}>{tr("New map")}</button>
       </form>
     </div>
   );
@@ -606,32 +608,32 @@ function ExportMenu({ project, paint }: { project: Project; paint: () => Promise
     try {
       setOut(await fn());
     } catch (e) {
-      toast.error("The export failed", errorMessage(e));
+      toast.error(tr("The export failed"), errorMessage(e));
     }
     setBusy("");
   };
   const row = (id: string, title: string, body: ReactNode, fn: () => Promise<Exported>) => (
-    <button className="flex w-full items-start gap-2 rounded px-2 py-2 text-left hover:bg-raised" disabled={!!busy} onClick={() => void run(id, fn)}>
+    <button className="flex w-full items-start gap-2 rounded px-2 py-2 text-start hover:bg-raised" disabled={!!busy} onClick={() => void run(id, fn)}>
       <span className="min-w-0 flex-1"><span className="block text-[13.5px] font-medium">{title}</span><span className="block text-xs text-muted">{body}</span></span>
       {busy === id && <Loader2 className="mt-1 h-3.5 w-3.5 animate-spin" />}
     </button>
   );
   return (
-    <div className="absolute top-9 left-0 z-30 w-72 rounded-lg border border-line-strong bg-panel-2 p-2" data-testid="export-menu">
-      {row("png", "Picture (PNG)", "The map as you see it, with scale, north and sources", async () => {
+    <div className="absolute top-9 start-0 z-30 w-72 rounded-lg border border-line-strong bg-panel-2 p-2" data-testid="export-menu">
+      {row("png", tr("Picture (PNG)"), tr("The map as you see it, with scale, north and sources"), async () => {
         const { png, view, complete } = await paint();
         const r = await post<Exported>(`/api/landmark/maps/${project.id}/picture`, { png_base64: png, view });
-        if (!complete) setNote("Not every map picture was loaded in time. Wait for the map and export again if parts are missing.");
+        if (!complete) setNote(tr("Not every map picture was loaded in time. Wait for the map and export again if parts are missing."));
         return r;
       })}
-      {row("kml", "Google Earth (KML)", "All pins, lines and areas of this map", () => post<Exported>(`/api/landmark/maps/${project.id}/export/kml`))}
-      {row("geojson", "GeoJSON", "For QGIS and other map programs", () => post<Exported>(`/api/landmark/maps/${project.id}/export/geojson`))}
+      {row("kml", tr("Google Earth (KML)"), tr("All pins, lines and areas of this map"), () => post<Exported>(`/api/landmark/maps/${project.id}/export/kml`))}
+      {row("geojson", tr("GeoJSON"), tr("For QGIS and other map programs"), () => post<Exported>(`/api/landmark/maps/${project.id}/export/geojson`))}
       {out && (
         <div className="mt-1 border-t border-line p-2 text-xs" role="status">
-          <p>Saved in the exports folder as <span className="break-all">{out.name}</span></p>
-          <p className="mono mt-1 text-faint" title={out.sha256}>SHA-256 {shortHash(out.sha256)}</p>
+          <p>{tx("Saved in the exports folder as {0}", <span className="break-all">{out.name}</span>)}</p>
+          <p className="mono mt-1 text-faint" title={out.sha256}>{tx("SHA-256 {0}", shortHash(out.sha256))}</p>
           {note && <p className="mt-1 text-warn">{note}</p>}
-          <a className="btn btn-sm mt-2" href={caseUrl(out.url)} download={out.name}>Save a copy</a>
+          <a className="btn btn-sm mt-2" href={caseUrl(out.url)} download={out.name}>{tr("Save a copy")}</a>
         </div>
       )}
     </div>

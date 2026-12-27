@@ -51,6 +51,7 @@ class SettingsIn(BaseModel):
 
     cases_root: str | None = Field(None, max_length=400)
     examiner_name: str | None = Field(None, max_length=200)
+    language: str | None = None
     project_timezone: str | None = Field(None, max_length=100)
     tool_paths: config.ToolPaths | None = None
     phash_threshold: int | None = None

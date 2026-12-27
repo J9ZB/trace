@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { MAP_WORDS } from "@/components/baseMap";
 import { useQuery } from "@tanstack/react-query";
 import { Map as MlMap, Marker, NavigationControl, type RasterTileSource } from "maplibre-gl";
 import { Loader2 } from "lucide-react";
@@ -6,6 +7,7 @@ import { STYLE, TILES } from "@/components/GpsMap";
 import { Modal } from "@/components/Modal";
 import { get, post, type LibraryItem } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
+import { tr } from "@/lib/i18n";
 
 export interface PickedPoint {
   ref_id: number | null;
@@ -35,7 +37,7 @@ export default function MapPicker({ onClose, onPick }: { onClose: () => void; on
 
   useEffect(() => {
     if (!el) return;
-    const m = new MlMap({ container: el, style: STYLE, center: [45, 25], zoom: 2, attributionControl: { compact: false }, canvasContextAttributes: { preserveDrawingBuffer: true }, fadeDuration: 0 });
+    const m = new MlMap({ locale: MAP_WORDS, container: el, style: STYLE, center: [45, 25], zoom: 2, attributionControl: { compact: false }, canvasContextAttributes: { preserveDrawingBuffer: true }, fadeDuration: 0 });
     m.addControl(new NavigationControl({ showCompass: false }), "top-right");
     m.on("click", (e) => {
       setRef(null);
@@ -106,7 +108,7 @@ export default function MapPicker({ onClose, onPick }: { onClose: () => void; on
       g.arc(x, y - 42, 8, 0, 7);
       g.fillStyle = "#fff";
       g.fill();
-      const credit = "© OpenStreetMap contributors";
+      const credit = tr("© OpenStreetMap contributors");
       g.font = "16px 'Segoe UI', Arial, sans-serif";
       const cw = g.measureText(credit).width + 14;
       g.fillStyle = "rgba(20,20,20,.8)";
@@ -123,13 +125,13 @@ export default function MapPicker({ onClose, onPick }: { onClose: () => void; on
   };
 
   return (
-    <Modal title="Add a map point" onClose={onClose} width={760}>
+    <Modal title={tr("Add a map point")} onClose={onClose} width={760}>
       <div className="space-y-3">
         <div className="flex gap-2">
-          <label className="flex-1"><span className="label">Latitude</span><input className="input mono" value={lat} onChange={(e) => { setLat(e.target.value); setRef(null); }} onBlur={() => ok && fly(la, lo)} placeholder="25.197197" data-testid="map-lat" /></label>
-          <label className="flex-1"><span className="label">Longitude</span><input className="input mono" value={lon} onChange={(e) => { setLon(e.target.value); setRef(null); }} onBlur={() => ok && fly(la, lo)} placeholder="55.274376" data-testid="map-lon" /></label>
+          <label className="flex-1"><span className="label">{tr("Latitude")}</span><input className="input mono" value={lat} onChange={(e) => { setLat(e.target.value); setRef(null); }} onBlur={() => ok && fly(la, lo)} placeholder="25.197197" data-testid="map-lat" /></label>
+          <label className="flex-1"><span className="label">{tr("Longitude")}</span><input className="input mono" value={lon} onChange={(e) => { setLon(e.target.value); setRef(null); }} onBlur={() => ok && fly(la, lo)} placeholder="55.274376" data-testid="map-lon" /></label>
           {!!gps?.items.length && (
-            <label className="flex-1"><span className="label">Or from an item with GPS</span>
+            <label className="flex-1"><span className="label">{tr("Or from an item with GPS")}</span>
               <select className="input" value={ref ?? ""} onChange={(e) => {
                 const it = gps.items.find((i) => i.id === Number(e.target.value));
                 if (it?.gps_lat == null || it.gps_lon == null) return;
@@ -139,21 +141,21 @@ export default function MapPicker({ onClose, onPick }: { onClose: () => void; on
                 if (!label) setLabel(it.original_name);
                 fly(it.gps_lat, it.gps_lon);
               }}>
-                <option value="">Choose…</option>
+                <option value="">{tr("Choose…")}</option>
                 {gps.items.map((i) => <option key={i.id} value={i.id}>{i.original_name}</option>)}
               </select>
             </label>
           )}
         </div>
         <div ref={setEl} className="h-80 w-full overflow-hidden rounded-md border border-line" data-testid="map-picker" />
-        <p className="text-xs text-muted">Click the map to place the pin. The map pictures come from OpenStreetMap over the internet.</p>
-        {offline && <p className="text-xs text-warn">Some map pictures could not be loaded. The point is still saved with its exact coordinates.</p>}
-        <label className="block"><span className="label">Label (optional)</span><input className="input" value={label} maxLength={300} onChange={(e) => setLabel(e.target.value)} data-testid="map-label" /></label>
-        {(lat || lon) && !ok && <p className="text-xs text-danger">Latitude must be between -85 and 85, longitude between -180 and 180.</p>}
+        <p className="text-xs text-muted">{tr("Click the map to place the pin. The map pictures come from OpenStreetMap over the internet.")}</p>
+        {offline && <p className="text-xs text-warn">{tr("Some map pictures could not be loaded. The point is still saved with its exact coordinates.")}</p>}
+        <label className="block"><span className="label">{tr("Label (optional)")}</span><input className="input" value={label} maxLength={300} onChange={(e) => setLabel(e.target.value)} data-testid="map-label" /></label>
+        {(lat || lon) && !ok && <p className="text-xs text-danger">{tr("Latitude must be between -85 and 85, longitude between -180 and 180.")}</p>}
         {error && <p className="text-xs text-danger">{error}</p>}
         <div className="flex justify-end gap-2">
-          <button className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" disabled={!ok || busy || !el} onClick={() => void save()} data-testid="dialog-add">{busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Add to board</button>
+          <button className="btn" onClick={onClose}>{tr("Cancel")}</button>
+          <button className="btn btn-primary" disabled={!ok || busy || !el} onClick={() => void save()} data-testid="dialog-add">{busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{tr(" Add to board")}</button>
         </div>
       </div>
     </Modal>

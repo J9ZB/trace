@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Map as MlMap, ScaleControl, type GeoJSONSource, type MapMouseEvent } from "maplibre-gl";
 import type { Feature } from "geojson";
 import { X } from "lucide-react";
-import { baseStyle, showBase, showPlaces, showRoads, type Base } from "@/components/baseMap";
+import { MAP_WORDS, baseStyle, showBase, showPlaces, showRoads, type Base } from "@/components/baseMap";
 import type { GpsPoint } from "@/lib/api";
 import { caseUrl } from "@/lib/caseSwitch";
 import { formatArea, formatLength, measureLine, shortestWay, unitMetres, type LonLat } from "@/lib/geo";
 import { MapMarker } from "./MapMarker";
 import { ICONS, photoUrl, pinTitle, type Found, type Layers, type Pin, type Project, type Sel, type Shape, type Tool } from "./types";
+import { tr, tx } from "@/lib/i18n";
 
 export interface MapHooks {
   /** a click on the map itself, or on a pin while a line is drawn (then the exact place of the pin) */
@@ -99,7 +100,7 @@ export function lengthLabels(shapes: Shape[], zoom: number): Label[] {
       if (px > (single ? 34 : 78)) out.push({ key: `${s.id}-${i}`, at: middle(a, b), text: formatLength(g.m), total: single });
     });
     if (s.kind === "area" && area_m2 !== undefined) out.push({ key: `${s.id}-area`, at: centroid(s.points), text: formatArea(area_m2), total: true });
-    else if (!single) out.push({ key: `${s.id}-total`, at: s.points[n - 1], text: `Total ${formatLength(total_m)}`, total: true });
+    else if (!single) out.push({ key: `${s.id}-total`, at: s.points[n - 1], text: tr("Total {0}", formatLength(total_m)), total: true });
   }
   return out;
 }
@@ -116,12 +117,11 @@ export function LandmarkMap(p: Props) {
 
   useEffect(() => {
     if (!el.current) return;
-    const m = new MlMap({
-      container: el.current, style: baseStyle(), center: [25, 24], zoom: 1.8, maxZoom: 21, maxPitch: 0, pitchWithRotate: false, doubleClickZoom: false,
+    const m = new MlMap({ locale: MAP_WORDS, container: el.current, style: baseStyle(), center: [25, 24], zoom: 1.8, maxZoom: 21, maxPitch: 0, pitchWithRotate: false, doubleClickZoom: false,
       attributionControl: { compact: false }, canvasContextAttributes: { preserveDrawingBuffer: true }, fadeDuration: 0,
     });
     m.addControl(new ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-right");
-    m.getCanvas().setAttribute("aria-label", "Map. Move with the arrow keys, zoom with + and -.");
+    m.getCanvas().setAttribute("aria-label", tr("Map. Move with the arrow keys, zoom with + and -."));
     m.on("error", () => setFailed(true));
     m.on("zoom", () => setZoom(Math.round(m.getZoom() * 5) / 5));
     const under = (e: MapMouseEvent) => m.queryRenderedFeatures([[e.point.x - 5, e.point.y - 5], [e.point.x + 5, e.point.y + 5]], { layers: ["files", "shape-hit", "shape-fill"].filter((l) => m.getLayer(l)) });
@@ -201,7 +201,7 @@ export function LandmarkMap(p: Props) {
 
   return (
     <>
-      <div ref={el} className="map-with-tools h-full w-full" data-testid="landmark-map" data-ready={map ? "1" : "0"} data-zoom={zoom} />
+      <div dir="ltr" ref={el} className="map-with-tools h-full w-full" data-testid="landmark-map" data-ready={map ? "1" : "0"} data-zoom={zoom} />
       {map && (
         <>
           {layers.lengths && lengthLabels(project?.shapes ?? [], zoom).map((l) => (
@@ -209,7 +209,7 @@ export function LandmarkMap(p: Props) {
           ))}
           {layers.viewpoints && p.viewpoints.map((v) => (
             <MapMarker key={`v${v.id}`} map={map} at={[v.lon, v.lat]} z={2}>
-              <button type="button" className="terrain-pin" style={{ "--pin": "#a9bfdc" } as React.CSSProperties} title={`Viewpoint ${v.label}${v.name ? `, ${v.name}` : ""}`} aria-label={`Viewpoint ${v.label} ${v.name}`} onClick={() => p.onViewpoint(v)}>{v.label}</button>
+              <button type="button" className="terrain-pin" style={{ "--pin": "#a9bfdc" } as React.CSSProperties} title={tr("Viewpoint {0}{1}", v.label, v.name ? `, ${v.name}` : "")} aria-label={tr("Viewpoint {0} {1}", v.label, v.name)} onClick={() => p.onViewpoint(v)}>{v.label}</button>
             </MapMarker>
           ))}
           {pins.map((pin) => {
@@ -231,7 +231,7 @@ export function LandmarkMap(p: Props) {
           {draft.length > 0 && <Draft map={map} points={draft} closed={tool === "area"} />}
         </>
       )}
-      {failed && <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 rounded-md bg-bg px-2.5 py-1 text-xs text-warn" role="status">Some map pictures could not be loaded. Pins and measurements are still exact.</div>}
+      {failed && <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 rounded-md bg-bg px-2.5 py-1 text-xs text-warn" role="status">{tr("Some map pictures could not be loaded. Pins and measurements are still exact.")}</div>}
     </>
   );
 }
@@ -239,7 +239,7 @@ export function LandmarkMap(p: Props) {
 function PinBody({ pin, on, name, onClick }: { pin: Pin; on: boolean; name: boolean; onClick: () => void }) {
   const Icon = (ICONS[pin.icon] ?? ICONS.pin).icon;
   return (
-    <button type="button" className="map-pin" data-on={on} style={{ "--pin": pin.colour } as React.CSSProperties} onClick={onClick} title={pinTitle(pin)} aria-label={`Pin ${pinTitle(pin)}`}>
+    <button type="button" className="map-pin" data-on={on} style={{ "--pin": pin.colour } as React.CSSProperties} onClick={onClick} title={pinTitle(pin)} aria-label={tr("Pin {0}", pinTitle(pin))}>
       {name && pin.label && <span className="map-pin-name">{pin.label}</span>}
       <svg viewBox="0 0 34 44" width="34" height="44" aria-hidden><path d="M17 42.5C15 35 3 29 3 17a14 14 0 0 1 28 0c0 12-12 18-14 25.5Z" fill="var(--pin)" stroke="#141414" strokeWidth="2" /></svg>
       <Icon className="map-pin-icon" strokeWidth={2.3} aria-hidden />
@@ -250,9 +250,9 @@ function PinBody({ pin, on, name, onClick }: { pin: Pin; on: boolean; name: bool
 function Polaroid({ pin, onOpen, onClose }: { pin: Pin; onOpen: () => void; onClose: () => void }) {
   return (
     <figure className="map-photo" data-testid="polaroid">
-      <button type="button" onClick={onOpen} aria-label={`Photo of ${pinTitle(pin)}`}><img src={caseUrl(photoUrl(pin, 480))} alt="" draggable={false} /></button>
+      <button type="button" onClick={onOpen} aria-label={tr("Photo of {0}", pinTitle(pin))}><img src={caseUrl(photoUrl(pin, 480))} alt="" draggable={false} /></button>
       <figcaption>{pinTitle(pin)}</figcaption>
-      <button type="button" className="map-photo-close" onClick={onClose} aria-label={`Close the photo of ${pinTitle(pin)}`}><X className="h-3.5 w-3.5" strokeWidth={2.5} /></button>
+      <button type="button" className="map-photo-close" onClick={onClose} aria-label={tr("Close the photo of {0}", pinTitle(pin))}><X className="h-3.5 w-3.5" strokeWidth={2.5} /></button>
     </figure>
   );
 }
@@ -287,7 +287,7 @@ function Draft({ map, points, closed }: { map: MlMap; points: LonLat[]; closed: 
       {lengths.slice(0, mouse ? -1 : undefined).map((g, i) => g.m > 0 && <MapMarker key={i} map={map} at={middle(all[i], all[i + 1])} inert z={1}><span className="map-length">{formatLength(g.m)}</span></MapMarker>)}
       {mouse && last && last.m > 0 && (
         <MapMarker map={map} at={mouse} anchor="left" offset={[18, 18]} inert z={9}>
-          <span className="map-length" data-total="true" data-testid="live-length">{formatLength(last.m)}, {last.bearing.toFixed(1)}°{lengths.length > 1 && !closed && <><br />Total {formatLength(total)}</>}</span>
+          <span className="map-length" data-total="true" data-testid="live-length">{formatLength(last.m)}, {last.bearing.toFixed(1)}°{lengths.length > 1 && !closed && <><br />{tx("Total {0}", formatLength(total))}</>}</span>
         </MapMarker>
       )}
     </>

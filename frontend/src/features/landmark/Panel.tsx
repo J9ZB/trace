@@ -10,13 +10,15 @@ import { OWN_WINDOW } from "@/lib/ownWindow";
 import { toast } from "@/lib/stores";
 import { errorMessage } from "@/lib/format";
 import { COLOURS, ICONS, KIND_NAME, photoUrl, pinTitle, shapeTitle, type Pin, type Project, type Sel, type Shape } from "./types";
+import { howText } from "./how";
+import { tr, tx } from "@/lib/i18n";
 
 export const copyText = async (text: string) => {
   try {
     await navigator.clipboard.writeText(text);
-    toast.success("Copied", text);
+    toast.success(tr("Copied"), text);
   } catch (e) {
-    toast.error("Could not copy", errorMessage(e));
+    toast.error(tr("Could not copy"), errorMessage(e));
   }
 };
 
@@ -25,7 +27,7 @@ export function DeleteButton({ what, onDelete }: { what: string; onDelete: () =>
   const [sure, setSure] = useState(false);
   return (
     <button className={`btn btn-sm ${sure ? "btn-danger" : ""}`} onClick={() => (sure ? onDelete() : setSure(true))} onBlur={() => setSure(false)}>
-      <Trash2 className="h-3.5 w-3.5" /> {sure ? `Press again to delete the ${what}` : "Delete"}
+      <Trash2 className="h-3.5 w-3.5" /> {sure ? tr("Press again to delete the {0}", what) : tr("Delete")}
     </button>
   );
 }
@@ -33,7 +35,7 @@ export function DeleteButton({ what, onDelete }: { what: string; onDelete: () =>
 function Swatches({ value, onPick }: { value: string; onPick: (c: string) => void }) {
   return (
     <div className="flex flex-wrap gap-1.5">
-      {COLOURS.map((c) => <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={c === value} onClick={() => onPick(c)} className={`h-7 w-7 rounded-full border-2 ${c === value ? "border-fg ring-2 ring-accent" : "border-well"}`} style={{ background: c }} />)}
+      {COLOURS.map((c) => <button key={c} type="button" aria-label={tr("Colour {0}", c)} aria-pressed={c === value} onClick={() => onPick(c)} className={`h-7 w-7 rounded-full border-2 ${c === value ? "border-fg ring-2 ring-accent" : "border-well"}`} style={{ background: c }} />)}
     </div>
   );
 }
@@ -55,15 +57,15 @@ function Text({ value, onSave, area, ...rest }: { value: string; onSave: (v: str
 }
 
 const PLACES: [string, (lat: string, lon: string) => string][] = [
-  ["Google Maps", (a, o) => `https://www.google.com/maps/search/?api=1&query=${a},${o}`],
-  ["Street View", (a, o) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${a},${o}`],
-  ["Google Earth", (a, o) => `https://earth.google.com/web/search/${a},${o}`],
-  ["Older satellite pictures", (a, o) => `https://livingatlas.arcgis.com/wayback/#mapCenter=${o}%2C${a}%2C17&mode=explore`],
-  ["Bing aerial", (a, o) => `https://www.bing.com/maps?cp=${a}~${o}&lvl=17&style=h`],
-  ["Yandex", (a, o) => `https://yandex.com/maps/?ll=${o},${a}&z=17&l=sat`],
-  ["Mapillary", (a, o) => `https://www.mapillary.com/app/?lat=${a}&lng=${o}&z=17`],
-  ["OpenStreetMap", (a, o) => `https://www.openstreetmap.org/?mlat=${a}&mlon=${o}#map=17/${a}/${o}`],
-  ["Wikimapia", (a, o) => `https://wikimapia.org/#lat=${a}&lon=${o}&z=17`],
+  [tr("Google Maps"), (a, o) => `https://www.google.com/maps/search/?api=1&query=${a},${o}`],
+  [tr("Street View"), (a, o) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${a},${o}`],
+  [tr("Google Earth"), (a, o) => `https://earth.google.com/web/search/${a},${o}`],
+  [tr("Older satellite pictures"), (a, o) => `https://livingatlas.arcgis.com/wayback/#mapCenter=${o}%2C${a}%2C17&mode=explore`],
+  [tr("Bing aerial"), (a, o) => `https://www.bing.com/maps?cp=${a}~${o}&lvl=17&style=h`],
+  [tr("Yandex"), (a, o) => `https://yandex.com/maps/?ll=${o},${a}&z=17&l=sat`],
+  [tr("Mapillary"), (a, o) => `https://www.mapillary.com/app/?lat=${a}&lng=${o}&z=17`],
+  [tr("OpenStreetMap"), (a, o) => `https://www.openstreetmap.org/?mlat=${a}&mlon=${o}#map=17/${a}/${o}`],
+  [tr("Wikimapia"), (a, o) => `https://wikimapia.org/#lat=${a}&lon=${o}&z=17`],
 ];
 
 function OpenElsewhere({ lat, lon }: { lat: number; lon: number }) {
@@ -71,15 +73,15 @@ function OpenElsewhere({ lat, lon }: { lat: number; lon: number }) {
   const open = async (url: string) => {
     try {
       await post("/api/browser/open", { urls: [url], tab: null });
-      toast.info("Opened in Trace's browser", "You can highlight text and save the page there.");
+      toast.info(tr("Opened in Trace's browser"), tr("You can highlight text and save the page there."));
     } catch (e) {
-      toast.error("Could not open the page", errorMessage(e));
+      toast.error(tr("Could not open the page"), errorMessage(e));
     }
   };
   return (
     <div>
-      <Link className="btn btn-sm mb-3" to={`/sun?lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}`} {...(OWN_WINDOW ? { target: "_blank" } : {})}><Sun className="h-3.5 w-3.5" /> Sun and shadows here</Link>
-      <span className="label">Look at this place on</span>
+      <Link className="btn btn-sm mb-3" to={`/sun?lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}`} {...(OWN_WINDOW ? { target: "_blank" } : {})}><Sun className="h-3.5 w-3.5" />{tr(" Sun and shadows here")}</Link>
+      <span className="label">{tr("Look at this place on")}</span>
       <div className="flex flex-wrap gap-1.5">
         {PLACES.map(([name, url]) => {
           const u = url(lat.toFixed(6), lon.toFixed(6));
@@ -87,7 +89,7 @@ function OpenElsewhere({ lat, lon }: { lat: number; lon: number }) {
         })}
       </div>
       <label className="mt-2 flex items-center gap-2 text-xs text-muted">
-        <input type="checkbox" checked={inside} onChange={(e) => { setInside(e.target.checked); localStorage.setItem("trace.landmark.inside", e.target.checked ? "1" : "0"); }} /> Open in Trace's browser, where you can save the page
+        <input type="checkbox" checked={inside} onChange={(e) => { setInside(e.target.checked); localStorage.setItem("trace.landmark.inside", e.target.checked ? "1" : "0"); }} />{tr(" Open in Trace's browser, where you can save the page")}
       </label>
     </div>
   );
@@ -110,44 +112,44 @@ export function PinDetail({ pin, busy, onPatch, onPlace, onPhoto, onDelete, onBo
   const [editing, setEditing] = useState(false);
   return (
     <div className="space-y-4 p-4" data-testid="pin-detail">
-      <Field label="Name"><Text aria-label="Name" value={pin.label} placeholder={`Pin ${pin.id}`} onSave={(label) => onPatch({ label })} /></Field>
+      <Field label={tr("Name")}><Text aria-label={tr("Name")} value={pin.label} placeholder={tr("Pin {0}", pin.id)} onSave={(label) => onPatch({ label })} /></Field>
       <div>
-        <span className="label">Place</span>
+        <span className="label">{tr("Place")}</span>
         {editing ? (
           <form className="flex gap-1.5" onSubmit={(e) => { e.preventDefault(); onPlace(String(new FormData(e.currentTarget).get("at"))); setEditing(false); }}>
-            <input name="at" className="input min-w-0 flex-1" autoFocus defaultValue={formatDecimal(pin.lat, pin.lon)} aria-label="Coordinates, map address or plus code" />
-            <button className="btn btn-sm btn-primary">Move</button>
+            <input name="at" className="input min-w-0 flex-1" autoFocus defaultValue={formatDecimal(pin.lat, pin.lon)} aria-label={tr("Coordinates, map address or plus code")} />
+            <button className="btn btn-sm btn-primary">{tr("Move")}</button>
           </form>
         ) : (
-          <button className="block w-full rounded px-0.5 text-left tabular-nums hover:bg-raised" onClick={() => setEditing(true)} title="Change the coordinates" data-testid="pin-place">
+          <button className="block w-full rounded px-0.5 text-start tabular-nums hover:bg-raised" onClick={() => setEditing(true)} title={tr("Change the coordinates")} data-testid="pin-place">
             <span className="block text-[15px] font-semibold">{formatDecimal(pin.lat, pin.lon)}</span>
             <span className="block text-xs text-muted">{formatDms(pin.lat, pin.lon)}</span>
           </button>
         )}
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <button className="btn btn-sm" onClick={() => void copyText(formatDecimal(pin.lat, pin.lon))}><Copy className="h-3.5 w-3.5" /> Copy</button>
-          <button className="btn btn-sm" onClick={() => void copyText(formatDms(pin.lat, pin.lon))}>Copy as degrees</button>
-          <button className="btn btn-sm" onClick={onCentre}><Crosshair className="h-3.5 w-3.5" /> Centre</button>
+          <button className="btn btn-sm" onClick={() => void copyText(formatDecimal(pin.lat, pin.lon))}><Copy className="h-3.5 w-3.5" />{tr(" Copy")}</button>
+          <button className="btn btn-sm" onClick={() => void copyText(formatDms(pin.lat, pin.lon))}>{tr("Copy as degrees")}</button>
+          <button className="btn btn-sm" onClick={onCentre}><Crosshair className="h-3.5 w-3.5" />{tr(" Centre")}</button>
         </div>
-        {pin.how && <p className="mt-2 text-xs text-muted">{pin.how[0].toUpperCase() + pin.how.slice(1)}</p>}
+        {pin.how && <p className="mt-2 text-xs text-muted">{howText(pin.how)}</p>}
       </div>
-      <Field label="Note"><Text aria-label="Note" area value={pin.note} placeholder="Notes about this place" onSave={(note) => onPatch({ note })} /></Field>
+      <Field label={tr("Note")}><Text aria-label={tr("Note")} area value={pin.note} placeholder={tr("Notes about this place")} onSave={(note) => onPatch({ note })} /></Field>
       <div>
-        <span className="label">Photo</span>
+        <span className="label">{tr("Photo")}</span>
         {pin.evidence_id !== null ? (
           <div className="flex gap-3">
-            <button onClick={() => onEvidence(pin.evidence_id!)} title="Open the evidence details"><img src={caseUrl(photoUrl(pin, 320))} alt="" className="h-24 w-32 rounded bg-well object-cover" /></button>
+            <button onClick={() => onEvidence(pin.evidence_id!)} title={tr("Open the evidence details")}><img src={caseUrl(photoUrl(pin, 320))} alt="" className="h-24 w-32 rounded bg-well object-cover" /></button>
             <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-              <span className="w-full truncate text-xs text-muted" title={pin.evidence_name ?? ""}>{pin.evidence_name}{pin.frame !== null ? `, frame ${pin.frame + 1}` : ""}</span>
-              <button className="btn btn-sm" onClick={onPhoto}>Change or cut out</button>
-              <button className="btn btn-sm" onClick={() => onPatch({ evidence_id: null })}>Remove</button>
+              <span className="w-full truncate text-xs text-muted" title={pin.evidence_name ?? ""}>{pin.evidence_name}{pin.frame !== null ? tr(", frame {0}", pin.frame + 1) : ""}</span>
+              <button className="btn btn-sm" onClick={onPhoto}>{tr("Change or cut out")}</button>
+              <button className="btn btn-sm" onClick={() => onPatch({ evidence_id: null })}>{tr("Remove")}</button>
             </div>
           </div>
-        ) : <button className="btn btn-sm" onClick={onPhoto}><ImagePlus className="h-3.5 w-3.5" /> Add a photo</button>}
+        ) : <button className="btn btn-sm" onClick={onPhoto}><ImagePlus className="h-3.5 w-3.5" />{tr(" Add a photo")}</button>}
       </div>
-      <div><span className="label">Colour</span><Swatches value={pin.colour} onPick={(colour) => onPatch({ colour })} /></div>
+      <div><span className="label">{tr("Colour")}</span><Swatches value={pin.colour} onPick={(colour) => onPatch({ colour })} /></div>
       <div>
-        <span className="label">Symbol</span>
+        <span className="label">{tr("Symbol")}</span>
         <div className="flex flex-wrap gap-1">
           {Object.entries(ICONS).map(([k, { icon: Icon, label }]) => <button key={k} className={`grid h-8 w-8 place-items-center rounded border ${pin.icon === k ? "border-accent text-accent" : "border-line text-muted hover:border-line-strong hover:text-fg"}`} aria-label={label} title={label} aria-pressed={pin.icon === k} onClick={() => onPatch({ icon: k })}><Icon className="h-4 w-4" /></button>)}
         </div>
@@ -155,11 +157,11 @@ export function PinDetail({ pin, busy, onPatch, onPlace, onPhoto, onDelete, onBo
       <OpenElsewhere lat={pin.lat} lon={pin.lon} />
       <div className="flex flex-wrap gap-1.5 border-t border-line pt-4">
         <PinButton kind="place" id={pin.id} />
-        <button className="btn btn-sm" disabled={busy === "board"} onClick={onBoard} data-testid="pin-to-board">{busy === "board" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Network className="h-3.5 w-3.5" />} Send to board</button>
-        <button className="btn btn-sm" onClick={onTerrain} title="Show the skyline from here"><Mountain className="h-3.5 w-3.5" /> Use in Terrain</button>
-        <DeleteButton what="pin" onDelete={onDelete} />
+        <button className="btn btn-sm" disabled={busy === "board"} onClick={onBoard} data-testid="pin-to-board">{busy === "board" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Network className="h-3.5 w-3.5" />}{tr(" Send to board")}</button>
+        <button className="btn btn-sm" onClick={onTerrain} title={tr("Show the skyline from here")}><Mountain className="h-3.5 w-3.5" />{tr(" Use in Terrain")}</button>
+        <DeleteButton what={tr("pin")} onDelete={onDelete} />
       </div>
-      <p className="text-xs text-faint">Drag the pin on the map to move it.</p>
+      <p className="text-xs text-faint">{tr("Drag the pin on the map to move it.")}</p>
     </div>
   );
 }
@@ -180,10 +182,10 @@ function TimeTaken({ value, onSave }: { value: number | null; onSave: (seconds: 
     if (next !== value) onSave(next);
   };
   return (
-    <div role="group" aria-label="Travel time" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && save()} onKeyDown={(e) => e.key === "Enter" && save()}>
-      <span className="label">Travel time</span>
+    <div role="group" aria-label={tr("Travel time")} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && save()} onKeyDown={(e) => e.key === "Enter" && save()}>
+      <span className="label">{tr("Travel time")}</span>
       <div className="flex items-center gap-1.5 text-[13px] text-muted">
-        {["h", "min", "s"].map((u, i) => <label key={u} className="flex items-center gap-1.5"><input className="input w-16 text-right tabular-nums" inputMode="decimal" value={v[i]} placeholder="0" aria-label={{ h: "Hours", min: "Minutes", s: "Seconds" }[u]} onChange={(e) => setV((o) => o.map((x, k) => (k === i ? e.target.value : x)))} /> {u}</label>)}
+        {["h", "min", "s"].map((u, i) => <label key={u} className="flex items-center gap-1.5"><input className="input w-16 text-end tabular-nums" inputMode="decimal" value={v[i]} placeholder="0" aria-label={{ h: tr("Hours"), min: tr("Minutes"), s: tr("Seconds") }[u]} onChange={(e) => setV((o) => o.map((x, k) => (k === i ? e.target.value : x)))} /> {u}</label>)}
       </div>
     </div>
   );
@@ -196,33 +198,33 @@ export function ShapeDetail({ shape, pins, onPatch, onDelete, onCentre }: { shap
     <div className="space-y-4 p-4" data-testid="shape-detail">
       <div>
         <div className="title text-[34px] tabular-nums">{big}</div>
-        {area_m2 !== undefined && <p className="mt-1 text-sm text-muted">Outline {formatLength(total_m)}</p>}
+        {area_m2 !== undefined && <p className="mt-1 text-sm text-muted">{tx("Outline {0}", formatLength(total_m))}</p>}
         {shape.kind === "link" && <p className="mt-1 text-sm text-muted">{shapeTitle({ ...shape, label: "" }, pins)}</p>}
       </div>
       {warning && <p className="text-xs text-warn">{warning}</p>}
-      <Field label="Name"><Text aria-label="Name" value={shape.label} placeholder={shapeTitle(shape, pins)} onSave={(label) => onPatch({ label })} /></Field>
+      <Field label={tr("Name")}><Text aria-label={tr("Name")} value={shape.label} placeholder={shapeTitle(shape, pins)} onSave={(label) => onPatch({ label })} /></Field>
       {shape.kind !== "area" && (
         <div>
           <TimeTaken value={shape.duration_s} onSave={(duration_s) => onPatch({ duration_s })} />
           {speed && (
             <div className="mt-3" data-testid="speed">
-              <div className="title text-[30px] tabular-nums">{speed.km_h.toLocaleString("en-US", { maximumFractionDigits: 1 })} km/h</div>
-              <p className="mt-1 text-[13px] text-muted tabular-nums">{speed.mph.toFixed(1)} mph, {speed.knots.toFixed(1)} knots, {speed.m_s.toFixed(1)} m/s. Average speed along your line. If the real route had more bends, it was faster.</p>
+              <div className="title text-[30px] tabular-nums">{tx("{0} km/h", speed.km_h.toLocaleString("en-US", { maximumFractionDigits: 1 }))}</div>
+              <p className="mt-1 text-[13px] text-muted tabular-nums">{tx("{0} mph, {1} knots, {2} m/s. Average speed along your line. If the real route had more bends, it was faster.", speed.mph.toFixed(1), speed.knots.toFixed(1), speed.m_s.toFixed(1))}</p>
             </div>
           )}
         </div>
       )}
-      <div><span className="label">Colour</span><Swatches value={shape.colour} onPick={(colour) => onPatch({ colour })} /></div>
+      <div><span className="label">{tr("Colour")}</span><Swatches value={shape.colour} onPick={(colour) => onPatch({ colour })} /></div>
       <div className="max-h-72 overflow-y-auto">
         <table className="w-full text-[13px] tabular-nums">
-          <thead className="text-left text-xs text-muted"><tr><th className="py-1 font-medium">Part</th><th className="py-1 text-right font-medium">Length</th><th className="py-1 text-right font-medium">Direction</th></tr></thead>
-          <tbody>{segments.map((s, i) => <tr key={i} className="border-t border-line"><td className="py-1.5">{i + 1}</td><td className="py-1.5 text-right">{formatLength(s.m)}</td><td className="py-1.5 text-right">{s.bearing_deg === null ? "" : `${s.bearing_deg.toFixed(1)}° ${compass(s.bearing_deg)}`}</td></tr>)}</tbody>
+          <thead className="text-start text-xs text-muted"><tr><th className="py-1 font-medium">{tr("Part")}</th><th className="py-1 text-end font-medium">{tr("Length")}</th><th className="py-1 text-end font-medium">{tr("Direction")}</th></tr></thead>
+          <tbody>{segments.map((s, i) => <tr key={i} className="border-t border-line"><td className="py-1.5">{i + 1}</td><td className="py-1.5 text-end">{formatLength(s.m)}</td><td className="py-1.5 text-end">{s.bearing_deg === null ? "" : `${s.bearing_deg.toFixed(1)}° ${compass(s.bearing_deg)}`}</td></tr>)}</tbody>
         </table>
       </div>
       <p className="text-xs text-muted">{method}</p>
       <div className="flex flex-wrap gap-1.5 border-t border-line pt-4">
-        <button className="btn btn-sm" onClick={onCentre}><Crosshair className="h-3.5 w-3.5" /> Show all of it</button>
-        <button className="btn btn-sm" onClick={() => void copyText(big)}><Copy className="h-3.5 w-3.5" /> Copy</button>
+        <button className="btn btn-sm" onClick={onCentre}><Crosshair className="h-3.5 w-3.5" />{tr(" Show all of it")}</button>
+        <button className="btn btn-sm" onClick={() => void copyText(big)}><Copy className="h-3.5 w-3.5" />{tr(" Copy")}</button>
         <DeleteButton what={KIND_NAME[shape.kind].toLowerCase()} onDelete={onDelete} />
       </div>
     </div>
@@ -235,16 +237,16 @@ export function Lists({ project, onPick, extra }: { project: Project | undefined
   const pins = project?.pins ?? [];
   const shapes = project?.shapes ?? [];
   const match = (s: string) => s.toLowerCase().includes(q.trim().toLowerCase());
-  const row = "flex w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-raised";
+  const row = "flex w-full items-center gap-3 rounded-md px-2 py-2 text-start hover:bg-raised";
   return (
     <div className="p-3">
       <div className="mb-3 flex gap-1" role="tablist">
-        {([["pins", `Pins (${pins.length})`], ["shapes", `Measures (${shapes.length})`]] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={`btn btn-sm flex-1 ${tab === k ? "border-accent text-accent" : ""}`} onClick={() => setTab(k)}>{l}</button>)}
+        {([["pins", tr("Pins ({0})", pins.length)], ["shapes", tr("Measures ({0})", shapes.length)]] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={`btn btn-sm flex-1 ${tab === k ? "border-accent text-accent" : ""}`} onClick={() => setTab(k)}>{l}</button>)}
       </div>
       {tab === "pins" && (
         <>
-          {pins.length > 8 && <input className="input mb-2 w-full" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a pin" aria-label="Find a pin" />}
-          {!pins.length && <p className="px-2 py-3 text-[13px] leading-relaxed text-muted">No pins yet. Press P and click the map, or paste coordinates or a map address into the search box.</p>}
+          {pins.length > 8 && <input className="input mb-2 w-full" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Find a pin")} aria-label={tr("Find a pin")} />}
+          {!pins.length && <p className="px-2 py-3 text-[13px] leading-relaxed text-muted">{tr("No pins yet. Press P and click the map, or paste coordinates or a map address into the search box.")}</p>}
           <ul data-testid="pin-list">
             {pins.filter((p) => match(`${pinTitle(p)} ${p.note}`)).map((p) => {
               const Icon = (ICONS[p.icon] ?? ICONS.pin).icon;
@@ -263,7 +265,7 @@ export function Lists({ project, onPick, extra }: { project: Project | undefined
       )}
       {tab === "shapes" && (
         <>
-          {!shapes.length && <p className="px-2 py-3 text-[13px] leading-relaxed text-muted">Nothing measured yet. Press M for a distance, A for an area, or L to link two pins.</p>}
+          {!shapes.length && <p className="px-2 py-3 text-[13px] leading-relaxed text-muted">{tr("Nothing measured yet. Press M for a distance, A for an area, or L to link two pins.")}</p>}
           <ul data-testid="shape-list">
             {shapes.map((s) => (
               <li key={s.id}>
@@ -284,6 +286,6 @@ export function Lists({ project, onPick, extra }: { project: Project | undefined
 const PinThumb = ({ pin }: { pin: Pin }) => <span className="h-10 w-10 shrink-0 overflow-hidden rounded border-2" style={{ borderColor: pin.colour }}><img src={caseUrl(photoUrl(pin, 160))} alt="" className="h-full w-full object-cover" /></span>;
 
 export function BackHeader({ title, onBack }: { title: string; onBack: () => void }) {
-  return <button className="flex w-full items-center gap-2 border-b border-line px-4 py-3 text-left text-sm font-semibold hover:bg-raised" onClick={onBack} aria-label="Back to the list"><ArrowLeft className="h-4 w-4 shrink-0" /><span className="truncate">{title}</span></button>;
+  return <button className="flex w-full items-center gap-2 border-b border-line px-4 py-3 text-start text-sm font-semibold hover:bg-raised" onClick={onBack} aria-label={tr("Back to the list")}><ArrowLeft className="h-4 w-4 shrink-0" /><span className="truncate">{title}</span></button>;
 }
 

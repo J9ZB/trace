@@ -11,10 +11,12 @@ from typing import Any
 from sqlmodel import col, select
 
 from app.core import config
+from app.core.arabic import Words
 from app.core.case import CaseContext
 from app.core.hashing import hash_file
 from app.models import Evidence, Metadata, utcnow_iso
 from app.services import dupes, prereqs
+from app.services.audio_export import right_to_left
 
 # Never reorder or rename — append new columns at the end only (tests pin this list).
 REPORT_COLUMNS = [
@@ -88,48 +90,57 @@ def summary_markdown(ctx: CaseContext, data: list[dict[str, Any]], csv_sha: str)
     tool_versions = {t["name"]: t.get("version") or "missing" for t in
                      (prereqs.test_tool(n) for n in ("exiftool", "ffprobe"))}
 
-    L = [f"# Analysis summary — {case.name}", "",
-         f"- Generated: {utcnow_iso()} (UTC)",
-         f"- Made by: {ctx.examiner()}",
-         f"- Timezone: {case.timezone_default}",
-         f"- Items: {len(data)} ({', '.join(f'{n} {k}' for k, n in kinds.most_common()) or 'none'})",
-         f"- Analysed: {len(analysed)} of {len(data)}",
-         f"- Tools: ExifTool {tool_versions['exiftool']}, ffprobe {tool_versions['ffprobe']}",
+    t = Words()
+
+    def fact(name: str, value: Any) -> str:
+        return f"- {t(name)}: {value}"
+
+    n = len(data)
+    kinds_said = ", ".join(f"{k} {t(name)}" for name, k in kinds.most_common()) or t("none")
+    L = [f"# {t('Analysis summary')} — {case.name}", "",
+         fact("Generated", f"{utcnow_iso()} (UTC)"),
+         fact("Made by", t.known(ctx.examiner())),
+         fact("Timezone", case.timezone_default),
+         fact("Items", f"{n} ({kinds_said})"),
+         fact("Analysed", t("{0} of {1}", len(analysed), n)),
+         fact("Tools", f"ExifTool {tool_versions['exiftool']}, ffprobe {tool_versions['ffprobe']}"),
          f"- report.csv SHA-256: `{csv_sha}`", "",
-         "## Capture times", ""]
+         f"## {t('Capture times')}", ""]
     strong = sorted(r["capture_time_utc"] for r in analysed
                     if r.get("capture_time_utc") and not r.get("capture_time_weak"))
     if times:
-        L += [f"- Range from metadata times: {strong[0]} → {strong[-1]} (UTC)" if strong
-              else "- Range from metadata times: none (only weak file-modified times)",
-              f"- Items with a capture time: {len(times)}"]
-        L += [f"- Weak (file modified time only): {len(weak)}"]
-        L += ["", "| Time source | Items |", "|---|---|"] + [f"| {k} | {n} |" for k, n in sources.most_common()]
+        L += [fact("Range from metadata times", f"{strong[0]} – {strong[-1]} (UTC)" if strong
+                   else t("none (only weak file-modified times)")),
+              fact("Items with a capture time", len(times)), fact("Weak (file modified time only)", len(weak))]
+        L += ["", f"| {t('Time source')} | {t('Items')} |", "|---|---|"]
+        L += [f"| {t.known(k)} | {c} |" for k, c in sources.most_common()]
     else:
-        L.append("No capture times found.")
-    L += ["", "## Location", "", f"- GPS-tagged items: {len(gps)}"]
+        L.append(t("No capture times found."))
+    L += ["", f"## {t('Location')}", "", fact("Items with GPS", len(gps))]
     if gps:
-        L += ["", "| # | File | Latitude | Longitude | Source |", "|---|---|---|---|---|"]
+        L += ["", "| # | " + " | ".join(t(x) for x in ("File", "Latitude", "Longitude", "Source")) + " |",
+              "|---|---|---|---|---|"]
         L += [f"| {r['evidence_id']} | {r['original_name']} | {r['gps_lat']:.6f} | {r['gps_lon']:.6f} | "
-              f"{r.get('gps_source') or ''} |" for r in gps[:200]]
-    L += ["", "## Video", "", f"- Videos: {kinds.get('video', 0)}, total duration {_fmt_duration(vid_dur)}"]
-    L += ["", "## Duplicates", "",
-          f"Perceptual-hash threshold: {dup['threshold']} bits (Hamming). Video: ≥ 60 % of sampled frames matching.",
-          ""]
+              f"{t.known(r.get('gps_source') or '')} |" for r in gps[:200]]
+    L += ["", f"## {t('Video')}", "", "- " + t(
+        "Videos: {0}, total duration {1}", kinds.get("video", 0), _fmt_duration(vid_dur))]
+    L += ["", f"## {t('Duplicates')}", "",
+          t("Perceptual-hash threshold: {0} bits (Hamming). Video: ≥ 60 % of sampled frames matching.",
+            dup["threshold"]), ""]
     if dup["clusters"]:
         names = {r["evidence_id"]: r["original_name"] for r in data}
         for i, c in enumerate(dup["clusters"], 1):
             mem = ", ".join(f"#{m['evidence_id']} {names.get(m['evidence_id'], '')} (d={m['distance']})"
                             for m in c["members"])
-            L.append(f"{i}. **{c['method']}** — {mem}")
+            L.append(f"{i}. **{t.known(c['method'])}** — {mem}")
     else:
-        L.append("No duplicate clusters.")
-    L += ["", "## Indicators", "",
-          "_Indicators are heuristics, not conclusions._", "",
-          f"- JPEG/HEIC/WebP with no EXIF/XMP/IPTC at all (consistent with platform re-encoding or deliberate "
-          f"removal): {len(stripped)}",
-          f"- EXIF thumbnail differs from the main image (method: pHash distance > 12 bits or aspect "
-          f"ratio change): {len(mism)}"]
+        L.append(t("No duplicates found."))
+    L += ["", f"## {t('Indicators')}", "", f"_{t('Indicators are heuristics, not conclusions.')}_", "",
+          fact("JPEG/HEIC/WebP with no EXIF/XMP/IPTC at all (consistent with platform re-encoding or "
+               "deliberate removal)",
+               len(stripped)),
+          fact("EXIF thumbnail differs from the main image (method: pHash distance > 12 bits or aspect ratio change)",
+               len(mism))]
     for r in mism:
-        L.append(f"  - #{r['evidence_id']} {r['original_name']} (distance {r.get('thumb_distance')})")
-    return "\n".join(L) + "\n"
+        L.append(f"  - #{r['evidence_id']} {r['original_name']} ({t('distance {0}', r.get('thumb_distance'))})")
+    return right_to_left("\n".join(L) + "\n", t)

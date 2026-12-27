@@ -1,5 +1,7 @@
 import { formatDistance } from "@/lib/geo";
 import { UNITS, type Checked, type Kind, type Value } from "./types";
+import { plural } from "@/lib/format";
+import { isolate, tr } from "@/lib/i18n";
 
 /** What is typed into the answer boxes. */
 export interface Draft {
@@ -66,12 +68,12 @@ export function median(list: number[]): number {
 
 export function missText(unit: Checked["unit"], error: number): string {
   if (unit === "m") return formatDistance(error);
-  if (unit === "%") return `${error.toFixed(1)} %`;
-  if (unit === "verdict") return error === 0 ? "Right" : error === 100 ? "Wrong" : "Partly right";
-  if (error < 1) return "Exact";
-  if (error < 90) return `${Math.round(error)} min`;
-  if (error < 2 * 1440) return `${(error / 60).toFixed(1)} h`;
-  return `${Math.round(error / 1440).toLocaleString("en-US")} days`;
+  if (unit === "%") return isolate(`${error.toFixed(1)} %`);
+  if (unit === "verdict") return error === 0 ? tr("Right") : error === 100 ? tr("Wrong") : tr("Partly right");
+  if (error < 1) return tr("Exact");
+  if (error < 90) return tr("{0} min", Math.round(error));
+  if (error < 2 * 1440) return tr("{0} h", (error / 60).toFixed(1));
+  return plural(Math.round(error / 1440), "day");
 }
 
 export interface Skill {
@@ -88,7 +90,7 @@ export function skills(checked: Checked[]): Skill[] {
   return [...by].map(([kind, all]) => ({
     kind,
     all,
-    typical: kind === "name" ? `${all.filter((c) => c.error === 0).length} of ${all.length} right` : missText(all[0].unit, median(all.map((c) => c.error))),
+    typical: kind === "name" ? tr("{0} of {1} right", all.filter((c) => c.error === 0).length, all.length) : missText(all[0].unit, median(all.map((c) => c.error))),
     last: all[all.length - 1].unit === "verdict" ? missText("verdict", all[all.length - 1].error) : all[all.length - 1].text,
   }));
 }
@@ -100,7 +102,7 @@ export function howFar(c: Pick<Checked, "unit" | "error">): number {
 }
 
 export function spentText(s: number): string {
-  if (s < 60) return `${Math.floor(s)} s`;
+  if (s < 60) return tr("{0} s", Math.floor(s));
   const m = Math.floor(s / 60);
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+  return m < 60 ? tr("{0} min", m) : tr("{0} h {1} min", Math.floor(m / 60), m % 60);
 }

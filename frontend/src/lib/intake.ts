@@ -2,9 +2,11 @@ import { create } from "zustand";
 import type { PickedFile } from "@/features/collect/collectFiles";
 import { post, project, type EvidenceKind, type ImportReport, type Job } from "./api";
 import { errorMessage, plural } from "./format";
+import { serverText } from "./serverText";
 import { toast, useUi } from "./stores";
 import { uploadBatch, type UploadProgress } from "./upload";
 import { waitForJob } from "./ws";
+import { tr } from "@/lib/i18n";
 
 /** One file that went in, or was already there. */
 export interface Taken {
@@ -39,7 +41,7 @@ export function takeIn(picked: PickedFile[], then?: (items: Taken[]) => void): P
   const run = last.then(() => {
     if (turn !== stopped) return [];
     if (!into || into === project.tag) return store(picked, then);
-    toast.error(`${plural(picked.length, "file")} not added`, "You switched project before their turn came. Drop them again.");
+    toast.error(tr("{0} not added", plural(picked.length, "file")), tr("You switched project before their turn came. Drop them again."));
     return [];
   });
   last = run.catch(() => undefined);
@@ -67,7 +69,7 @@ async function store(picked: PickedFile[], then?: (items: Taken[]) => void): Pro
     const job = await waitForJob<ImportReport>((await post<Job>(`/api/evidence/uploads/${batch}/commit`)).id);
     if (into !== project.tag) return []; // it is stored where it was dropped, but another project is on screen now
     if (job.status !== "done" || !job.result) {
-      if (job.status !== "cancelled") toast.error("The files could not be added", job.error ?? "");
+      if (job.status !== "cancelled") toast.error(tr("The files could not be added"), job.error ?? "");
       return [];
     }
     const r = job.result;
@@ -75,13 +77,13 @@ async function store(picked: PickedFile[], then?: (items: Taken[]) => void): Pro
       ...r.imported.map((i) => ({ id: i.id, name: i.name, kind: i.kind, known: false })),
       ...r.duplicates.map((d) => ({ id: d.existing_id, name: d.name, kind: null, known: true })),
     ];
-    if (r.skipped.length) toast.error(`${plural(r.skipped.length, "file")} could not be added`, r.skipped.slice(0, 3).map((s) => `${s.name}: ${s.reason}`).join("\n"));
-    if (r.duplicates.length) toast.info(r.duplicates.length === 1 ? "You already had this file" : `You already had ${r.duplicates.length} of these files`, r.duplicates.length === 1 ? r.duplicates[0].name : undefined);
-    if (r.imported.length > 1) toast.success(`${plural(r.imported.length, "file")} added`);
+    if (r.skipped.length) toast.error(tr("{0} could not be added", plural(r.skipped.length, "file")), r.skipped.slice(0, 3).map((s) => `${s.name}: ${serverText(s.reason)}`).join("\n"));
+    if (r.duplicates.length) toast.info(r.duplicates.length === 1 ? tr("You already had this file") : tr("You already had {0} of these files", r.duplicates.length), r.duplicates.length === 1 ? r.duplicates[0].name : undefined);
+    if (r.imported.length > 1) toast.success(tr("{0} added", plural(r.imported.length, "file")));
     if (items.length) then?.(items);
     return items;
   } catch (e) {
-    if (!stop.signal.aborted) toast.error("The files could not be added", errorMessage(e));
+    if (!stop.signal.aborted) toast.error(tr("The files could not be added"), errorMessage(e));
     return [];
   }
 }

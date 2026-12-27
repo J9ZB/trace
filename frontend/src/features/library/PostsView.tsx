@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, Loading } from "@/components/ui";
 import { PostCard } from "@/features/posts/PostCard";
 import { AccountFilter } from "./LibraryPage";
 import { plural } from "@/lib/format";
+import { tr, tx } from "@/lib/i18n";
 
 const LIMIT = 200;
 
@@ -38,31 +39,31 @@ export function PostsView({ account, setAccount }: { account: string; setAccount
     <div className="space-y-4 p-6">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-72">
-          <Search className="pointer-events-none absolute top-2 left-2.5 h-4 w-4 text-faint" />
-          <input className="input pl-8" placeholder="Search post text, title, URL" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search posts" />
+          <Search className="pointer-events-none absolute top-2 start-2.5 h-4 w-4 text-faint" />
+          <input className="input ps-8" placeholder={tr("Search post text, title, URL")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr("Search posts")} />
         </div>
         <AccountFilter value={account} onChange={setAccount} />
-        <select className="input w-36" value={platform} onChange={(e) => setPlatform(e.target.value)} aria-label="Platform">
-          <option value="">Any platform</option>
+        <select className="input w-36" value={platform} onChange={(e) => setPlatform(e.target.value)} aria-label={tr("Platform")}>
+          <option value="">{tr("Any platform")}</option>
           {PLATFORMS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
         </select>
-        <select className="input w-44" value={source} onChange={(e) => setSource(e.target.value)} aria-label="Post source">
-          <option value="">Any source</option>
+        <select className="input w-44" value={source} onChange={(e) => setSource(e.target.value)} aria-label={tr("Post source")}>
+          <option value="">{tr("Any source")}</option>
           {["fb_export", "ig_export", "tiktok_export", "manual"].map((k) => <option key={k} value={k}>{SOURCE_LABEL[k] ?? k}</option>)}
         </select>
-        <select className="input w-36" value={media} onChange={(e) => setMedia(e.target.value)} aria-label="Media">
-          <option value="">Any media</option>
-          <option value="true">With media</option>
-          <option value="false">Text only</option>
+        <select className="input w-36" value={media} onChange={(e) => setMedia(e.target.value)} aria-label={tr("Media")}>
+          <option value="">{tr("Any media")}</option>
+          <option value="true">{tr("With media")}</option>
+          <option value="false">{tr("Text only")}</option>
         </select>
-        <button className="btn btn-sm" onClick={() => setDesc(!desc)} title="Sort by posted time">
-          {desc ? <ArrowDownWideNarrow className="h-4 w-4" /> : <ArrowUpNarrowWide className="h-4 w-4" />} {desc ? "Newest first" : "Oldest first"}
+        <button className="btn btn-sm" onClick={() => setDesc(!desc)} title={tr("Sort by posted time")}>
+          {desc ? <ArrowDownWideNarrow className="h-4 w-4" /> : <ArrowUpNarrowWide className="h-4 w-4" />} {desc ? tr("Newest first") : tr("Oldest first")}
         </button>
-        <span className="ml-auto text-xs text-muted">{query.data ? `${plural(total, "post")}${filtered ? " (filtered)" : ""}, times in ${zone}` : ""}</span>
+        <span className="ms-auto text-xs text-muted">{query.data ? tr("{0}{1}, times in {2}", plural(total, "post"), filtered ? tr(" (filtered)") : "", zone) : ""}</span>
       </div>
       {query.isLoading ? <Loading /> : query.error ? <ErrorState error={query.error} onRetry={() => query.refetch()} /> : total === 0 ? (
-        filtered ? <EmptyState icon={<MessageSquareText className="h-8 w-8" />} title="No posts match these filters" /> : (
-          <EmptyState icon={<MessageSquareText className="h-8 w-8" />} title="No posts yet" body="Import a Facebook, Instagram or TikTok export, or add a post by hand." action={<Link className="btn btn-primary" to="/collect?tab=facebook">Import an export</Link>} />
+        filtered ? <EmptyState icon={<MessageSquareText className="h-8 w-8" />} title={tr("No posts match these filters")} /> : (
+          <EmptyState icon={<MessageSquareText className="h-8 w-8" />} title={tr("No posts yet")} body={tr("Import a Facebook, Instagram or TikTok export, or add a post by hand.")} action={<Link className="btn btn-primary" to="/collect?tab=facebook">{tr("Import an export")}</Link>} />
         )
       ) : (
         <>
@@ -70,7 +71,7 @@ export function PostsView({ account, setAccount }: { account: string; setAccount
             {query.data!.items.map((x) => <PostCard key={x.id} p={x} />)}
           </div>
           {total > query.data!.items.length && (
-            <div className="flex justify-center"><button className="btn" onClick={() => setLimit(limit + LIMIT)}>Show more ({total - query.data!.items.length} left)</button></div>
+            <div className="flex justify-center"><button className="btn" onClick={() => setLimit(limit + LIMIT)}>{tx("Show more ({0} left)", total - query.data!.items.length)}</button></div>
           )}
         </>
       )}

@@ -11,6 +11,7 @@ import { compass, destination, formatDistance, toUnit } from "@/lib/geo";
 import { ApiError } from "@/lib/api";
 import { contours, contourStep } from "./model";
 import { colourOf, type GridMeta, type Viewpoint } from "./types";
+import { tr, tx } from "@/lib/i18n";
 
 const SIZE = 10; // width of the ground in the 3D scene
 const HOME = new THREE.Vector3(0, 6.5, 8.5);
@@ -327,46 +328,46 @@ export default function Terrain3D({ main, viewpoints, azimuth, onAzimuth }: { ma
   return (
     <div className="flex h-full min-h-0 flex-col gap-3" data-testid="terrain-3d" data-ready={grid ? "1" : "0"}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted">
-        <label className="flex items-center gap-1.5">Area
+        <label className="flex items-center gap-1.5">{tr("Area")}
           <select className="input h-7 w-32" value={radius} onChange={(e) => setRadius(Number(e.target.value))}>
-            {RADII.map((r) => <option key={r} value={r}>{(2 * r) / 1000} × {(2 * r) / 1000} km</option>)}
+            {RADII.map((r) => <option key={r} value={r}>{tx("{0} × {1} km", (2 * r) / 1000, (2 * r) / 1000)}</option>)}
           </select>
         </label>
-        <label className="flex items-center gap-1.5">Surface
+        <label className="flex items-center gap-1.5">{tr("Surface")}
           <select className="input h-7 w-28" value={skin} onChange={(e) => setSkin(e.target.value as typeof skin)}>
-            <option value="relief">Relief</option>
-            <option value="satellite">Satellite</option>
+            <option value="relief">{tr("Relief")}</option>
+            <option value="satellite">{tr("Satellite")}</option>
           </select>
         </label>
-        <label className="flex items-center gap-1.5"><input type="checkbox" checked={withLines} onChange={(e) => setWithLines(e.target.checked)} /> Contour lines</label>
-        <label className="flex items-center gap-1.5"><input type="checkbox" checked={wire} onChange={(e) => setWire(e.target.checked)} /> Wireframe</label>
-        <label className="flex items-center gap-1.5">Opacity <input type="range" className="w-20" min={0.2} max={1} step={0.05} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} /></label>
-        <label className="flex items-center gap-1.5">Heights <input type="range" className="w-20" min={1} max={4} step={0.5} value={tall} onChange={(e) => setTall(Number(e.target.value))} /> <span className="w-24 text-fg tabular-nums">×{tall} {tall === 1 ? "(true)" : "(stretched)"}</span></label>
-        <span className="ml-auto flex gap-2">
-          <button className="btn btn-sm" aria-pressed={spin} onClick={() => setSpin((v) => !v)}><RotateCw className="h-3.5 w-3.5" /> {spin ? "Stop" : "Rotate"}</button>
-          <button className="btn btn-sm" onClick={reset}><RotateCcw className="h-3.5 w-3.5" /> Reset view</button>
+        <label className="flex items-center gap-1.5"><input type="checkbox" checked={withLines} onChange={(e) => setWithLines(e.target.checked)} />{tr(" Contour lines")}</label>
+        <label className="flex items-center gap-1.5"><input type="checkbox" checked={wire} onChange={(e) => setWire(e.target.checked)} />{tr(" Wireframe")}</label>
+        <label className="flex items-center gap-1.5">{tr("Opacity ")}<input type="range" className="w-20" min={0.2} max={1} step={0.05} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} /></label>
+        <label className="flex items-center gap-1.5">{tr("Heights ")}<input type="range" className="w-20" min={1} max={4} step={0.5} value={tall} onChange={(e) => setTall(Number(e.target.value))} /> <span className="w-24 text-fg tabular-nums">×{tall} {tall === 1 ? tr("(true)") : tr("(stretched)")}</span></label>
+        <span className="ms-auto flex gap-2">
+          <button className="btn btn-sm" aria-pressed={spin} onClick={() => setSpin((v) => !v)}><RotateCw className="h-3.5 w-3.5" /> {spin ? tr("Stop") : tr("Rotate")}</button>
+          <button className="btn btn-sm" onClick={reset}><RotateCcw className="h-3.5 w-3.5" />{tr(" Reset view")}</button>
         </span>
       </div>
       <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-line bg-well">
-        {error ? <ErrorState error={errorMessage(error)} onRetry={() => setAgain((n) => n + 1)} /> : !grid || !picture ? <Loading label="Loading elevation…" /> : (
+        {error ? <ErrorState error={errorMessage(error)} onRetry={() => setAgain((n) => n + 1)} /> : !grid || !picture ? <Loading label={tr("Loading elevation…")} /> : (
           <Canvas resize={{ offsetSize: true }} frameloop={spin ? "always" : "demand"} dpr={[1, 2]} camera={{ position: HOME.toArray(), fov: 42, near: 0.05, far: 200 }}>
             <color attach="background" args={["#141414"]} />
             <Scene grid={grid} picture={picture} viewpoints={viewpoints} main={main} azimuth={azimuth} wire={wire} lines={withLines} opacity={opacity} tall={tall} />
             <OrbitControls ref={controls} makeDefault autoRotate={spin} autoRotateSpeed={1.5} enableDamping={false} maxPolarAngle={Math.PI * 0.52} minDistance={1} maxDistance={40} />
           </Canvas>
         )}
-        {skin === "satellite" && grid && !sat && <p className="absolute top-2 left-2 rounded bg-bg px-2 py-1 text-xs text-muted">Loading satellite pictures…</p>}
-        {skin === "satellite" && sat && sat.missing > 0 && <p className="absolute top-2 left-2 rounded bg-bg px-2 py-1 text-xs text-warn" role="status">{sat.missing === sat.all ? "The satellite pictures could not be loaded, so the relief is shown." : `${sat.missing} of ${sat.all} satellite pictures are missing (grey areas).`}</p>}
-        <p className="pointer-events-none absolute right-2 bottom-2 rounded bg-bg/90 px-2 py-1 text-[11px] text-muted">{skin === "satellite" && satReady ? `${ESRI_CREDIT} · ` : ""}{TERRAIN_CREDIT}</p>
+        {skin === "satellite" && grid && !sat && <p className="absolute top-2 start-2 rounded bg-bg px-2 py-1 text-xs text-muted">{tr("Loading satellite pictures…")}</p>}
+        {skin === "satellite" && sat && sat.missing > 0 && <p className="absolute top-2 start-2 rounded bg-bg px-2 py-1 text-xs text-warn" role="status">{sat.missing === sat.all ? tr("The satellite pictures could not be loaded, so the relief is shown.") : tr("{0} of {1} satellite pictures are missing (grey areas).", sat.missing, sat.all)}</p>}
+        <p className="pointer-events-none absolute end-2 bottom-2 rounded bg-bg/90 px-2 py-1 text-[11px] text-muted">{skin === "satellite" && satReady ? `${ESRI_CREDIT} · ` : ""}{TERRAIN_CREDIT}</p>
       </div>
       {hor ? (
         <label className="flex items-center gap-3 text-[13px] text-muted">
-          Look toward
+          {tr("Look toward")}
           <input type="range" className="flex-1" min={0} max={359.75} step={0.25} value={azimuth} onChange={(e) => onAzimuth(Number(e.target.value))} />
-          <span className="w-80 text-fg tabular-nums">{compass(azimuth)} {azimuth.toFixed(1)}° · horizon {hor.angle_deg[i].toFixed(2)}° up, {formatDistance(hor.distance_m[i])} away</span>
+          <span className="w-80 text-fg tabular-nums">{tx("{0} {1}° · horizon {2}° up, {3} away", compass(azimuth), azimuth.toFixed(1), hor.angle_deg[i].toFixed(2), formatDistance(hor.distance_m[i]))}</span>
         </label>
-      ) : <p className="text-[13px] text-muted">Calculate the horizon to see where a line of sight ends.</p>}
-      {grid && <p className="text-xs text-faint">{withLines && `Contour lines every ${step} m. `}Lowest {Math.round(grid.meta.min)} m, highest {Math.round(grid.meta.max)} m in this square. The curve of the Earth is not drawn here; the horizon calculation does include it.{skin === "satellite" && " Satellite pictures come from Esri over the internet, so Esri can see which area is opened."}</p>}
+      ) : <p className="text-[13px] text-muted">{tr("Calculate the horizon to see where a line of sight ends.")}</p>}
+      {grid && <p className="text-xs text-faint">{tx("{0}Lowest {1} m, highest {2} m in this square. The curve of the Earth is not drawn here; the horizon calculation does include it.{3}", withLines && tr("Contour lines every {0} m. ", step), Math.round(grid.meta.min), Math.round(grid.meta.max), skin === "satellite" && tr(" Satellite pictures come from Esri over the internet, so Esri can see which area is opened."))}</p>}
     </div>
   );
 }

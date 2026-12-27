@@ -5,6 +5,7 @@ import * as THREE from "three";
 import type { OrbitControls as OrbitImpl } from "three-stdlib";
 import { errorMessage } from "@/lib/format";
 import { dispose, Grab, type GrabFn, Lights, loadModel, type ModelStats, type ModelView, Scene, Swing } from "./scene";
+import { tr, tx } from "@/lib/i18n";
 
 export type Motion = "still" | "swing" | "spin";
 
@@ -46,8 +47,8 @@ export default function ModelCanvas({ url, name, view, motion, resets, onLoad, o
     c.update();
   }, [resets]);
 
-  if (error) return <p className="p-6 text-sm text-danger" role="alert">This model could not be shown: {error}</p>;
-  if (!root) return <p className="p-6 text-sm text-muted">Loading the model</p>;
+  if (error) return <p className="p-6 text-sm text-danger" role="alert">{tx("This model could not be shown: {0}", error)}</p>;
+  if (!root) return <p className="p-6 text-sm text-muted">{tr("Loading the model")}</p>;
   return (
     <Canvas flat resize={{ offsetSize: true }} frameloop={motion === "still" ? "demand" : "always"} dpr={[1, 2]} camera={{ position: FRONT.toArray(), fov: 40, near: 0.01, far: 100 }} data-testid="model-canvas">
       <color attach="background" args={["#0b0909"]} />

@@ -17,6 +17,7 @@ import { drawBoard } from "./picture";
 import { addToGroup, align, cardTitle, COLORS, copyPart, counts, DEFAULT_SIZE, distribute, GRID, groupCards, groupRect, matches, moveCards, newId, num, pastePart, placeBlock, RELATIONS, str, ungroupCards, type Align, type Card, type CardType, type Rect, type Snap, type Thread } from "./model";
 import { BoardUiContext, CardNode, GroupNode, SIDES, ThreadEdge, type BoardNode, type BoardUi, type ThreadEdgeT } from "./nodes";
 import { boardCase, deleteItems, patchCard, useBoard } from "./store";
+import { tr, tx } from "@/lib/i18n";
 
 const MapPicker = lazy(() => import("./MapPicker"));
 
@@ -230,17 +231,17 @@ function Board() {
       if (job) void post(`/api/jobs/${job}/cancel`).catch(() => undefined);
     };
     const home = boardCase();
-    setUpload({ text: `Uploading ${plural(files.length, "file")}…`, cancel });
+    setUpload({ text: tr("Uploading {0}…", plural(files.length, "file")), cancel });
     try {
-      const batch = await uploadBatch(files, (p) => setUpload({ text: `Uploading ${p.done} of ${p.total}…`, cancel }), ctrl.signal);
+      const batch = await uploadBatch(files, (p) => setUpload({ text: tr("Uploading {0} of {1}…", p.done, p.total), cancel }), ctrl.signal);
       job = (await post<Job>(`/api/evidence/uploads/${batch}/commit`)).id;
-      setUpload({ text: "Importing…", cancel });
+      setUpload({ text: tr("Importing…"), cancel });
       const done = await waitForJob<ImportReport>(job);
       void qc.invalidateQueries();
-      if (done.status !== "done" || !done.result) throw new Error(done.status === "cancelled" ? "Import cancelled. Files imported before that are in the library." : done.error ?? "Import failed");
+      if (done.status !== "done" || !done.result) throw new Error(done.status === "cancelled" ? tr("Import cancelled. Files imported before that are in the library.") : done.error ?? tr("Import failed"));
       const r = done.result;
       if (!useBoard.getState().loaded || boardCase() !== home || !area.current) {
-        toast.info("Import finished", "You left the board, so the files are in the library only.");
+        toast.info(tr("Import finished"), tr("You left the board, so the files are in the library only."));
         return;
       }
       const cards: NewCard[] = r.imported.map((i) => ({ type: i.kind === "model3d" ? "model" : "media", ref_id: i.id, data: {} }));
@@ -254,12 +255,12 @@ function Board() {
         }
       }
       addCards(cards, at);
-      const notes = [r.duplicates.length && `${plural(r.duplicates.length, "file")} already in the library`, r.skipped.length && `${plural(r.skipped.length, "file")} skipped (${r.skipped[0].reason})`].filter(Boolean);
-      toast.success(`${plural(cards.length, "card")} added`, notes.join(" · ") || undefined);
+      const notes = [r.duplicates.length && tr("{0} already in the library", plural(r.duplicates.length, "file")), r.skipped.length && tr("{0} skipped ({1})", plural(r.skipped.length, "file"), r.skipped[0].reason)].filter(Boolean);
+      toast.success(tr("{0} added", plural(cards.length, "card")), notes.join(" · ") || undefined);
       if (r.analysis_job) void waitForJob(r.analysis_job).then(() => (useBoard.getState().loaded ? useBoard.getState().refreshInfo() : undefined));
     } catch (e) {
-      if (ctrl.signal.aborted) toast.info("Import cancelled");
-      else toast.error("Import failed", errorMessage(e));
+      if (ctrl.signal.aborted) toast.info(tr("Import cancelled"));
+      else toast.error(tr("Import failed"), errorMessage(e));
     } finally {
       setUpload(null);
     }
@@ -278,7 +279,7 @@ function Board() {
   // ---- editing commands
   const makeGroup = useCallback((ids: string[]) => {
     if (!ids.length) return;
-    const { snap: next, id } = groupCards(useBoard.getState().snap, ids, "New group", COLORS[Object.keys(snap.groups).length % COLORS.length]);
+    const { snap: next, id } = groupCards(useBoard.getState().snap, ids, tr("New group"), COLORS[Object.keys(snap.groups).length % COLORS.length]);
     commitSelecting(() => next, [G + id]);
   }, [commitSelecting, snap.groups]);
 
@@ -296,10 +297,10 @@ function Board() {
   const doExport = async (format: "png" | "svg" | "pdf", scope: "board" | "selection") => {
     setExporting(format);
     try {
-      if (!(await useBoard.getState().flush())) throw new Error("The board has edits that could not be saved. Save them first.");
+      if (!(await useBoard.getState().flush())) throw new Error(tr("The board has edits that could not be saved. Save them first."));
       const st = useBoard.getState(); // read after saving: the answer brings names and pictures of new cards
       const part = scope === "selection" ? copyPart(st.snap, picked) : st.snap;
-      const { drawn, failed, png } = await drawBoard(part, st.info, kase?.name ?? "Board", zone);
+      const { drawn, failed, png } = await drawBoard(part, st.info, kase?.name ?? tr("Board"), zone);
       const n = Object.keys(part.cards).length;
       const body = format === "svg" ? { svg: drawn.svg } : { png_base64: await png() };
       const r = await post<{ name: string; url: string }>("/api/board/export", { format, scope, cards: n, ...body });
@@ -307,9 +308,9 @@ function Board() {
       a.href = `${r.url}${r.url.includes("?") ? "&" : "?"}download=true`;
       a.download = r.name;
       a.click();
-      toast.success("Board exported", `${r.name} is in the exports folder${failed ? `. ${plural(failed, "picture")} could not be loaded (marked “No preview”)` : ""}.`);
+      toast.success(tr("Board exported"), tr("{0} is in the exports folder{1}.", r.name, failed ? tr(". {0} could not be loaded (marked “No preview”)", plural(failed, "picture")) : ""));
     } catch (e) {
-      toast.error("Export failed", errorMessage(e));
+      toast.error(tr("Export failed"), errorMessage(e));
     } finally {
       setExporting(null);
     }
@@ -385,43 +386,43 @@ function Board() {
       <div className="flex h-full flex-col">
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 pt-3 pb-2">
           <div className="min-w-0">
-            <h1 className="title text-[24px]">Board</h1>
+            <h1 className="title text-[24px]">{tr("Board")}</h1>
             <div className="mt-0.5 text-xs text-muted" data-testid="board-counts">{counts(snap)}</div>
           </div>
           <SaveBadge />
-          <div className="relative ml-auto w-60">
-            <Search className="pointer-events-none absolute top-2 left-2.5 h-4 w-4 text-faint" />
-            <input className="input pr-20 pl-8" value={q} onChange={(e) => { setQ(e.target.value); setHit(-1); }} onKeyDown={(e) => { if (e.key === "Enter") goHit(hit + (e.shiftKey ? -1 : 1)); if (e.key === "Escape") setQ(""); }} placeholder="Search cards" aria-label="Search cards" data-testid="board-search" />
-            {hits && <span className="absolute top-2 right-2.5 text-xs text-muted">{hits.length ? `${Math.max(0, hit) + 1} of ${hits.length}` : "none"}</span>}
+          <div className="relative ms-auto w-60">
+            <Search className="pointer-events-none absolute top-2 start-2.5 h-4 w-4 text-faint" />
+            <input className="input pe-20 ps-8" value={q} onChange={(e) => { setQ(e.target.value); setHit(-1); }} onKeyDown={(e) => { if (e.key === "Enter") goHit(hit + (e.shiftKey ? -1 : 1)); if (e.key === "Escape") setQ(""); }} placeholder={tr("Search cards")} aria-label={tr("Search cards")} data-testid="board-search" />
+            {hits && <span className="absolute top-2 end-2.5 text-xs text-muted">{hits.length ? tr("{0} of {1}", Math.max(0, hit) + 1, hits.length) : tr("none")}</span>}
           </div>
           <div className="flex gap-1">
-            <IconBtn label="Undo (Ctrl+Z)" disabled={!canUndo} onClick={() => useBoard.getState().undo()} id="board-undo"><Undo2 className="h-4 w-4" /></IconBtn>
-            <IconBtn label="Redo (Ctrl+Y)" disabled={!canRedo} onClick={() => useBoard.getState().redo()} id="board-redo"><Redo2 className="h-4 w-4" /></IconBtn>
+            <IconBtn label={tr("Undo (Ctrl+Z)")} disabled={!canUndo} onClick={() => useBoard.getState().undo()} id="board-undo"><Undo2 className="h-4 w-4" /></IconBtn>
+            <IconBtn label={tr("Redo (Ctrl+Y)")} disabled={!canRedo} onClick={() => useBoard.getState().redo()} id="board-redo"><Redo2 className="h-4 w-4" /></IconBtn>
           </div>
           <ExportMenu disabled={empty || !!exporting} busy={!!exporting} selection={picked.length} onExport={(f, s) => void doExport(f, s)} />
         </header>
 
-        <div className="flex flex-wrap items-center gap-0.5 border-b border-line px-4 py-1.5" role="toolbar" aria-label="Board tools">
+        <div className="flex flex-wrap items-center gap-0.5 border-b border-line px-4 py-1.5" role="toolbar" aria-label={tr("Board tools")}>
           <input ref={filesRef} type="file" multiple className="hidden" data-testid="board-file-input" onChange={(e) => { void importFiles(filesFromInput(e.target.files)); e.target.value = ""; }} />
-          <Tool icon={<Images />} label="From library" onClick={() => setDialog("library")} />
-          <Tool icon={<HardDriveUpload />} label="From device" onClick={() => filesRef.current?.click()} disabled={!!upload} />
-          <Tool icon={<Pin />} label="From pinned" onClick={() => useUi.getState().setPinned(true)} />
-          <Tool icon={<Box />} label="3D model" onClick={() => setDialog("models")} />
-          <Tool icon={<User />} label="Person" onClick={() => setDialog("person")} />
-          <Tool icon={<MessageSquare />} label="Post" onClick={() => setDialog("post")} />
-          <Tool icon={<Link2 />} label="Link" onClick={() => setDialog("link")} />
-          <Tool icon={<StickyNote />} label="Note" onClick={() => addCards([{ type: "note", ref_id: null, data: { text: "" } }])} />
-          <Tool icon={<Type />} label="Text" onClick={() => addCards([{ type: "text", ref_id: null, data: { text: "", size: 22 } }])} />
-          <Tool icon={<MapPin />} label="Map" onClick={() => setDialog("map")} />
+          <Tool icon={<Images />} label={tr("From library")} onClick={() => setDialog("library")} />
+          <Tool icon={<HardDriveUpload />} label={tr("From device")} onClick={() => filesRef.current?.click()} disabled={!!upload} />
+          <Tool icon={<Pin />} label={tr("From pinned")} onClick={() => useUi.getState().setPinned(true)} />
+          <Tool icon={<Box />} label={tr("3D model")} onClick={() => setDialog("models")} />
+          <Tool icon={<User />} label={tr("Person")} onClick={() => setDialog("person")} />
+          <Tool icon={<MessageSquare />} label={tr("Post")} onClick={() => setDialog("post")} />
+          <Tool icon={<Link2 />} label={tr("Link")} onClick={() => setDialog("link")} />
+          <Tool icon={<StickyNote />} label={tr("Note")} onClick={() => addCards([{ type: "note", ref_id: null, data: { text: "" } }])} />
+          <Tool icon={<Type />} label={tr("Text")} onClick={() => addCards([{ type: "text", ref_id: null, data: { text: "", size: 22 } }])} />
+          <Tool icon={<MapPin />} label={tr("Map")} onClick={() => setDialog("map")} />
           <span className="mx-1 h-5 w-px bg-line-strong" />
-          <Tool icon={<Hand />} label="Move" on={mode === "pan"} onClick={() => setMode("pan")} title="Drag the empty canvas to move around" />
-          <Tool icon={<MousePointer2 />} label="Select" on={mode === "select"} onClick={() => setMode("select")} title="Drag a box around cards to select them" />
-          <Tool icon={<Spline />} label="Thread" on={mode === "thread"} onClick={() => setMode(mode === "thread" ? "pan" : "thread")} title="Click one card, then another, to connect them" />
-          <Tool icon={<GroupIcon />} label="Group" disabled={!selCards.length} onClick={() => makeGroup(selCards)} title="Put a frame around the selected cards (Ctrl+G)" />
-          <Tool icon={<Trash2 />} label="Delete" disabled={!anySelected} onClick={remove} title="Delete the selection (Delete). The files stay in your library." />
+          <Tool icon={<Hand />} label={tr("Move")} on={mode === "pan"} onClick={() => setMode("pan")} title={tr("Drag the empty canvas to move around")} />
+          <Tool icon={<MousePointer2 />} label={tr("Select")} on={mode === "select"} onClick={() => setMode("select")} title={tr("Drag a box around cards to select them")} />
+          <Tool icon={<Spline />} label={tr("Thread")} on={mode === "thread"} onClick={() => setMode(mode === "thread" ? "pan" : "thread")} title={tr("Click one card, then another, to connect them")} />
+          <Tool icon={<GroupIcon />} label={tr("Group")} disabled={!selCards.length} onClick={() => makeGroup(selCards)} title={tr("Put a frame around the selected cards (Ctrl+G)")} />
+          <Tool icon={<Trash2 />} label={tr("Delete")} disabled={!anySelected} onClick={remove} title={tr("Delete the selection (Delete). The files stay in your library.")} />
           <span className="mx-1 h-5 w-px bg-line-strong" />
-          <Tool icon={<Magnet />} label="Snap" on={grid} onClick={() => setGrid((v) => { try { localStorage.setItem("trace.boardSnap", v ? "0" : "1"); } catch { /* private mode */ } return !v; })} title="Snap to the grid" />
-          <Tool icon={<Maximize />} label="Fit" disabled={empty} onClick={() => void rf.fitView({ duration: moveMs(300), padding: 0.12, maxZoom: 1.2 })} title="Show the whole board" />
+          <Tool icon={<Magnet />} label={tr("Snap")} on={grid} onClick={() => setGrid((v) => { try { localStorage.setItem("trace.boardSnap", v ? "0" : "1"); } catch { /* private mode */ } return !v; })} title={tr("Snap to the grid")} />
+          <Tool icon={<Maximize />} label={tr("Fit")} disabled={empty} onClick={() => void rf.fitView({ duration: moveMs(300), padding: 0.12, maxZoom: 1.2 })} title={tr("Show the whole board")} />
         </div>
 
         <div className="flex min-h-0 flex-1">
@@ -438,7 +439,7 @@ function Board() {
               void filesFromDrop(e.dataTransfer).then((f) => importFiles(f, at));
             }}
           >
-            <ReactFlow<BoardNode, ThreadEdgeT>
+            <ReactFlow<BoardNode, ThreadEdgeT> dir="ltr" ariaLabelConfig={FLOW_WORDS}
               nodes={nodes}
               edges={edges}
               nodeTypes={nodeTypes}
@@ -483,19 +484,19 @@ function Board() {
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <div className="pointer-events-auto rounded-xl border border-line bg-panel/95 p-2">
                   <EmptyState
-                    title="The board is empty"
-                    body="Add files, people, posts and notes, then connect them. You can also drop files here."
+                    title={tr("The board is empty")}
+                    body={tr("Add files, people, posts and notes, then connect them. You can also drop files here.")}
                     action={<span className="flex justify-center gap-2">
-                      <button className="btn btn-primary" onClick={() => setDialog("library")}><Images className="h-4 w-4" /> From library</button>
-                      <button className="btn" onClick={() => filesRef.current?.click()}><HardDriveUpload className="h-4 w-4" /> From device</button>
+                      <button className="btn btn-primary" onClick={() => setDialog("library")}><Images className="h-4 w-4" />{tr(" From library")}</button>
+                      <button className="btn" onClick={() => filesRef.current?.click()}><HardDriveUpload className="h-4 w-4" />{tr(" From device")}</button>
                     </span>}
                   />
                 </div>
               </div>
             )}
-            {mode === "thread" && <Hint>{from ? "Now click the card to connect it to. Esc cancels." : "Click the first card of the thread."}</Hint>}
-            {dropping && <div className="pointer-events-none absolute inset-2 flex items-center justify-center rounded-xl border-2 border-dashed border-accent bg-accent/8 text-sm font-medium text-accent">Drop to import and add to the board</div>}
-            {upload && <Hint><Loader2 className="h-3.5 w-3.5 animate-spin" />{upload.text}<button className="btn btn-sm h-6" onClick={upload.cancel}>Cancel</button></Hint>}
+            {mode === "thread" && <Hint>{from ? tr("Now click the card to connect it to. Esc cancels.") : tr("Click the first card of the thread.")}</Hint>}
+            {dropping && <div className="pointer-events-none absolute inset-2 flex items-center justify-center rounded-xl border-2 border-dashed border-accent bg-accent/8 text-sm font-medium text-accent">{tr("Drop to import and add to the board")}</div>}
+            {upload && <Hint><Loader2 className="h-3.5 w-3.5 animate-spin" />{upload.text}<button className="btn btn-sm h-6" onClick={upload.cancel}>{tr("Cancel")}</button></Hint>}
           </div>
           <Inspector snap={snap} cards={selCards} groups={selGroups} edges={selEdges} onClose={() => selectOnly([])} onDelete={remove} onDuplicate={() => void duplicate()} onGroup={() => makeGroup(selCards)} onEdit={setActive} />
         </div>
@@ -533,9 +534,9 @@ function SaveBadge() {
   const error = useBoard((s) => s.saveError);
   return (
     <div className="flex items-center gap-1.5 text-xs text-muted" data-testid="board-save" data-state={save} role="status">
-      {save === "saved" && <><Check className="h-3.5 w-3.5 text-ok" /> Saved</>}
-      {(save === "saving" || save === "dirty") && <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Saving…</>}
-      {save === "error" && <span className="flex items-center gap-2 text-danger" title={error}><AlertTriangle className="h-3.5 w-3.5" /> Not saved: <span className="max-w-60 truncate">{error}</span> <button className="btn btn-sm h-6" onClick={() => void useBoard.getState().flush()}>Retry</button></span>}
+      {save === "saved" && <><Check className="h-3.5 w-3.5 text-ok" />{tr(" Saved")}</>}
+      {(save === "saving" || save === "dirty") && <><Loader2 className="h-3.5 w-3.5 animate-spin" />{tr(" Saving…")}</>}
+      {save === "error" && <span className="flex items-center gap-2 text-danger" title={error}><AlertTriangle className="h-3.5 w-3.5" />{tx(" Not saved: {0} ", <span className="max-w-60 truncate">{error}</span>)}<button className="btn btn-sm h-6" onClick={() => void useBoard.getState().flush()}>{tr("Retry")}</button></span>}
     </div>
   );
 }
@@ -562,11 +563,11 @@ function ExportMenu({ disabled, busy, selection, onExport }: { disabled: boolean
   );
   return (
     <div className="relative" ref={ref}>
-      <button className="btn" disabled={disabled} onClick={() => setOpen((v) => !v)} aria-expanded={open} data-testid="board-export">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Export image</button>
+      <button className="btn" disabled={disabled} onClick={() => setOpen((v) => !v)} aria-expanded={open} data-testid="board-export">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}{tr(" Export image")}</button>
       {open && (
-        <div className="absolute top-9 right-0 z-30 w-72 rounded-lg border border-line-strong bg-panel p-2 shadow-2xl">
-          {row("board", "Whole board")}
-          {selection > 0 && row("selection", `Selected (${plural(selection, "card")})`)}
+        <div className="absolute top-9 end-0 z-30 w-72 rounded-lg border border-line-strong bg-panel p-2 shadow-2xl">
+          {row("board", tr("Whole board"))}
+          {selection > 0 && row("selection", tr("Selected ({0})", plural(selection, "card")))}
         </div>
       )}
     </div>
@@ -576,18 +577,22 @@ function ExportMenu({ disabled, busy, selection, onExport }: { disabled: boolean
 function Swatches({ value, onPick }: { value: string; onPick: (c: string) => void }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {COLORS.map((c) => <button key={c} className={`h-5 w-5 rounded-full border-2 ${value === c ? "border-fg" : "border-transparent"}`} style={{ background: c }} onClick={() => onPick(c)} aria-label={`Colour ${c}`} aria-pressed={value === c} />)}
-      <input type="color" value={value} onChange={(e) => onPick(e.target.value)} className="h-6 w-7 cursor-pointer rounded border border-line-strong bg-transparent" aria-label="Other colour" />
+      {COLORS.map((c) => <button key={c} className={`h-5 w-5 rounded-full border-2 ${value === c ? "border-fg" : "border-transparent"}`} style={{ background: c }} onClick={() => onPick(c)} aria-label={tr("Colour {0}", c)} aria-pressed={value === c} />)}
+      <input type="color" value={value} onChange={(e) => onPick(e.target.value)} className="h-6 w-7 cursor-pointer rounded border border-line-strong bg-transparent" aria-label={tr("Other colour")} />
     </div>
   );
 }
 
 const ALIGN: [Align, string, typeof AlignStartVertical][] = [
-  ["left", "Align left edges", AlignStartVertical], ["centre", "Align centres", AlignCenterVertical], ["right", "Align right edges", AlignEndVertical],
-  ["top", "Align top edges", AlignStartHorizontal], ["middle", "Align middles", AlignCenterHorizontal], ["bottom", "Align bottom edges", AlignEndHorizontal],
+  ["left", tr("Align left edges"), AlignStartVertical], ["centre", tr("Align centres"), AlignCenterVertical], ["right", tr("Align right edges"), AlignEndVertical],
+  ["top", tr("Align top edges"), AlignStartHorizontal], ["middle", tr("Align middles"), AlignCenterHorizontal], ["bottom", tr("Align bottom edges"), AlignEndHorizontal],
 ];
 
-const TYPE_LABEL: Record<CardType, string> = { media: "Media", person: "Person", post: "Post", link: "Link", note: "Note", text: "Text", map: "Map point", model: "3D model" };
+const FLOW_WORDS = {
+  "controls.ariaLabel": tr("Zoom"), "controls.zoomIn.ariaLabel": tr("Zoom in"), "controls.zoomOut.ariaLabel": tr("Zoom out"), "controls.fitView.ariaLabel": tr("Fit"),
+  "minimap.ariaLabel": tr("Overview"),
+};
+const TYPE_LABEL: Record<CardType, string> = { media: tr("Media"), person: tr("Person"), post: tr("Post"), link: tr("Link"), note: tr("Note"), text: tr("Text"), map: tr("Map point"), model: tr("3D model") };
 
 function Inspector({ snap, cards, groups, edges, onClose, onDelete, onDuplicate, onGroup, onEdit }: { snap: Snap; cards: string[]; groups: string[]; edges: string[]; onClose: () => void; onDelete: () => void; onDuplicate: () => void; onGroup: () => void; onEdit: (id: string) => void }) {
   const commit = useBoard((s) => s.commit);
@@ -597,52 +602,52 @@ function Inspector({ snap, cards, groups, edges, onClose, onDelete, onDuplicate,
   const thread = edges.length === 1 && total === 1 ? snap.edges[edges[0]] : undefined;
   if (!total) return null;
   const inGroup = cards.filter((c) => Object.values(snap.groups).some((g) => g.card_ids.includes(c)));
-  const title = card ? TYPE_LABEL[card.type] : group ? "Group" : thread ? "Thread" : `${plural(total, "item")} selected`;
+  const title = card ? TYPE_LABEL[card.type] : group ? tr("Group") : thread ? tr("Thread") : tr("{0} selected", plural(total, "item"));
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col gap-4 overflow-y-auto border-l border-line bg-panel p-4 pb-20" data-testid="board-inspector">
-      <div className="flex items-center"><h2 className="flex-1 text-[13px] font-semibold">{title}</h2><button className="text-faint hover:text-fg" onClick={onClose} aria-label="Clear selection"><X className="h-4 w-4" /></button></div>
+    <aside className="flex w-64 shrink-0 flex-col gap-4 overflow-y-auto border-s border-line bg-panel p-4 pb-20" data-testid="board-inspector">
+      <div className="flex items-center"><h2 className="flex-1 text-[13px] font-semibold">{title}</h2><button className="text-faint hover:text-fg" onClick={onClose} aria-label={tr("Clear selection")}><X className="h-4 w-4" /></button></div>
 
       {thread && <ThreadForm key={thread.id} t={thread} />}
       {group && (
         <>
-          <label><span className="label">Name</span><input className="input" value={group.name} maxLength={300} onChange={(e) => commit((s) => ({ ...s, groups: { ...s.groups, [group.id]: { ...s.groups[group.id], name: e.target.value } } }), `gname:${group.id}`)} data-testid="group-name" /></label>
-          <div><span className="label">Colour</span><Swatches value={group.color} onPick={(color) => commit((s) => ({ ...s, groups: { ...s.groups, [group.id]: { ...s.groups[group.id], color } } }), `gcol:${group.id}`)} /></div>
-          <p className="text-xs text-muted">{plural(group.card_ids.length, "card")}. Drag the frame to move them together. If you delete the frame, the cards stay.</p>
+          <label><span className="label">{tr("Name")}</span><input className="input" value={group.name} maxLength={300} onChange={(e) => commit((s) => ({ ...s, groups: { ...s.groups, [group.id]: { ...s.groups[group.id], name: e.target.value } } }), `gname:${group.id}`)} data-testid="group-name" /></label>
+          <div><span className="label">{tr("Colour")}</span><Swatches value={group.color} onPick={(color) => commit((s) => ({ ...s, groups: { ...s.groups, [group.id]: { ...s.groups[group.id], color } } }), `gcol:${group.id}`)} /></div>
+          <p className="text-xs text-muted">{tx("{0}. Drag the frame to move them together. If you delete the frame, the cards stay.", plural(group.card_ids.length, "card"))}</p>
         </>
       )}
       {card && <CardForm key={card.id} card={card} onEdit={onEdit} />}
 
       {cards.length > 1 && (
         <div>
-          <span className="label">Align and distribute</span>
+          <span className="label">{tr("Align and distribute")}</span>
           <div className="flex flex-wrap gap-1">
             {ALIGN.map(([how, label, Icon]) => <IconBtn key={how} label={label} onClick={() => commit((s) => align(s, cards, how))} id={`align-${how}`}><Icon className="h-4 w-4" /></IconBtn>)}
-            <IconBtn label="Equal horizontal gaps" disabled={cards.length < 3} onClick={() => commit((s) => distribute(s, cards, "x"))} id="distribute-x"><AlignHorizontalDistributeCenter className="h-4 w-4" /></IconBtn>
-            <IconBtn label="Equal vertical gaps" disabled={cards.length < 3} onClick={() => commit((s) => distribute(s, cards, "y"))} id="distribute-y"><AlignVerticalDistributeCenter className="h-4 w-4" /></IconBtn>
+            <IconBtn label={tr("Equal horizontal gaps")} disabled={cards.length < 3} onClick={() => commit((s) => distribute(s, cards, "x"))} id="distribute-x"><AlignHorizontalDistributeCenter className="h-4 w-4" /></IconBtn>
+            <IconBtn label={tr("Equal vertical gaps")} disabled={cards.length < 3} onClick={() => commit((s) => distribute(s, cards, "y"))} id="distribute-y"><AlignVerticalDistributeCenter className="h-4 w-4" /></IconBtn>
           </div>
         </div>
       )}
 
       {cards.length > 0 && (Object.keys(snap.groups).length > 0 || cards.length > 1) && (
         <div className="space-y-2">
-          <span className="label">Group</span>
+          <span className="label">{tr("Group")}</span>
           {Object.keys(snap.groups).length > 0 && (
-            <select className="input" value="" onChange={(e) => e.target.value && commit((s) => addToGroup(s, cards, e.target.value))} aria-label="Move to group">
-              <option value="">Move to group…</option>
-              {Object.values(snap.groups).map((g) => <option key={g.id} value={g.id}>{g.name || "Group"}</option>)}
+            <select className="input" value="" onChange={(e) => e.target.value && commit((s) => addToGroup(s, cards, e.target.value))} aria-label={tr("Move to group")}>
+              <option value="">{tr("Move to group…")}</option>
+              {Object.values(snap.groups).map((g) => <option key={g.id} value={g.id}>{g.name || tr("Group")}</option>)}
             </select>
           )}
           <div className="flex flex-wrap gap-1.5">
-            <button className="btn btn-sm" onClick={onGroup}><GroupIcon className="h-3.5 w-3.5" /> New group</button>
-            {inGroup.length > 0 && <button className="btn btn-sm" onClick={() => commit((s) => ungroupCards(s, inGroup))}>Take out of group</button>}
+            <button className="btn btn-sm" onClick={onGroup}><GroupIcon className="h-3.5 w-3.5" />{tr(" New group")}</button>
+            {inGroup.length > 0 && <button className="btn btn-sm" onClick={() => commit((s) => ungroupCards(s, inGroup))}>{tr("Take out of group")}</button>}
           </div>
         </div>
       )}
 
       <div className="flex flex-wrap gap-1.5 border-t border-line pt-4">
-        {cards.length + groups.length > 0 && <button className="btn btn-sm" onClick={onDuplicate}><Copy className="h-3.5 w-3.5" /> Duplicate</button>}
-        <button className="btn btn-sm btn-danger" onClick={onDelete}><Trash2 className="h-3.5 w-3.5" /> {group ? "Remove frame" : "Delete"}</button>
+        {cards.length + groups.length > 0 && <button className="btn btn-sm" onClick={onDuplicate}><Copy className="h-3.5 w-3.5" />{tr(" Duplicate")}</button>}
+        <button className="btn btn-sm btn-danger" onClick={onDelete}><Trash2 className="h-3.5 w-3.5" /> {group ? tr("Remove frame") : "Delete"}</button>
       </div>
     </aside>
   );
@@ -656,23 +661,23 @@ function ThreadForm({ t }: { t: Thread }) {
   const name = (id: string) => (cards[id] ? cardTitle(cards[id], info[id]) : "");
   return (
     <>
-      <p className="text-xs break-words text-muted"><span className="line-clamp-2">{name(t.source_card)}</span><span className="text-faint">to</span><span className="line-clamp-2">{name(t.target_card)}</span></p>
-      <label><span className="label">Relation</span>
+      <p className="text-xs break-words text-muted"><span className="line-clamp-2">{name(t.source_card)}</span><span className="text-faint">{tr("to")}</span><span className="line-clamp-2">{name(t.target_card)}</span></p>
+      <label><span className="label">{tr("Relation")}</span>
         <select className="input" value={t.relation} data-testid="thread-relation" onChange={(e) => {
           const r = RELATIONS.find((x) => x.id === e.target.value);
           const before = RELATIONS.find((x) => x.id === t.relation);
           // follow the relation's name unless the label was typed by hand
-          set(r ? { relation: r.id, color: r.color, style: r.style, ...(!t.label || t.label === before?.label ? { label: r.label } : {}) } : { relation: "custom" });
+          set(r ? { relation: r.id, color: r.color, style: r.style, ...(!t.label || (before && [before.label, before.english].includes(t.label)) ? { label: r.label } : {}) } : { relation: "custom" });
         }}>
           {RELATIONS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-          <option value="custom">Custom</option>
+          <option value="custom">{tr("Custom")}</option>
         </select>
       </label>
-      <label><span className="label">Label</span><input className="input" value={t.label} maxLength={300} onChange={(e) => set({ label: e.target.value }, `label:${t.id}`)} placeholder="Why are these connected?" data-testid="thread-label-input" /></label>
-      <div><span className="label">Colour</span><Swatches value={t.color} onPick={(color) => set({ color, relation: RELATIONS.find((r) => r.id === t.relation)?.color === color ? t.relation : "custom" }, `ecol:${t.id}`)} /></div>
+      <label><span className="label">{tr("Label")}</span><input className="input" value={t.label} maxLength={300} onChange={(e) => set({ label: e.target.value }, `label:${t.id}`)} placeholder={tr("Why are these connected?")} data-testid="thread-label-input" /></label>
+      <div><span className="label">{tr("Colour")}</span><Swatches value={t.color} onPick={(color) => set({ color, relation: RELATIONS.find((r) => r.id === t.relation)?.color === color ? t.relation : "custom" }, `ecol:${t.id}`)} /></div>
       <div>
-        <span className="label">Line</span>
-        <div className="flex gap-1">{(["solid", "dashed"] as const).map((s) => <button key={s} className={`btn btn-sm flex-1 capitalize ${t.style === s ? "border-accent text-accent" : ""}`} aria-pressed={t.style === s} onClick={() => set({ style: s })}>{s}</button>)}</div>
+        <span className="label">{tr("Line")}</span>
+        <div className="flex gap-1">{(["solid", "dashed"] as const).map((s) => <button key={s} className={`btn btn-sm flex-1 capitalize ${t.style === s ? "border-accent text-accent" : ""}`} aria-pressed={t.style === s} onClick={() => set({ style: s })}>{s === "solid" ? tr("Solid") : tr("Dashed")}</button>)}</div>
       </div>
     </>
   );
@@ -688,29 +693,29 @@ function CardForm({ card, onEdit }: { card: Card; onEdit: (id: string) => void }
     case "media": case "model":
       return (
         <>
-          {field("title", "Title", info?.name)}
+          {field("title", tr("Title"), info?.name)}
           {info?.name && <p className="text-xs break-all text-muted">{info.name}</p>}
-          {info?.sha256 && <p className="mono text-[11px] break-all text-faint">SHA-256 {info.sha256}</p>}
-          {card.ref_id !== null && <button className="btn btn-sm" onClick={() => ui.setOpenEvidence(card.ref_id)}>Open file details</button>}
+          {info?.sha256 && <p className="mono text-[11px] break-all text-faint">{tx("SHA-256 {0}", info.sha256)}</p>}
+          {card.ref_id !== null && <button className="btn btn-sm" onClick={() => ui.setOpenEvidence(card.ref_id)}>{tr("Open file details")}</button>}
         </>
       );
     case "person":
-      return <>{field("name", "Name", info?.name || info?.handle)}{card.ref_id === null && field("handle", "Handle")}{field("role", "Role", "Witness, account owner…")}</>;
+      return <>{field("name", tr("Name"), info?.name || info?.handle)}{card.ref_id === null && field("handle", tr("Handle"))}{field("role", tr("Role"), tr("Witness, account owner…"))}</>;
     case "post":
-      return <button className="btn btn-sm" onClick={() => ui.setOpenPost(card.ref_id)}>Open post</button>;
+      return <button className="btn btn-sm" onClick={() => ui.setOpenPost(card.ref_id)}>{tr("Open post")}</button>;
     case "link":
-      return <>{field("title", "Title", info?.title)}<p className="text-xs break-all text-muted">{str(card.data.url) || info?.url}</p></>;
+      return <>{field("title", tr("Title"), info?.title)}<p className="text-xs break-all text-muted">{str(card.data.url) || info?.url}</p></>;
     case "map":
-      return <>{field("label", "Label")}<p className="mono text-muted">{Number(card.data.lat).toFixed(6)}, {Number(card.data.lon).toFixed(6)}</p></>;
+      return <>{field("label", tr("Label"))}<p className="mono text-muted">{Number(card.data.lat).toFixed(6)}, {Number(card.data.lon).toFixed(6)}</p></>;
     case "note":
-      return <button className="btn btn-sm" onClick={() => onEdit(card.id)}>Edit note</button>;
+      return <button className="btn btn-sm" onClick={() => onEdit(card.id)}>{tr("Edit note")}</button>;
     case "text": {
       const size = num(card.data.size) ?? 22;
       return (
         <>
-          <button className="btn btn-sm" onClick={() => onEdit(card.id)}>Edit text</button>
-          <label><span className="label">Size: {size}</span><input type="range" min={12} max={72} value={size} className="w-full accent-[#ff4d4d]" onChange={(e) => patchCard(card.id, { size: Number(e.target.value) }, `size:${card.id}`)} /></label>
-          <div><span className="label">Colour</span><Swatches value={str(card.data.color) || "#e6e9ee"} onPick={(color) => patchCard(card.id, { color }, `tcol:${card.id}`)} /></div>
+          <button className="btn btn-sm" onClick={() => onEdit(card.id)}>{tr("Edit text")}</button>
+          <label><span className="label">{tx("Size: {0}", size)}</span><input type="range" min={12} max={72} value={size} className="w-full accent-[#ff4d4d]" onChange={(e) => patchCard(card.id, { size: Number(e.target.value) }, `size:${card.id}`)} /></label>
+          <div><span className="label">{tr("Colour")}</span><Swatches value={str(card.data.color) || "#e6e9ee"} onPick={(color) => patchCard(card.id, { color }, `tcol:${card.id}`)} /></div>
         </>
       );
     }

@@ -11,6 +11,7 @@ import { get, post, type CaseInfo, type CaseList, type Job } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
 import { caseChanged } from "@/lib/caseSwitch";
 import { toWorkspace } from "@/lib/workspace";
+import { tr } from "@/lib/i18n";
 
 interface Cmd {
   id: string;
@@ -32,53 +33,53 @@ export function CommandPalette() {
   const [idx, setIdx] = useState(0);
 
   const commands = useMemo<Cmd[]>(() => {
-    const nav: Cmd[] = NAV.map((n) => ({ id: `go${n.path}`, label: `Go to ${n.label}`, hint: n.description, key: digitFor(n.path) ?? undefined, run: () => navigate(n.path) }));
+    const nav: Cmd[] = NAV.map((n) => ({ id: `go${n.path}`, label: tr("Go to {0}", n.label), hint: n.description, key: digitFor(n.path) ?? undefined, run: () => navigate(n.path) }));
     const actions: Cmd[] = [
-      { id: "new-case", label: "New project…", hint: "Keep the files of one topic together", run: () => navigate("/cases?new=1") },
+      { id: "new-case", label: tr("New project…"), hint: tr("Keep the files of one topic together"), run: () => navigate("/cases?new=1") },
     ];
     if (current) {
       actions.push(
-        { id: "import", label: "Import files…", hint: "From this PC", run: () => navigate("/collect") },
-        { id: "pinned", label: "Pinned", hint: "Show or hide pinned items", run: () => useUi.getState().setPinned(!useUi.getState().pinned) },
-        { id: "report", label: "Make a report…", hint: "PDF and Markdown", run: () => useUi.getState().setReport(true) },
+        { id: "import", label: tr("Import files…"), hint: tr("From this PC"), run: () => navigate("/collect") },
+        { id: "pinned", label: tr("Pinned"), hint: tr("Show or hide pinned items"), run: () => useUi.getState().setPinned(!useUi.getState().pinned) },
+        { id: "report", label: tr("Make a report…"), hint: tr("PDF and Markdown"), run: () => useUi.getState().setReport(true) },
         {
           id: "verify",
-          label: "Check the activity log",
-          hint: "Make sure no entry was changed",
+          label: tr("Check the activity log"),
+          hint: tr("Make sure no entry was changed"),
           run: () => navigate("/log?verify=1"),
         },
         {
           id: "export",
-          label: "Export project (.tracecase)",
-          hint: "One file with everything in the project",
+          label: tr("Export project (.tracecase)"),
+          hint: tr("One file with everything in the project"),
           run: async () => {
             try {
               await post<Job>("/api/cases/current/export");
-              toast.info("Export started", "Progress is shown in the bar below.");
+              toast.info(tr("Export started"), tr("Progress is shown in the bar below."));
             } catch (e) {
-              toast.error("Export failed", errorMessage(e));
+              toast.error(tr("Export failed"), errorMessage(e));
             }
           },
         },
       );
-      if (!current.is_workspace) actions.push({ id: "workspace", label: "Back to my workspace", hint: `Leaves ${current.name}`, run: () => toWorkspace(qc) });
+      if (!current.is_workspace) actions.push({ id: "workspace", label: tr("Back to my workspace"), hint: tr("Leaves {0}", current.name), run: () => toWorkspace(qc) });
     }
-    actions.push({ id: "keys", label: "Keyboard shortcuts", hint: "List of all shortcuts", key: "?", run: () => setShortcutsOpen(true) });
+    actions.push({ id: "keys", label: tr("Keyboard shortcuts"), hint: tr("List of all shortcuts"), key: "?", run: () => setShortcutsOpen(true) });
     const others: Cmd[] = [...(cases?.recent ?? []), ...(cases?.in_root ?? [])]
       .filter((c) => !c.error && c.path !== cases?.current)
       .map((c) => ({
         id: `case${c.path}`,
-        label: `Open ${c.is_workspace ? "my workspace" : `project ${c.name}`}`,
+        label: tr("Open {0}", c.is_workspace ? tr("my workspace") : tr("project {0}", c.name)),
         hint: c.path,
         run: async () => {
           if (!(await settleBoard())) return;
           try {
             const opened = await post<CaseInfo>("/api/cases/open", { path: c.path });
             await caseChanged(qc);
-            toast.success("Project opened", opened.name);
+            toast.success(tr("Project opened"), opened.name);
             navigate("/cases");
           } catch (e) {
-            toast.error("The project could not be opened", errorMessage(e));
+            toast.error(tr("The project could not be opened"), errorMessage(e));
           }
         },
       }));
@@ -102,7 +103,7 @@ export function CommandPalette() {
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
         <Dialog.Content className="fixed top-[14%] left-1/2 z-50 w-[min(640px,92vw)] -translate-x-1/2 overflow-hidden rounded-lg border border-line-strong bg-panel-2 shadow-2xl" aria-describedby={undefined}>
-          <Dialog.Title className="sr-only">Search</Dialog.Title>
+          <Dialog.Title className="sr-only">{tr("Search")}</Dialog.Title>
           <div className="flex items-center gap-3 border-b border-line px-4">
             <Search className="h-5 w-5 text-faint" />
             <input
@@ -115,18 +116,18 @@ export function CommandPalette() {
                 // Without preventDefault the same key press also clicks the first button of the window the command opens.
                 if (e.key === "Enter") { e.preventDefault(); choose(filtered[idx]); }
               }}
-              placeholder="Search screens, projects and actions…"
+              placeholder={tr("Search screens, projects and actions…")}
               className="h-14 flex-1 bg-transparent text-[17px] outline-none placeholder:text-faint"
             />
           </div>
           <ul className="max-h-96 overflow-y-auto p-1.5">
-            {filtered.length === 0 && <li className="px-3 py-6 text-center text-sm text-faint">Nothing found</li>}
+            {filtered.length === 0 && <li className="px-3 py-6 text-center text-sm text-faint">{tr("Nothing found")}</li>}
             {filtered.map((c, i) => (
               <li key={c.id} ref={i === idx ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}>
                 <button
                   onMouseEnter={() => setIdx(i)}
                   onClick={() => choose(c)}
-                  className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left ${i === idx ? "bg-raised" : ""}`}
+                  className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-start ${i === idx ? "bg-raised" : ""}`}
                 >
                   <span className="shrink-0 text-[14px]">{c.label}</span>
                   <span className="min-w-0 flex-1 truncate text-xs text-faint">{c.hint}</span>

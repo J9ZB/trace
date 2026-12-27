@@ -1,3 +1,5 @@
+import { tr } from "@/lib/i18n";
+
 /**
  * Mains frequency by country, by the ISO number the map data uses. Everything that is not named here has 50 Hz.
  * Checked 2026-12-24 against Wikipedia "Mains electricity by country" and worldstandards.eu.
@@ -9,10 +11,10 @@ const SIXTY = new Set(
     "604 608 630 652 659 663 682 534 740 780 796 840 850 862 410 158 580").split(" "),
 );
 const BOTH: Record<string, string> = {
-  "392": "50 Hz in the east (Tokyo, Sendai, Sapporo), 60 Hz in the west (Osaka, Nagoya, Fukuoka)",
-  "328": "The sources do not agree: 50 Hz, 60 Hz or both",
-  "258": "60 Hz, but one source also names 50 Hz",
-  "408": "The sources do not agree: 50 Hz or 60 Hz",
+  "392": tr("50 Hz in the east (Tokyo, Sendai, Sapporo), 60 Hz in the west (Osaka, Nagoya, Fukuoka)"),
+  "328": tr("The sources do not agree: 50 Hz, 60 Hz or both"),
+  "258": tr("60 Hz, but one source also names 50 Hz"),
+  "408": tr("The sources do not agree: 50 Hz or 60 Hz"),
 };
 /** No country-wide grid. */
 const NONE = new Set(["010"]);
@@ -25,7 +27,7 @@ export function mainsOf(id: string | undefined): Mains {
 
 export function mainsText(id: string | undefined): string {
   const m = mainsOf(id);
-  return m === null ? "No common power grid" : m === "both" ? BOTH[id!] : `${m} Hz`;
+  return m === null ? tr("No common power grid") : m === "both" ? BOTH[id!] : tr("{0} Hz", m);
 }
 
 /** Could a hum of this frequency come from here? */

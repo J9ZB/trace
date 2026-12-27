@@ -12,15 +12,16 @@ import { toast, useUi, type Shot } from "@/lib/stores";
 import { useWindowGeometry } from "@/lib/useWindowGeometry";
 import { constrain, fit, toImage, zoomAt, type View } from "@/features/viewer/viewport";
 import { centred, css, toPixels, type Matrix, type Size } from "./layout";
+import { tr } from "@/lib/i18n";
 
 type Mode = "across" | "down" | "side" | "blend" | "difference" | "blink";
 const MODES: [Mode, string, LucideIcon][] = [
-  ["across", "Slide across", SeparatorVertical],
-  ["down", "Slide down", SeparatorHorizontal],
-  ["side", "Side by side", Columns2],
-  ["blend", "Blend", Blend],
-  ["difference", "Difference", Contrast],
-  ["blink", "Blink", Eye],
+  ["across", tr("Slide across"), SeparatorVertical],
+  ["down", tr("Slide down"), SeparatorHorizontal],
+  ["side", tr("Side by side"), Columns2],
+  ["blend", tr("Blend"), Blend],
+  ["difference", tr("Difference"), Contrast],
+  ["blink", tr("Blink"), Eye],
 ];
 interface LineUp {
   found: boolean;
@@ -55,16 +56,16 @@ function Frame({ a, b }: { a: Shot; b: Shot | null }) {
   }, [setCompare]);
 
   return (
-    <div ref={root} tabIndex={-1} role="dialog" aria-label="Compare two pictures" data-testid="compare-window" className="fixed z-[60] flex flex-col overflow-hidden rounded-lg border border-line-strong bg-bg shadow-2xl shadow-black/60 outline-none" {...win.frame}>
+    <div ref={root} tabIndex={-1} role="dialog" aria-label={tr("Compare two pictures")} data-testid="compare-window" className="fixed z-[60] flex flex-col overflow-hidden rounded-lg border border-line-strong bg-bg shadow-2xl shadow-black/60 outline-none" {...win.frame}>
       <div className="flex h-11 shrink-0 cursor-move items-center gap-2 border-b border-line bg-panel-2 px-3" {...win.titleBar}>
         <Images className="h-4 w-4 text-accent" aria-hidden />
         <div className="flex min-w-0 flex-1 items-center gap-2 text-[13px] font-semibold">
           <Name letter="A" text={nameA} />
-          {b && <><button className="btn btn-sm btn-ghost px-1.5" onClick={() => setCompare({ a: b, b: a })} aria-label="Swap A and B" title="Swap A and B"><ArrowLeftRight className="h-3.5 w-3.5" /></button><Name letter="B" text={nameB} /></>}
+          {b && <><button className="btn btn-sm btn-ghost px-1.5" onClick={() => setCompare({ a: b, b: a })} aria-label={tr("Swap A and B")} title={tr("Swap A and B")}><ArrowLeftRight className="h-3.5 w-3.5" /></button><Name letter="B" text={nameB} /></>}
         </div>
-        {b && <button className="btn btn-sm" onClick={() => setCompare({ a, b: null })}>Choose another B</button>}
-        <button className="btn btn-sm btn-ghost" onClick={win.toggleMax} aria-label={win.maxed ? "Restore window" : "Maximise window"}>{win.maxed ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}</button>
-        <button className="btn btn-sm btn-ghost" onClick={() => setCompare(null)} aria-label="Close comparison"><X className="h-4 w-4" /></button>
+        {b && <button className="btn btn-sm" onClick={() => setCompare({ a, b: null })}>{tr("Choose another B")}</button>}
+        <button className="btn btn-sm btn-ghost" onClick={win.toggleMax} aria-label={win.maxed ? tr("Restore window") : tr("Maximise window")}>{win.maxed ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}</button>
+        <button className="btn btn-sm btn-ghost" onClick={() => setCompare(null)} aria-label={tr("Close comparison")}><X className="h-4 w-4" /></button>
       </div>
       {b ? <Stage key={`${a.id}-${a.frame}-${b.id}-${b.frame}`} a={a} b={b} /> : <Choose a={a} onChoose={(s) => setCompare({ a, b: s })} />}
       {!win.maxed && <div className="absolute right-0 bottom-0 h-4 w-4 cursor-nwse-resize" {...win.corner} aria-hidden />}
@@ -74,7 +75,7 @@ function Frame({ a, b }: { a: Shot; b: Shot | null }) {
 
 function useName(s: Shot | null): string {
   const q = useQuery({ queryKey: ["evidence-detail", s?.id], queryFn: () => get<EvidenceDetail>(`/api/evidence/${s!.id}/detail`), enabled: !!s });
-  return q.data ? `${q.data.evidence.original_name}${s?.frame != null ? `, frame ${s.frame + 1}` : ""}` : "";
+  return q.data ? `${q.data.evidence.original_name}${s?.frame != null ? tr(", frame {0}", s.frame + 1) : ""}` : "";
 }
 
 function Name({ letter, text }: { letter: string; text: string }) {
@@ -99,28 +100,28 @@ function Choose({ a, onChoose }: { a: Shot; onChoose: (s: Shot) => void }) {
   const items = list.data?.items.filter((i) => i.id !== a.id) ?? [];
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <div className="flex min-h-0 items-center justify-center bg-well p-6"><img src={address(a)} alt="Picture A" className="max-h-full max-w-full object-contain" /></div>
+      <div className="flex min-h-0 items-center justify-center bg-well p-6"><img src={address(a)} alt={tr("Picture A")} className="max-h-full max-w-full object-contain" /></div>
       <div className="flex min-h-0 flex-col p-5">
-        <h2 className="title text-[28px]">Compare it with</h2>
+        <h2 className="title text-[28px]">{tr("Compare it with")}</h2>
         <div className="mt-4 flex gap-2">
-          <button className="btn btn-primary" onClick={() => input.current?.click()}><FolderOpen className="h-4 w-4" /> Picture from this PC</button>
+          <button className="btn btn-primary" onClick={() => input.current?.click()}><FolderOpen className="h-4 w-4" />{tr(" Picture from this PC")}</button>
           <input ref={input} type="file" accept="image/*" hidden data-testid="compare-file" onChange={(e) => { void takeIn(filesFromInput(e.target.files), (got) => here.current && onChoose({ id: got[0].id, frame: null })); e.target.value = ""; }} />
-          <input className="input flex-1" value={q} onChange={(e) => { setQ(e.target.value); setLimit(60); }} placeholder="Search the library by file name" aria-label="Search the library by file name" />
+          <input className="input flex-1" value={q} onChange={(e) => { setQ(e.target.value); setLimit(60); }} placeholder={tr("Search the library by file name")} aria-label={tr("Search the library by file name")} />
         </div>
         <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
           {list.isLoading ? <Loading /> : list.error ? <ErrorState error={list.error} onRetry={() => void list.refetch()} /> : !items.length ? (
-            <EmptyState title={dq ? "Nothing matches" : "No other picture yet"} body={dq ? "Try a part of the file name." : "Drop one here, or choose one from this PC."} />
+            <EmptyState title={dq ? tr("Nothing matches") : tr("No other picture yet")} body={dq ? tr("Try a part of the file name.") : tr("Drop one here, or choose one from this PC.")} />
           ) : (
             <>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2">
                 {items.map((i) => (
-                  <button key={i.id} className="overflow-hidden rounded-md border border-line text-left hover:border-accent" title={i.original_name} onClick={() => onChoose({ id: i.id, frame: null })} data-testid="compare-pick">
+                  <button key={i.id} className="overflow-hidden rounded-md border border-line text-start hover:border-accent" title={i.original_name} onClick={() => onChoose({ id: i.id, frame: null })} data-testid="compare-pick">
                     <Thumb id={i.id} kind={i.kind} hasThumb={i.has_thumb} className="h-24 w-full" fit="contain" />
                     <span className="block truncate px-2 py-1.5 text-xs">{i.original_name}</span>
                   </button>
                 ))}
               </div>
-              {list.data!.total > list.data!.items.length && limit < 1000 && <button className="btn btn-sm mx-auto mt-3 flex" onClick={() => setLimit((l) => Math.min(1000, l + 120))}>Show more</button>}
+              {list.data!.total > list.data!.items.length && limit < 1000 && <button className="btn btn-sm mx-auto mt-3 flex" onClick={() => setLimit((l) => Math.min(1000, l + 120))}>{tr("Show more")}</button>}
             </>
           )}
         </div>
@@ -206,7 +207,7 @@ function Stage({ a, b }: { a: Shot; b: Shot }) {
       setLined(r);
       setUseLine(r.found);
     } catch (e) {
-      toast.error("The pictures could not be lined up", errorMessage(e));
+      toast.error(tr("The pictures could not be lined up"), errorMessage(e));
     }
     setBusy("");
   };
@@ -221,20 +222,20 @@ function Stage({ a, b }: { a: Shot; b: Shot }) {
       link.href = caseUrl(`/api/compare/exports/${r.name}`);
       link.download = r.name;
       link.click();
-      toast.success("Comparison saved", `${r.name} is in the exports folder too.`);
+      toast.success(tr("Comparison saved"), tr("{0} is in the exports folder too.", r.name));
     } catch (e) {
-      toast.error("The comparison could not be saved", errorMessage(e));
+      toast.error(tr("The comparison could not be saved"), errorMessage(e));
     }
     setBusy("");
   };
 
   const sheet = (which: "a" | "b") => (
-    <div className="absolute top-0 left-0 origin-top-left" style={{ width: sizeA?.w, height: sizeA?.h, transform: `scale(${view.scale}) translate(${-view.x0}px, ${-view.y0}px)`, imageRendering: view.scale > 3 ? "pixelated" : undefined }}>
+    <div className="absolute top-0 start-0 origin-top-left" style={{ width: sizeA?.w, height: sizeA?.h, transform: `scale(${view.scale}) translate(${-view.x0}px, ${-view.y0}px)`, imageRendering: view.scale > 3 ? "pixelated" : undefined }}>
       <img
         src={address(which === "a" ? a : b)}
-        alt={which === "a" ? "Picture A" : "Picture B"}
+        alt={which === "a" ? tr("Picture A") : tr("Picture B")}
         draggable={false}
-        className="absolute top-0 left-0 max-w-none origin-top-left select-none"
+        className="absolute top-0 start-0 max-w-none origin-top-left select-none"
         style={which === "b" && matrix ? { transform: css(matrix) } : undefined}
         onLoad={(e) => (which === "a" ? setSizeA : setSizeB)({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
         onError={() => setFailed(true)}
@@ -244,11 +245,11 @@ function Stage({ a, b }: { a: Shot; b: Shot }) {
   const pct = `${cut * 100}%`;
   const clipA = mode === "across" ? `inset(0 calc(100% - ${pct}) 0 0)` : mode === "down" ? `inset(0 0 calc(100% - ${pct}) 0)` : undefined;
   const clipB = mode === "across" ? `inset(0 0 0 ${pct})` : mode === "down" ? `inset(${pct} 0 0 0)` : undefined;
-  const note = lined && (lined.found ? (useLine ? `Lined up: ${lined.agree} of ${lined.matches} matching points agree, ${lined.confidence} confidence.` : "") : "These pictures are too different to line up automatically.");
+  const note = lined && (lined.found ? (useLine ? tr("Lined up: {0} of {1} matching points agree, {2} confidence.", lined.agree, lined.matches, lined.confidence) : "") : tr("These pictures are too different to line up automatically."));
 
   return (
     <>
-      <div
+      <div dir="ltr"
         ref={stage}
         className={`relative min-h-0 flex-1 touch-none overflow-hidden bg-well ${mode === "across" ? "cursor-ew-resize" : mode === "down" ? "cursor-ns-resize" : "cursor-grab active:cursor-grabbing"}`}
         onPointerDown={onDown}
@@ -260,15 +261,15 @@ function Stage({ a, b }: { a: Shot; b: Shot }) {
         data-lined={useLine ? "1" : "0"}
       >
         <div className="isolate" style={{ visibility: ready ? "visible" : "hidden" }}>
-          <div className="absolute top-0 bottom-0 left-0 overflow-hidden" style={{ width: pane.w, clipPath: clipA, visibility: mode === "blink" && showB ? "hidden" : undefined }}>{sheet("a")}</div>
+          <div className="absolute top-0 bottom-0 start-0 overflow-hidden" style={{ width: pane.w, clipPath: clipA, visibility: mode === "blink" && showB ? "hidden" : undefined }}>{sheet("a")}</div>
           <div className="absolute top-0 bottom-0 overflow-hidden" style={{ left: side ? pane.w : 0, width: pane.w, clipPath: clipB, opacity: mode === "blend" ? amount : 1, mixBlendMode: mode === "difference" ? "difference" : undefined, visibility: mode === "blink" && !showB ? "hidden" : undefined }}>{sheet("b")}</div>
         </div>
-        {!ready && (failed ? <ErrorState error={new Error("One of the pictures could not be opened")} /> : <Loading label="Opening both pictures" />)}
+        {!ready && (failed ? <ErrorState error={new Error(tr("One of the pictures could not be opened"))} /> : <Loading label={tr("Opening both pictures")} />)}
         {ready && (mode === "across" || mode === "down") && (
           <div
             role="slider"
             tabIndex={0}
-            aria-label="Slider between A and B"
+            aria-label={tr("Slider between A and B")}
             aria-orientation={mode === "across" ? "horizontal" : "vertical"}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -287,22 +288,22 @@ function Stage({ a, b }: { a: Shot; b: Shot }) {
           </div>
         )}
         {ready && side && <div className="absolute inset-y-0 w-0.5 bg-fg" style={{ left: pane.w - 1 }} />}
-        {ready && <Corner className="top-3 left-3" letter={mode === "blink" && showB ? "B" : "A"} />}
-        {ready && mode !== "blink" && <Corner className={mode === "down" ? "bottom-3 left-3" : "top-3 right-3"} letter="B" />}
+        {ready && <Corner className="top-3 start-3" letter={mode === "blink" && showB ? "B" : "A"} />}
+        {ready && mode !== "blink" && <Corner className={mode === "down" ? "bottom-3 start-3" : "top-3 end-3"} letter="B" />}
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-line bg-panel px-3 py-2" role="toolbar" aria-label="Compare">
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-line bg-panel px-3 py-2" role="toolbar" aria-label={tr("Compare")}>
         {MODES.map(([m, label, Icon]) => (
           <button key={m} className={`btn btn-sm ${mode === m ? "border-accent text-accent" : ""}`} aria-pressed={mode === m} onClick={() => setMode(m)}><Icon className="h-4 w-4" /> {label}</button>
         ))}
-        {mode === "blend" && <label className="ml-2 flex w-52 items-center gap-2 text-[13px] text-muted">A<input type="range" min={0} max={1} step={0.01} value={amount} onChange={(e) => setAmount(Number(e.target.value))} aria-label="Opacity of B" className="min-w-0 flex-1 accent-[var(--color-accent)]" />B</label>}
+        {mode === "blend" && <label className="ms-2 flex w-52 items-center gap-2 text-[13px] text-muted">A<input type="range" min={0} max={1} step={0.01} value={amount} onChange={(e) => setAmount(Number(e.target.value))} aria-label={tr("Opacity of B")} className="min-w-0 flex-1 accent-[var(--color-accent)]" />B</label>}
         <span className="mx-1 h-5 w-px bg-line" />
-        <button className={`btn btn-sm ${useLine ? "border-accent text-accent" : ""}`} aria-pressed={useLine} disabled={!ready || !!busy || lined?.found === false} onClick={() => void lineUp()} title="Move and stretch B so that it matches A. Works best when both were taken from nearly the same spot">
-          {busy === "line" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Scan className="h-4 w-4" />} Line up
+        <button className={`btn btn-sm ${useLine ? "border-accent text-accent" : ""}`} aria-pressed={useLine} disabled={!ready || !!busy || lined?.found === false} onClick={() => void lineUp()} title={tr("Move and stretch B so that it matches A. Works best when both were taken from nearly the same spot")}>
+          {busy === "line" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Scan className="h-4 w-4" />}{tr(" Line up")}
         </button>
         {note && <span className={`text-xs ${lined?.found ? "text-muted" : "text-warn"}`} title={lined?.method} data-testid="line-note">{note}</span>}
-        <span className="ml-auto flex items-center gap-1.5">
-          <button className="btn btn-sm btn-ghost" onClick={refit}>Fit</button>
-          {mode !== "blink" && <button className="btn btn-sm" disabled={!ready || !!busy} onClick={() => void save()}>{busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Save picture</button>}
+        <span className="ms-auto flex items-center gap-1.5">
+          <button className="btn btn-sm btn-ghost" onClick={refit}>{tr("Fit")}</button>
+          {mode !== "blink" && <button className="btn btn-sm" disabled={!ready || !!busy} onClick={() => void save()}>{busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}{tr(" Save picture")}</button>}
         </span>
       </div>
     </>

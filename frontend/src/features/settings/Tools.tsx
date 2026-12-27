@@ -6,6 +6,7 @@ import { post, type ToolStatus } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
 import { toast } from "@/lib/stores";
 import { usePrereqs, useSaveSettings, useSettings, WITHOUT, type Prereqs } from "./settings";
+import { tr } from "@/lib/i18n";
 
 const HAS_PATH = new Set(["ffmpeg", "ffprobe", "exiftool", "tesseract"]);
 
@@ -24,10 +25,10 @@ export function Tools() {
     try {
       const r = await post<ToolStatus>("/api/system/prereqs/test", { name });
       qc.setQueryData<Prereqs>(["prereqs"], (old) => (old ? { ...old, items: old.items.map((i) => (i.name === name ? r : i)) } : old));
-      if (r.ok) toast.success(`${WITHOUT[name]?.name ?? name} works`, r.version ?? "");
-      else toast.error(`${WITHOUT[name]?.name ?? name} does not work`, r.error ?? "");
+      if (r.ok) toast.success(tr("{0} works", WITHOUT[name]?.name ?? name), r.version ?? "");
+      else toast.error(tr("{0} does not work", WITHOUT[name]?.name ?? name), r.error ?? "");
     } catch (e) {
-      toast.error("The test could not run", errorMessage(e));
+      toast.error(tr("The test could not run"), errorMessage(e));
     }
     setTesting(null);
   };
@@ -44,43 +45,43 @@ export function Tools() {
   };
 
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  if (!data) return <Loading label="Looking for the programs" />;
+  if (!data) return <Loading label={tr("Looking for the programs")} />;
   return (
     <div data-testid="prereq-table">
       <ul>
         {data.items.map((t) => (
           <li key={t.name} className="border-t border-line py-3 first:border-t-0 first:pt-0" data-testid={`tool-${t.name}`}>
             <div className="flex items-start gap-3">
-              {t.ok ? <CheckCircle2 className="mt-0.5 h-[18px] w-[18px] shrink-0 text-ok" aria-label="Works" /> : <XCircle className="mt-0.5 h-[18px] w-[18px] shrink-0 text-danger" aria-label="Missing" />}
+              {t.ok ? <CheckCircle2 className="mt-0.5 h-[18px] w-[18px] shrink-0 text-ok" aria-label={tr("Works")} /> : <XCircle className="mt-0.5 h-[18px] w-[18px] shrink-0 text-danger" aria-label={tr("Missing")} />}
               <div className="min-w-0 flex-1">
-                <p className="text-[13.5px] font-medium">{WITHOUT[t.name]?.name ?? t.name} {t.version && <span className="ml-1 font-normal text-muted">{t.version}</span>}</p>
-                {t.ok ? <p className="text-xs text-muted">{t.purpose}</p> : <p className="text-[13px] text-danger">{t.error ?? "Not found"}. {WITHOUT[t.name]?.without}</p>}
-                {t.path && <p className="mono mt-0.5 text-xs break-all text-faint">{t.path}</p>}
+                <p className="text-[13.5px] font-medium">{WITHOUT[t.name]?.name ?? t.name} {t.version && <span className="ms-1 font-normal text-muted">{t.version}</span>}</p>
+                {t.ok ? <p className="text-xs text-muted">{t.purpose}</p> : <p className="text-[13px] text-danger">{t.error ?? tr("Not found")}. {WITHOUT[t.name]?.without}</p>}
+                {t.path && <p className="mono mt-0.5 text-xs break-all text-faint">{t.path === "python package" ? tr("Part of Trace") : t.path}</p>}
               </div>
               <div className="flex shrink-0 gap-1.5">
-                {HAS_PATH.has(t.name) && settings.data && <button className="btn btn-sm" aria-expanded={editing === t.name} onClick={() => { setProblem(""); setEditing(editing === t.name ? null : t.name); }}><FolderCog className="h-3.5 w-3.5" /> Set path</button>}
-                {HAS_PATH.has(t.name) && <button className="btn btn-sm" onClick={() => void test(t.name)} disabled={testing === t.name}>{testing === t.name && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Test</button>}
+                {HAS_PATH.has(t.name) && settings.data && <button className="btn btn-sm" aria-expanded={editing === t.name} onClick={() => { setProblem(""); setEditing(editing === t.name ? null : t.name); }}><FolderCog className="h-3.5 w-3.5" />{tr(" Set path")}</button>}
+                {HAS_PATH.has(t.name) && <button className="btn btn-sm" onClick={() => void test(t.name)} disabled={testing === t.name}>{testing === t.name && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{tr(" Test")}</button>}
               </div>
             </div>
             {!t.ok && t.install && (
-              <div className="mt-2 ml-[30px] flex items-center gap-2 rounded-md bg-well px-3 py-2">
+              <div className="mt-2 ms-[30px] flex items-center gap-2 rounded-md bg-well px-3 py-2">
                 <code className="mono min-w-0 flex-1 text-xs break-all select-all">{t.install}</code>
-                <button className="btn btn-sm" onClick={() => { void navigator.clipboard.writeText(t.install); toast.info("Command copied", "Run it in a Windows terminal, then check again."); }}><Copy className="h-3.5 w-3.5" /> Copy</button>
+                <button className="btn btn-sm" onClick={() => { void navigator.clipboard.writeText(t.install); toast.info(tr("Command copied"), tr("Run it in a Windows terminal, then check again.")); }}><Copy className="h-3.5 w-3.5" />{tr(" Copy")}</button>
               </div>
             )}
             {editing === t.name && (
-              <form className="mt-2 ml-[30px]" onSubmit={(e) => { e.preventDefault(); void setPath(t.name, String(new FormData(e.currentTarget).get("path"))); }}>
+              <form className="mt-2 ms-[30px]" onSubmit={(e) => { e.preventDefault(); void setPath(t.name, String(new FormData(e.currentTarget).get("path"))); }}>
                 <div className="flex gap-2">
-                  <input name="path" className="input mono min-w-0 flex-1" autoFocus defaultValue={settings.data?.values.tool_paths[t.name]} placeholder={`C:\\Tools\\${t.name}.exe`} aria-label={`Path of ${WITHOUT[t.name]?.name}`} />
-                  <button className="btn" disabled={testing === t.name}>Save</button>
+                  <input name="path" className="input mono min-w-0 flex-1" autoFocus defaultValue={settings.data?.values.tool_paths[t.name]} placeholder={tr("C:\\Tools\\{0}.exe", t.name)} aria-label={tr("Path of {0}", WITHOUT[t.name]?.name)} />
+                  <button className="btn" disabled={testing === t.name}>{tr("Save")}</button>
                 </div>
-                <p className={`mt-1 text-xs ${problem ? "text-danger" : "text-faint"}`} role={problem ? "alert" : undefined}>{problem || "Leave it empty and Trace looks for it by itself."}</p>
+                <p className={`mt-1 text-xs ${problem ? "text-danger" : "text-faint"}`} role={problem ? "alert" : undefined}>{problem || tr("Leave it empty and Trace looks for it by itself.")}</p>
               </form>
             )}
           </li>
         ))}
       </ul>
-      <button className="btn btn-sm mt-1" onClick={() => void refetch()} disabled={isFetching}>{isFetching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} Check again</button>
+      <button className="btn btn-sm mt-1" onClick={() => void refetch()} disabled={isFetching}>{isFetching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}{tr(" Check again")}</button>
     </div>
   );
 }

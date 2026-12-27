@@ -12,6 +12,7 @@ import { useUi } from "@/lib/stores";
 import { formatTime } from "@/lib/time";
 import { usePins } from "./pins";
 import { makeReport, setReportState, useReport, type BoardNow, type ReportForm } from "./reportJob";
+import { tr, tx } from "@/lib/i18n";
 
 interface Picture { name: string; what: string; kind: string; size: number; made_at: string }
 
@@ -49,48 +50,48 @@ function ReportDialog({ name }: { name: string }) {
   );
 
   return (
-    <Modal title={made ? "Your report is ready" : "Make a report"} onClose={close} width={660}>
+    <Modal title={made ? tr("Your report is ready") : tr("Make a report")} onClose={close} width={660}>
       {made ? (
         <div data-testid="report-ready">
-          <p className="mb-4 text-[13.5px] text-muted">Saved in the exports folder of the project. The Markdown file opens in Notion or any text editor, with its pictures next to it.</p>
+          <p className="mb-4 text-[13.5px] text-muted">{tr("Saved in the exports folder of the project. The Markdown file opens in Notion or any text editor, with its pictures next to it.")}</p>
           <ul className="space-y-1.5">
             {made.files.filter((x) => /\.(pdf|md|csv)$/.test(x.name)).map((x) => (
               <li key={x.name} className="flex items-center gap-3 rounded-md bg-panel-2 px-3 py-2.5">
                 <FileText className="h-5 w-5 shrink-0 text-accent" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13.5px] font-medium" title={x.name}>{x.name}</span>
-                  <span className="block truncate text-xs text-muted" title={x.sha256}>{formatBytes(x.size)}, SHA-256 {shortHash(x.sha256)}</span>
+                  <span className="block truncate text-xs text-muted" title={x.sha256}>{tx("{0}, SHA-256 {1}", formatBytes(x.size), shortHash(x.sha256))}</span>
                 </span>
-                <a className="btn btn-sm" href={caseUrl(x.url)} download={x.name} aria-label={`Save ${x.name}`}><Download className="h-3.5 w-3.5" /> Save a copy</a>
+                <a className="btn btn-sm" href={caseUrl(x.url)} download={x.name} aria-label={tr("Save {0}", x.name)}><Download className="h-3.5 w-3.5" />{tr(" Save a copy")}</a>
               </li>
             ))}
           </ul>
           <div className="mt-5 flex justify-end gap-2">
-            <button className="btn btn-ghost" onClick={() => setReportState({ made: null })}>Change something</button>
-            <button className="btn" onClick={() => reveal({ export_name: made.files[0].name })}><FolderOpen className="h-4 w-4" /> Show in folder</button>
-            <button className="btn btn-primary" onClick={close}>Done</button>
+            <button className="btn btn-ghost" onClick={() => setReportState({ made: null })}>{tr("Change something")}</button>
+            <button className="btn" onClick={() => reveal({ export_name: made.files[0].name })}><FolderOpen className="h-4 w-4" />{tr(" Show in folder")}</button>
+            <button className="btn btn-primary" onClick={close}>{tr("Done")}</button>
           </div>
         </div>
       ) : (
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void makeReport(f, now, name, zone); }}>
-          <Field label="Title"><input className="input" value={f.title} maxLength={200} disabled={busy} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
-          <Field label="What it is about" hint="Optional. Shown at the top of the report.">
+          <Field label={tr("Title")}><input className="input" value={f.title} maxLength={200} disabled={busy} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
+          <Field label={tr("What it is about")} hint={tr("Optional. Shown at the top of the report.")}>
             <textarea className="input h-auto min-h-[84px] py-2" dir="auto" value={f.scope} maxLength={20000} disabled={busy} onChange={(e) => setF({ ...f, scope: e.target.value })} />
           </Field>
           <fieldset>
-            <legend className="label">What goes in</legend>
+            <legend className="label">{tr("What goes in")}</legend>
             <div className="grid gap-x-6 sm:grid-cols-2">
-              {tick("pinned", count ? plural(count, "pinned item") : "Pinned items", count ? "With pictures, notes, times, places and hashes" : "Nothing is pinned yet", !count)}
-              {tick("board", "The board", cards ? `As it is now, ${plural(cards, "card")}` : "The board is empty", !cards)}
-              {tick("items", "List of all files", "Everything in the project, with SHA-256")}
-              {tick("timeline", "Timeline", "Every photo, post and event with a time")}
-              {tick("log", "Activity log and hashes", "What was done, and whether the log was changed")}
+              {tick("pinned", count ? plural(count, "pinned item") : tr("Pinned items"), count ? tr("With pictures, notes, times, places and hashes") : tr("Nothing is pinned yet"), !count)}
+              {tick("board", tr("The board"), cards ? tr("As it is now, {0}", plural(cards, "card")) : tr("The board is empty"), !cards)}
+              {tick("items", tr("List of all files"), tr("Everything in the project, with SHA-256"))}
+              {tick("timeline", tr("Timeline"), tr("Every photo, post and event with a time"))}
+              {tick("log", tr("Activity log and hashes"), tr("What was done, and whether the log was changed"))}
             </div>
           </fieldset>
           {board.error && <ErrorState error={board.error} onRetry={() => void board.refetch()} />}
           {pictures.error ? <ErrorState error={pictures.error} onRetry={() => void pictures.refetch()} /> : !!pictures.data?.length && (
             <fieldset>
-              <legend className="label">Pictures you exported from other screens</legend>
+              <legend className="label">{tr("Pictures you exported from other screens")}</legend>
               <ul className="max-h-52 space-y-0.5 overflow-y-auto rounded-md border border-line p-1.5">
                 {pictures.data.map((p) => (
                   <li key={p.name}>
@@ -106,9 +107,9 @@ function ReportDialog({ name }: { name: string }) {
           )}
           {job && <JobProgress jobId={job} />}
           <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
-            <span className="mr-auto text-xs text-muted">Makes a PDF and a Markdown file.</span>
-            <button type="button" className="btn btn-ghost" onClick={close}>{busy ? "Hide" : "Cancel"}</button>
-            <button className="btn btn-primary" disabled={busy || nothing || !f.title.trim()}><FileText className="h-4 w-4" /> {busy ? "Making it…" : "Make the report"}</button>
+            <span className="me-auto text-xs text-muted">{tr("Makes a PDF and a Markdown file.")}</span>
+            <button type="button" className="btn btn-ghost" onClick={close}>{busy ? tr("Hide") : tr("Cancel")}</button>
+            <button className="btn btn-primary" disabled={busy || nothing || !f.title.trim()}><FileText className="h-4 w-4" /> {busy ? tr("Making it…") : tr("Make the report")}</button>
           </div>
         </form>
       )}

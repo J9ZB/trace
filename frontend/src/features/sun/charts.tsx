@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { clock, dayLine, minutesOf, minuteText } from "./model";
 import type { DayColumn, DayResult, ShadowFacts, Span } from "./types";
+import { tr, tx } from "@/lib/i18n";
 
 const W = 1000;
 
@@ -35,8 +36,8 @@ export function DayChart({ day, shadow, spans, onTime }: { day: DayResult; shado
   };
   const shown = over ?? now;
   return (
-    <div ref={box} className={`relative touch-none select-none ${onTime ? "cursor-ew-resize" : ""}`} style={{ height: H }} data-testid="day-chart"
-      {...(onTime ? { role: "slider", tabIndex: 0, "aria-label": "Time of day", "aria-valuemin": 0, "aria-valuemax": 1439, "aria-valuenow": Math.round(now), "aria-valuetext": `${clock(day.local)}, sun ${day.elevation.toFixed(1)}° high`, onKeyDown: key } : { role: "img", "aria-label": "Height of the sun over the day" })}
+    <div dir="ltr" ref={box} className={`relative touch-none select-none ${onTime ? "cursor-ew-resize" : ""}`} style={{ height: H }} data-testid="day-chart"
+      {...(onTime ? { role: "slider", tabIndex: 0, "aria-label": tr("Time of day"), "aria-valuemin": 0, "aria-valuemax": 1439, "aria-valuenow": Math.round(now), "aria-valuetext": tr("{0}, sun {1}° high", clock(day.local), day.elevation.toFixed(1)), onKeyDown: key } : { role: "img", "aria-label": tr("Height of the sun over the day") })}
       onPointerDown={(e) => { if (!onTime || e.button) return; e.currentTarget.setPointerCapture(e.pointerId); onTime(minuteText(at(e))); }}
       onPointerMove={(e) => { const m = at(e); setOver(m); if (onTime && e.buttons & 1) onTime(minuteText(m)); }}
       onPointerLeave={() => setOver(null)}>
@@ -51,14 +52,14 @@ export function DayChart({ day, shadow, spans, onTime }: { day: DayResult; shado
       </svg>
       <span className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-bg bg-warn" style={{ left: `${(shown / 1440) * 100}%`, top: y(height(shown)) }} />
       <span className="pointer-events-none absolute -top-1 rounded bg-bg/90 px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap tabular-nums" style={shown > 1080 ? { right: `calc(${100 - (shown / 1440) * 100}% + 8px)` } : { left: `calc(${(shown / 1440) * 100}% + 8px)` }}>
-        {minuteText(shown)}, sun {over === null && !spans ? day.elevation.toFixed(1) : height(shown).toFixed(1)}° {height(shown) < 0 ? "(below the horizon)" : "high"}
+        {tx("{0}, sun {1}° {2}", minuteText(shown), over === null && !spans ? day.elevation.toFixed(1) : height(shown).toFixed(1), height(shown) < 0 ? tr("(below the horizon)") : tr("high"))}
       </span>
       {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => <span key={h} className="pointer-events-none absolute bottom-0 text-xs text-muted tabular-nums" style={h === 24 ? { right: 0 } : h ? { left: `${(h / 24) * 100}%`, transform: "translateX(-50%)" } : { left: 0 }}>{String(h).padStart(2, "0")}</span>)}
     </div>
   );
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = [tr("Jan"), tr("Feb"), tr("Mar"), tr("Apr"), tr("May"), tr("Jun"), tr("Jul"), tr("Aug"), tr("Sep"), tr("Oct"), tr("Nov"), tr("Dec")];
 
 /** One column per day, midnight at the top. Light is daytime, red is when the shadow fits. */
 export function Calendar({ days, onPick }: { days: DayColumn[]; onPick: (date: string, minutes: number | null) => void }) {
@@ -83,8 +84,8 @@ export function Calendar({ days, onPick }: { days: DayColumn[]; onPick: (date: s
     } else if (e.key === "Enter" && day) onPick(day.date, middle(day));
   };
   return (
-    <div className="pl-11">
-      <div ref={box} className="relative cursor-pointer select-none" style={{ height: H }} data-testid="sun-calendar" role="slider" tabIndex={0} aria-label="Possible times for each day" aria-valuemin={0} aria-valuemax={n - 1} aria-valuenow={at ?? 0}
+    <div dir="ltr" className="ps-11">
+      <div ref={box} className="relative cursor-pointer select-none" style={{ height: H }} data-testid="sun-calendar" role="slider" tabIndex={0} aria-label={tr("Possible times for each day")} aria-valuemin={0} aria-valuemax={n - 1} aria-valuenow={at ?? 0}
         aria-valuetext={day ? `${day.date}: ${spanText(day.spans)}` : undefined} onKeyDown={key}
         onPointerMove={(e) => setAt(index(e))} onPointerLeave={() => setAt(null)} onClick={(e) => { const d = days[index(e as unknown as PointerEvent)]; onPick(d.date, middle(d)); }}>
         <svg viewBox={`0 0 ${n} ${H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full rounded-sm" aria-hidden shapeRendering="crispEdges">
@@ -93,7 +94,7 @@ export function Calendar({ days, onPick }: { days: DayColumn[]; onPick: (date: s
           {days.map((d, i) => d.spans.map(([a, b]) => { const h = Math.max(2, y(b) - y(a)); return <rect key={`${i}s${a}`} x={i} width={1.02} y={(y(a) + y(b)) / 2 - h / 2} height={h} fill="#ff4d4d" />; }))}
           {at !== null && <rect x={at} width={Math.max(1, n / 500)} height={H} fill="#f3ece4" fillOpacity={0.45} />}
         </svg>
-        {[0, 6, 12, 18, 24].map((h) => <span key={h} className="pointer-events-none absolute -left-11 w-9 -translate-y-1/2 text-right text-xs text-muted tabular-nums" style={{ top: y(h * 60) }}>{String(h).padStart(2, "0")}:00</span>)}
+        {[0, 6, 12, 18, 24].map((h) => <span key={h} className="pointer-events-none absolute -start-11 w-9 -translate-y-1/2 text-end text-xs text-muted tabular-nums" style={{ top: y(h * 60) }}>{String(h).padStart(2, "0")}:00</span>)}
         {day && (
           <span className="pointer-events-none absolute top-1 z-10 rounded bg-bg/95 px-2 py-1 text-xs whitespace-nowrap tabular-nums" style={at! > n / 2 ? { right: `calc(${100 - (at! / n) * 100}% + 8px)` } : { left: `calc(${((at! + 1) / n) * 100}% + 8px)` }}>
             <b>{day.date}</b> {spanText(day.spans)}
@@ -102,13 +103,13 @@ export function Calendar({ days, onPick }: { days: DayColumn[]; onPick: (date: s
       </div>
       <div className="relative mt-1.5 h-4 text-xs text-muted">{months.map((m) => <span key={m.i} className="absolute whitespace-nowrap" style={{ left: `${(m.i / n) * 100}%` }}>{m.l}</span>)}</div>
       <div className="mt-2 flex gap-5 text-xs text-muted">
-        <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded-sm bg-accent" /> The shadow fits</span>
-        <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded-sm bg-[#574b46]" /> Daylight</span>
-        <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded-sm border border-line-strong bg-[#1a1315]" /> Night</span>
-        <span>Click a day to look at it alone.</span>
+        <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded-sm bg-accent" />{tr(" The shadow fits")}</span>
+        <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded-sm bg-[#574b46]" />{tr(" Daylight")}</span>
+        <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded-sm border border-line-strong bg-[#1a1315]" />{tr(" Night")}</span>
+        <span>{tr("Click a day to look at it alone.")}</span>
       </div>
     </div>
   );
 }
 
-export const spanText = (spans: [number, number][]) => (spans.length ? spans.map(([a, b]) => `${minuteText(a)} to ${minuteText(b)}`).join(", ") : "no time fits");
+export const spanText = (spans: [number, number][]) => (spans.length ? spans.map(([a, b]) => tr("{0} to {1}", minuteText(a), minuteText(b))).join(", ") : tr("no time fits"));

@@ -9,6 +9,8 @@ import { Thumb } from "@/components/evidence";
 import { ScanBar, type ScanStatusBase } from "@/features/texts/ScanBar";
 import { BoxedThumb } from "@/features/texts/BoxedThumb";
 import type { DetectionBox } from "@/features/viewer/types";
+import { tr, tx } from "@/lib/i18n";
+import { objectName } from "@/lib/objects";
 
 interface ObjectsStatus extends ScanStatusBase {
   model: { name: string; available: boolean; runtime?: string; sha256?: string; labels: number };
@@ -70,13 +72,13 @@ export function ObjectsPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <PageHeader title="Objects" subtitle="Cars, people, animals and other things found in your pictures and videos. The computer can be wrong, so check the results yourself." />
+      <PageHeader title={tr("Objects")} subtitle={tr("Cars, people, animals and other things found in your pictures and videos. The computer can be wrong, so check the results yourself.")} />
       <div className="flex min-h-0 flex-1 flex-col gap-3 p-6">
         {st ? (
           <ScanBar
             kind="objects"
             status={st}
-            detail={`${st.model.name} (COCO, ${st.model.labels} labels) · ${st.model.runtime ?? ""} CPU · keeps boxes ≥ ${Math.round(st.min_confidence * 100)}% · videos every ${st.sample.every_s} s`}
+            detail={tr("{0} (COCO, {1} labels) · {2} CPU · keeps boxes from {3} % · videos every {4} s", st.model.name, st.model.labels, st.model.runtime ?? "", Math.round(st.min_confidence * 100), st.sample.every_s)}
           />
         ) : status.isError ? (
           <ErrorState error={status.error} onRetry={() => status.refetch()} />
@@ -84,7 +86,7 @@ export function ObjectsPage() {
 
         <div className="flex items-center gap-4 text-xs text-muted">
           <label className="flex items-center gap-2">
-            Minimum confidence
+            {tr("Minimum confidence")}
             <input
               type="range"
               min={0.25}
@@ -93,7 +95,7 @@ export function ObjectsPage() {
               value={minConf}
               onChange={(e) => setMinConf(Number(e.target.value))}
               className="w-44 accent-[var(--color-accent)]"
-              aria-label="Minimum confidence"
+              aria-label={tr("Minimum confidence")}
               data-testid="min-conf"
             />
             <span className="mono w-9 text-fg">{Math.round(minConf * 100)}%</span>
@@ -102,10 +104,10 @@ export function ObjectsPage() {
         </div>
 
         <div className="flex min-h-0 flex-1 gap-4">
-          <nav className="w-52 shrink-0 overflow-y-auto" aria-label="Labels" data-testid="label-list">
-            <LabelButton active={label === ""} onClick={() => setLabel("")} name="All objects" a={labels.data?.labels.length ?? 0} b={total} unitA="labels" />
+          <nav className="w-52 shrink-0 overflow-y-auto" aria-label={tr("Labels")} data-testid="label-list">
+            <LabelButton active={label === ""} onClick={() => setLabel("")} name={tr("All objects")} a={labels.data?.labels.length ?? 0} b={total} unitA={tr("labels")} />
             {labels.data?.labels.map((l) => (
-              <LabelButton key={l.label} active={label === l.label} onClick={() => setLabel(l.label)} name={l.label} a={l.items} b={l.detections} unitA="items" />
+              <LabelButton key={l.label} active={label === l.label} onClick={() => setLabel(l.label)} name={objectName(l.label)} a={l.items} b={l.detections} unitA={tr("items")} />
             ))}
           </nav>
           <div className="min-w-0 flex-1 overflow-y-auto">
@@ -116,8 +118,8 @@ export function ObjectsPage() {
             ) : items.data.items.length === 0 ? (
               <EmptyState
                 icon={<ScanSearch className="h-6 w-6" />}
-                title={label ? `No “${label}” at ${Math.round(minConf * 100)}% or more` : "No objects found yet"}
-                body={st && st.coverage.scanned < st.coverage.total ? "Some pictures and videos are not scanned yet. Use the button above." : "Lower the confidence to see weaker detections."}
+                title={label ? tr("No “{0}” at {1}% or more", objectName(label), Math.round(minConf * 100)) : tr("No objects found yet")}
+                body={st && st.coverage.scanned < st.coverage.total ? tr("Some pictures and videos are not scanned yet. Use the button above.") : tr("Lower the confidence to see weaker detections.")}
               />
             ) : (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3" data-testid="object-grid">
@@ -137,12 +139,12 @@ export function ObjectsPage() {
 function LabelButton({ active, onClick, name, a, b, unitA }: { active: boolean; onClick: () => void; name: string; a: number; b: number; unitA: string }) {
   return (
     <button
-      className={`mb-0.5 flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] ${active ? "bg-accent/10 text-accent" : "text-fg hover:bg-raised"}`}
+      className={`mb-0.5 flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-start text-[13px] ${active ? "bg-accent/10 text-accent" : "text-fg hover:bg-raised"}`}
       onClick={onClick}
       aria-pressed={active}
     >
       <span className="min-w-0 flex-1 truncate capitalize">{name}</span>
-      <span className="text-xs tabular-nums text-faint" title={`${a} ${unitA} · ${b} boxes`}>
+      <span className="text-xs tabular-nums text-faint" title={tr("{0} {1} · {2} boxes", a, unitA, b)}>
         {a} · {b}
       </span>
     </button>
@@ -157,14 +159,14 @@ function ItemCard({ it, label, onSimilar }: { it: ItemRow; label: string; onSimi
   const open = () => openViewer({ id: it.evidence_id, frame: b.frame_index, overlay: "objects" });
   return (
     <div className="panel overflow-hidden" data-testid="object-card">
-      <button className="block w-full" onClick={open} aria-label={`Open ${it.name} in the viewer`}>
+      <button className="block w-full" onClick={open} aria-label={tr("Open {0} in the viewer", it.name)}>
         <BoxedThumb
           evidenceId={it.evidence_id}
           kind={it.kind}
           frameIndex={b.frame_index}
           width={b.width}
           height={b.height}
-          boxes={shown.map((d) => ({ x: d.x, y: d.y, w: d.w, h: d.h, label: `${d.label} ${Math.round(d.confidence * 100)}%` }))}
+          boxes={shown.map((d) => ({ x: d.x, y: d.y, w: d.w, h: d.h, label: `${objectName(d.label)} ${Math.round(d.confidence * 100)}%` }))}
           className="max-h-56 w-full"
         />
       </button>
@@ -173,24 +175,24 @@ function ItemCard({ it, label, onSimilar }: { it: ItemRow; label: string; onSimi
           <span className="min-w-0 flex-1 truncate font-medium" title={it.name}>
             {it.name}
           </span>
-          <span className="chip border border-warn/30 bg-warn/5 text-warn" title="How sure the computer is (indicator)">
-            {b.label} {Math.round(b.confidence * 100)}%
+          <span className="chip border border-warn/30 bg-warn/5 text-warn" title={tr("How sure the computer is (indicator)")}>
+            {objectName(b.label)} {Math.round(b.confidence * 100)}%
           </span>
         </div>
         <div className="mt-1 text-xs text-faint">
           {plural(it.count, "box", "boxes")}
-          {it.kind === "video" && it.frames.length > 0 && ` on ${plural(it.frames.length, "sampled frame")} · best at frame ${(b.frame_index ?? 0) + 1}`}
-          {it.labels.length > 1 && ` · ${it.labels.join(", ")}`}
+          {it.kind === "video" && it.frames.length > 0 && tr(" on {0} · best at frame {1}", plural(it.frames.length, "sampled frame"), (b.frame_index ?? 0) + 1)}
+          {it.labels.length > 1 && ` · ${it.labels.map(objectName).join(", ")}`}
         </div>
         <div className="mt-2 flex gap-1.5">
           <button className="btn btn-sm" onClick={open}>
-            <Maximize2 className="h-3.5 w-3.5" /> Viewer
+            <Maximize2 className="h-3.5 w-3.5" />{tr(" Viewer")}
           </button>
-          <button className="btn btn-sm btn-ghost whitespace-nowrap" onClick={onSimilar} data-testid="similar-button" title="Find similar pictures">
-            <Sparkles className="h-3.5 w-3.5" /> Similar
+          <button className="btn btn-sm btn-ghost whitespace-nowrap" onClick={onSimilar} data-testid="similar-button" title={tr("Find similar pictures")}>
+            <Sparkles className="h-3.5 w-3.5" />{tr(" Similar")}
           </button>
-          <button className="btn btn-sm btn-ghost ml-auto" onClick={() => openEvidence(it.evidence_id)}>
-            Details
+          <button className="btn btn-sm btn-ghost ms-auto" onClick={() => openEvidence(it.evidence_id)}>
+            {tr("Details")}
           </button>
         </div>
       </div>
@@ -210,12 +212,12 @@ function SimilarPanel({ item, minConf, onClose }: { item: ItemRow; minConf: numb
     <aside className="panel flex w-80 shrink-0 flex-col overflow-hidden" data-testid="similar-panel">
       <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
         <Layers className="h-4 w-4 text-accent" />
-        <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold">Similar to {item.name}</h2>
-        <button className="btn btn-ghost btn-sm h-6 px-1.5" onClick={onClose} aria-label="Close similar pictures">
+        <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold">{tx("Similar to {0}", item.name)}</h2>
+        <button className="btn btn-ghost btn-sm h-6 px-1.5" onClick={onClose} aria-label={tr("Close similar pictures")}>
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
-      <p className="border-b border-line px-3 py-2 text-xs leading-relaxed text-warn">{q.data?.method ?? "Indicator"}</p>
+      <p className="border-b border-line px-3 py-2 text-xs leading-relaxed text-warn">{q.data?.method ?? tr("Indicator")}</p>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {q.isError ? (
           <ErrorState error={q.error} />
@@ -224,16 +226,16 @@ function SimilarPanel({ item, minConf, onClose }: { item: ItemRow; minConf: numb
         ) : q.data.problem ? (
           <div className="p-2 text-xs text-muted">{q.data.problem}</div>
         ) : q.data.items.length === 0 ? (
-          <div className="p-2 text-xs text-muted">No other images or videos to compare with.</div>
+          <div className="p-2 text-xs text-muted">{tr("No other images or videos to compare with.")}</div>
         ) : (
           q.data.items.map((s) => (
-            <button key={s.evidence_id} className="mb-1.5 flex w-full gap-2 rounded-md p-1.5 text-left hover:bg-raised" onClick={() => openViewer({ id: s.evidence_id, overlay: "objects" })} data-testid="similar-item">
+            <button key={s.evidence_id} className="mb-1.5 flex w-full gap-2 rounded-md p-1.5 text-start hover:bg-raised" onClick={() => openViewer({ id: s.evidence_id, overlay: "objects" })} data-testid="similar-item">
               <Thumb id={s.evidence_id} kind={s.kind} hasThumb={thumbs.get(s.evidence_id) ?? false} className="h-14 w-20 shrink-0 rounded" />
               <span className="min-w-0 flex-1 text-xs">
                 <span className="block truncate font-medium">{s.name}</span>
-                <span className="mono block text-xs text-accent">score {s.score.toFixed(2)}</span>
+                <span className="mono block text-xs text-accent">{tx("score {0}", s.score.toFixed(2))}</span>
                 <span className="block text-xs text-faint">
-                  pHash distance {s.phash_distance}/64 · labels {Math.round(s.label_overlap * 100)}%{s.shared_labels.length ? ` (${s.shared_labels.join(", ")})` : ""}
+                  {tx("pHash distance {0}/64 · labels {1}%{2}", s.phash_distance, Math.round(s.label_overlap * 100), s.shared_labels.length ? ` (${s.shared_labels.map(objectName).join(", ")})` : "")}
                 </span>
               </span>
             </button>

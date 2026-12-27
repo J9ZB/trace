@@ -10,7 +10,8 @@ import { errorMessage } from "@/lib/format";
 import { useCurrentCase, useDisplayZone } from "@/lib/queries";
 import { toast, useUi } from "@/lib/stores";
 import { formatTime } from "@/lib/time";
-import { boardPin, layoutOf, mapAddress, matching, movePin, moveSection, openPin, refreshPins, stepPin, TYPE_NAME, typeOf, usePins, type Layout, type Pinned, type PinnedItem, type PinSection } from "./pins";
+import { boardPin, layoutOf, mapAddress, matching, movePin, moveSection, openPin, refreshPins, stepPin, TYPE_NAME, typeOf, usePins, type Layout, type Pinned, type PinnedItem, type PinSection, pinTitle } from "./pins";
+import { tr, tx } from "@/lib/i18n";
 
 const MIME = "application/x-trace-pin";
 
@@ -57,7 +58,7 @@ function Drawer({ casePath }: { casePath: string }) {
       const stored = await send;
       if (mine === latest.current) qc.setQueryData(["pins"], stored);
     } catch (e) {
-      toast.error("The order could not be saved", errorMessage(e));
+      toast.error(tr("The order could not be saved"), errorMessage(e));
       await refreshPins(qc);
     }
   };
@@ -87,30 +88,30 @@ function Drawer({ casePath }: { casePath: string }) {
             className={dragged === p.id ? "opacity-40" : ""}>
             <DropLine onDrop={(e) => drop(e, section, p.id)}>
               <Row pin={p} open={more === p.id} casePath={casePath} onToggle={() => setMore(more === p.id ? null : p.id)} onStep={(by) => void arrange((l) => stepPin(l, p.id, by))}
-                onNote={(note) => guard("The note could not be saved", () => patch(`/api/pins/${p.id}`, { note }))} onRemove={() => guard("Could not unpin", () => api(`/api/pins/${p.id}`, { method: "DELETE" }))} />
+                onNote={(note) => guard(tr("The note could not be saved"), () => patch(`/api/pins/${p.id}`, { note }))} onRemove={() => guard(tr("Could not unpin"), () => api(`/api/pins/${p.id}`, { method: "DELETE" }))} />
             </DropLine>
           </li>
         ))}
-        {!pins.length && section !== null && !filtered && <li className="mx-4 rounded-md border border-dashed border-line-strong px-3 py-3 text-xs text-muted">Drag something here</li>}
+        {!pins.length && section !== null && !filtered && <li className="mx-4 rounded-md border border-dashed border-line-strong px-3 py-3 text-xs text-muted">{tr("Drag something here")}</li>}
       </ul>
     );
   };
 
   return (
-    <aside className="flex w-[384px] max-w-full shrink-0 flex-col border-r border-line-strong bg-panel max-[1279px]:absolute max-[1279px]:inset-y-0 max-[1279px]:left-0 max-[1279px]:z-[35] max-[1279px]:shadow-[18px_0_40px_rgb(0_0_0/0.45)]" aria-label="Pinned" data-testid="pinned"
+    <aside className="flex w-[384px] max-w-full shrink-0 flex-col border-e border-line-strong bg-panel max-[1279px]:absolute max-[1279px]:inset-y-0 max-[1279px]:start-0 max-[1279px]:z-[35] max-[1279px]:shadow-[18px_0_40px_rgb(0_0_0/0.45)]" aria-label={tr("Pinned")} data-testid="pinned"
       onKeyDown={(e) => e.key === "Escape" && !e.defaultPrevented && !(e.target as Element).matches("input, textarea") && close()}>
       <header className="shrink-0 border-b border-line px-4 pt-4 pb-3">
         <div className="flex items-center gap-2">
-          <h2 className="title flex-1 text-[34px]">Pinned</h2>
-          <button className="btn btn-sm btn-primary" onClick={() => setReport(true)}><FileText className="h-3.5 w-3.5" /> Make a report</button>
-          <button className="btn btn-ghost btn-sm" onClick={close} aria-label="Close pinned"><X className="h-4 w-4" /></button>
+          <h2 className="title flex-1 text-[34px]">{tr("Pinned")}</h2>
+          <button className="btn btn-sm btn-primary" onClick={() => setReport(true)}><FileText className="h-3.5 w-3.5" />{tr(" Make a report")}</button>
+          <button className="btn btn-ghost btn-sm" onClick={close} aria-label={tr("Close pinned")}><X className="h-4 w-4" /></button>
         </div>
         {!!data?.pins.length && (
           <div className="mt-3 flex gap-2">
-            <input className="input min-w-0 flex-1" type="search" placeholder="Search pinned" aria-label="Search pinned" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="input min-w-0 flex-1" type="search" placeholder={tr("Search pinned")} aria-label={tr("Search pinned")} value={q} onChange={(e) => setQ(e.target.value)} />
             {types.length > 1 && (
-              <select className="input w-36" aria-label="Show" value={types.includes(type) ? type : ""} onChange={(e) => setType(e.target.value)}>
-                <option value="">Everything</option>
+              <select className="input w-36" aria-label={tr("Show")} value={types.includes(type) ? type : ""} onChange={(e) => setType(e.target.value)}>
+                <option value="">{tr("Everything")}</option>
                 {types.map((t) => <option key={t} value={t}>{TYPE_NAME[t] ?? t}</option>)}
               </select>
             )}
@@ -122,16 +123,16 @@ function Drawer({ casePath }: { casePath: string }) {
           <>
             {!data.pins.length && !data.sections.length && (
               <div className="px-4 pt-8">
-                <p className="title text-[27px] text-balance">Nothing pinned yet</p>
-                <p className="mt-3 text-[13.5px] leading-relaxed text-muted">Press <b className="text-fg">Pin</b> on a file, a video frame, a post or a place to keep it here. You can make a report from your pinned items.</p>
+                <p className="title text-[27px] text-balance">{tr("Nothing pinned yet")}</p>
+                <p className="mt-3 text-[13.5px] leading-relaxed text-muted">{tx("Press {0} on a file, a video frame, a post or a place to keep it here. You can make a report from your pinned items.", <b className="text-fg">{tr("Pin")}</b>)}</p>
               </div>
             )}
-            {filtered && !shown.size && <p className="px-4 pt-6 text-[13px] text-muted">Nothing pinned fits this search.</p>}
+            {filtered && !shown.size && <p className="px-4 pt-6 text-[13px] text-muted">{tr("Nothing pinned fits this search.")}</p>}
             <div className="pt-2" onDragOver={(e) => e.dataTransfer.types.includes(MIME) && e.preventDefault()} onDrop={(e) => drop(e, null, null)}>{rows(null)}</div>
             {data.sections.map((s, i) => (
               <section key={s.id} className="mt-4" aria-label={s.name} onDragOver={(e) => e.dataTransfer.types.includes(MIME) && e.preventDefault()} onDrop={(e) => drop(e, s.id, null)} data-testid="pinned-section">
                 <SectionHead s={s} first={i === 0} last={i === data.sections.length - 1} onStep={(by) => void arrange((l) => moveSection(l, s.id, by))}
-                  onEdit={(v) => guard("The section could not be saved", () => patch(`/api/pins/sections/${s.id}`, v))} onDelete={() => guard("The section could not be deleted", () => api(`/api/pins/sections/${s.id}`, { method: "DELETE" }))} />
+                  onEdit={(v) => guard(tr("The section could not be saved"), () => patch(`/api/pins/sections/${s.id}`, v))} onDelete={() => guard(tr("The section could not be deleted"), () => api(`/api/pins/sections/${s.id}`, { method: "DELETE" }))} />
                 {rows(s.id)}
               </section>
             ))}
@@ -141,12 +142,12 @@ function Drawer({ casePath }: { casePath: string }) {
                   e.preventDefault();
                   const name = String(new FormData(e.currentTarget).get("name")).trim();
                   if (!name) return setNaming(false);
-                  void guard("The section could not be added", () => post("/api/pins/sections", { name })).then(() => setNaming(false));
+                  void guard(tr("The section could not be added"), () => post("/api/pins/sections", { name })).then(() => setNaming(false));
                 }}>
-                  <input name="name" className="input min-w-0 flex-1" autoFocus maxLength={200} placeholder="Name of the section" aria-label="Name of the section" onKeyDown={(e) => e.key === "Escape" && setNaming(false)} />
-                  <button className="btn">Add</button>
+                  <input name="name" className="input min-w-0 flex-1" autoFocus maxLength={200} placeholder={tr("Name of the section")} aria-label={tr("Name of the section")} onKeyDown={(e) => e.key === "Escape" && setNaming(false)} />
+                  <button className="btn">{tr("Add")}</button>
                 </form>
-              ) : <button className="btn btn-sm" onClick={() => setNaming(true)}><FolderPlus className="h-3.5 w-3.5" /> New section</button>}
+              ) : <button className="btn btn-sm" onClick={() => setNaming(true)}><FolderPlus className="h-3.5 w-3.5" />{tr(" New section")}</button>}
             </div>
           </>
         )}
@@ -173,15 +174,15 @@ function SectionHead({ s, first, last, onStep, onEdit, onDelete }: { s: PinSecti
   return (
     <div className="px-4 pb-1.5">
       <div className="flex items-center gap-0.5">
-        <input key={s.name} className="title -ml-1.5 min-w-0 flex-1 rounded border border-transparent bg-transparent px-1.5 py-1 text-[21px] outline-none hover:border-line-strong focus:border-accent/70" defaultValue={s.name} maxLength={200} aria-label="Name of the section"
+        <input key={s.name} className="title -ms-1.5 min-w-0 flex-1 rounded border border-transparent bg-transparent px-1.5 py-1 text-[21px] outline-none hover:border-line-strong focus:border-accent/70" defaultValue={s.name} maxLength={200} aria-label={tr("Name of the section")}
           onBlur={(e) => { const name = e.target.value.trim(); if (!name) e.target.value = s.name; else if (name !== s.name) onEdit({ name }); }} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
-        <button className="btn btn-ghost btn-sm" onClick={() => onStep(-1)} disabled={first} aria-label={`Move section ${s.name} up`} title="Move up"><ArrowUp className="h-3.5 w-3.5" /></button>
-        <button className="btn btn-ghost btn-sm" onClick={() => onStep(1)} disabled={last} aria-label={`Move section ${s.name} down`} title="Move down"><ArrowDown className="h-3.5 w-3.5" /></button>
-        <button className="btn btn-ghost btn-sm" onClick={onDelete} aria-label={`Delete section ${s.name}`} title="Delete this section. Its items stay pinned."><Trash2 className="h-3.5 w-3.5" /></button>
+        <button className="btn btn-ghost btn-sm" onClick={() => onStep(-1)} disabled={first} aria-label={tr("Move section {0} up", s.name)} title={tr("Move up")}><ArrowUp className="h-3.5 w-3.5" /></button>
+        <button className="btn btn-ghost btn-sm" onClick={() => onStep(1)} disabled={last} aria-label={tr("Move section {0} down", s.name)} title={tr("Move down")}><ArrowDown className="h-3.5 w-3.5" /></button>
+        <button className="btn btn-ghost btn-sm" onClick={onDelete} aria-label={tr("Delete section {0}", s.name)} title={tr("Delete this section. Its items stay pinned.")}><Trash2 className="h-3.5 w-3.5" /></button>
       </div>
       {edit || s.text ? (
-        <Note key={s.text} label="Text of the section" value={s.text} placeholder="Text for the report" focus={edit && !s.text} onSave={(text) => { onEdit({ text }); setEdit(false); }} />
-      ) : <button className="text-xs text-faint hover:text-fg" onClick={() => setEdit(true)}>Write a text for the report</button>}
+        <Note key={s.text} label={tr("Text of the section")} value={s.text} placeholder={tr("Text for the report")} focus={edit && !s.text} onSave={(text) => { onEdit({ text }); setEdit(false); }} />
+      ) : <button className="text-xs text-faint hover:text-fg" onClick={() => setEdit(true)}>{tr("Write a text for the report")}</button>}
     </div>
   );
 }
@@ -203,9 +204,9 @@ function Row({ pin: p, open, casePath, onToggle, onStep, onNote, onRemove }: { p
     setBusy(true);
     try {
       await boardPin(p, casePath);
-      toast.success("Added to the board");
+      toast.success(tr("Added to the board"));
     } catch (e) {
-      toast.error("Could not add to the board", errorMessage(e));
+      toast.error(tr("Could not add to the board"), errorMessage(e));
     }
     setBusy(false);
   };
@@ -213,31 +214,31 @@ function Row({ pin: p, open, casePath, onToggle, onStep, onNote, onRemove }: { p
     <div className={`px-2 ${open ? "bg-panel-2 pb-3" : "hover:bg-panel-2"}`}>
       <div className="flex items-center gap-1">
         <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-line-strong" aria-hidden />
-        <button className="flex min-w-0 flex-1 items-center gap-3 rounded-md py-1.5 text-left focus-visible:-outline-offset-2" onClick={go} disabled={p.gone} title={p.gone ? "This item was deleted" : `Open ${p.title}`}>
+        <button className="flex min-w-0 flex-1 items-center gap-3 rounded-md py-1.5 text-start focus-visible:-outline-offset-2" onClick={go} disabled={p.gone} title={p.gone ? tr("This item was deleted") : tr("Open {0}", pinTitle(p))}>
           <span className="grid h-12 w-16 shrink-0 place-items-center overflow-hidden rounded bg-well text-muted">
             {p.thumb && !p.gone ? <img src={caseUrl(p.thumb)} alt="" draggable={false} loading="lazy" className="h-full w-full object-cover" /> : <PinIcon pin={p} />}
           </span>
           <span className="min-w-0 flex-1">
-            <span className={`line-clamp-2 text-[13.5px] leading-snug font-medium break-words ${p.gone ? "text-faint line-through" : ""}`} dir="auto">{p.title}</span>
-            <span className="block truncate text-xs text-muted">{p.gone ? "Deleted" : p.note || p.detail || (p.time_utc ? formatTime(p.time_utc, zone) : "")}</span>
+            <span className={`line-clamp-2 text-[13.5px] leading-snug font-medium break-words ${p.gone ? "text-faint line-through" : ""}`} dir="auto">{pinTitle(p)}</span>
+            <span className="block truncate text-xs text-muted">{p.gone ? tr("Deleted") : p.note || p.detail || (p.time_utc ? formatTime(p.time_utc, zone) : "")}</span>
           </span>
         </button>
-        <button className="btn btn-ghost btn-sm" aria-expanded={open} aria-label={`More for ${p.title}`} title="Note, order and where to send it" onClick={onToggle}><ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} /></button>
-        <button className="btn btn-ghost btn-sm" aria-label={`Unpin ${p.title}`} title="Unpin" onClick={onRemove}><PinOff className="h-3.5 w-3.5" /></button>
+        <button className="btn btn-ghost btn-sm" aria-expanded={open} aria-label={tr("More for {0}", pinTitle(p))} title={tr("Note, order and where to send it")} onClick={onToggle}><ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} /></button>
+        <button className="btn btn-ghost btn-sm" aria-label={tr("Unpin {0}", pinTitle(p))} title={tr("Unpin")} onClick={onRemove}><PinOff className="h-3.5 w-3.5" /></button>
       </div>
       {open && (
-        <div className="mt-1 space-y-2 pr-1 pl-5">
-          <Note key={p.note} label="Note" value={p.note} placeholder="Note, also shown in the report" onSave={onNote} />
+        <div className="mt-1 space-y-2 pe-1 ps-5">
+          <Note key={p.note} label={tr("Note")} value={p.note} placeholder={tr("Note, also shown in the report")} onSave={onNote} />
           <div className="flex flex-wrap gap-1.5">
             {!p.gone && (
               <>
-                <button className="btn btn-sm" onClick={() => void toBoard()} disabled={busy}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Network className="h-3.5 w-3.5" />} To board</button>
-                <button className="btn btn-sm" title="Add an event with this" onClick={() => useUi.getState().setEvent({ title: p.title.slice(0, 200), description: p.note, time_utc: p.time_utc, evidence_id: p.kind === "evidence" ? p.ref_id : p.evidence_id ?? null, post_id: p.kind === "post" ? p.ref_id : null })}><Clock className="h-3.5 w-3.5" /> To timeline</button>
-                {where && p.kind !== "place" && <button className="btn btn-sm" onClick={() => { navigate(where); uncover(); }}><Satellite className="h-3.5 w-3.5" /> To map</button>}
+                <button className="btn btn-sm" onClick={() => void toBoard()} disabled={busy}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Network className="h-3.5 w-3.5" />}{tr(" To board")}</button>
+                <button className="btn btn-sm" title={tr("Add an event with this")} onClick={() => useUi.getState().setEvent({ title: pinTitle(p).slice(0, 200), description: p.note, time_utc: p.time_utc, evidence_id: p.kind === "evidence" ? p.ref_id : p.evidence_id ?? null, post_id: p.kind === "post" ? p.ref_id : null })}><Clock className="h-3.5 w-3.5" />{tr(" To timeline")}</button>
+                {where && p.kind !== "place" && <button className="btn btn-sm" onClick={() => { navigate(where); uncover(); }}><Satellite className="h-3.5 w-3.5" />{tr(" To map")}</button>}
               </>
             )}
-            <button className="btn btn-sm" onClick={() => onStep(-1)} aria-label={`Move ${p.title} up`}><ArrowUp className="h-3.5 w-3.5" /> Up</button>
-            <button className="btn btn-sm" onClick={() => onStep(1)} aria-label={`Move ${p.title} down`}><ArrowDown className="h-3.5 w-3.5" /> Down</button>
+            <button className="btn btn-sm" onClick={() => onStep(-1)} aria-label={tr("Move {0} up", pinTitle(p))}><ArrowUp className="h-3.5 w-3.5" />{tr(" Up")}</button>
+            <button className="btn btn-sm" onClick={() => onStep(1)} aria-label={tr("Move {0} down", pinTitle(p))}><ArrowDown className="h-3.5 w-3.5" />{tr(" Down")}</button>
           </div>
         </div>
       )}

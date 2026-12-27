@@ -1,3 +1,5 @@
+import { tr } from "@/lib/i18n";
+
 /** Frequency scales and axis maths. The formulas match backend/app/services/audio_dsp.py. */
 
 export type FreqScale = "linear" | "log" | "mel" | "bark";
@@ -81,7 +83,7 @@ export const signed = (v: number, digits = 2) => {
   const s = v.toFixed(digits);
   return Number(s) === 0 ? s.replace("-", "") : v > 0 ? `+${s}` : s;
 };
-export const fmtHz = (f: number) => (f >= 1000 ? `${+(f / 1000).toFixed(f < 10000 ? 3 : 2)} kHz` : `${+f.toFixed(f < 100 ? 2 : 1)} Hz`);
+export const fmtHz = (f: number) => (f >= 1000 ? `${+(f / 1000).toFixed(f < 10000 ? 3 : 2)} kHz` : tr("{0} Hz", +f.toFixed(f < 100 ? 2 : 1)));
 
 /** Seconds as m:ss with as many decimals as `step` needs. */
 export function fmtTime(t: number, step = 0.001): string {

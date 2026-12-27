@@ -8,8 +8,9 @@ import { platformLabel, useExamSession } from "@/lib/accounts";
 import { plural } from "@/lib/format";
 import { useCurrentCase } from "@/lib/queries";
 import { useJobs, useUi } from "@/lib/stores";
+import { tr } from "@/lib/i18n";
 
-const item = "flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-left text-xs text-lamp-ink transition-colors hover:bg-lamp hover:text-fg";
+const item = "flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-start text-xs text-lamp-ink transition-colors hover:bg-lamp hover:text-fg";
 
 /** One bar for everything that is true on every screen: which project, whose account, what is running, which clock. */
 export function StatusBar() {
@@ -35,17 +36,17 @@ export function StatusBar() {
       <JobTray />
       {!connected && (
         <span className="flex h-8 items-center gap-1.5 px-2 text-xs text-warn" role="status">
-          <WifiOff className="h-3.5 w-3.5" aria-hidden /> Reconnecting
+          <WifiOff className="h-3.5 w-3.5" aria-hidden />{tr(" Reconnecting")}
         </span>
       )}
       <TzToggle />
-      <button className={item} onClick={() => setPaletteOpen(true)} title="Search (Ctrl+K)" aria-label="Search">
+      <button className={item} onClick={() => setPaletteOpen(true)} title={tr("Search (Ctrl+K)")} aria-label={tr("Search")}>
         <Search className="h-4 w-4" aria-hidden />
       </button>
-      <button className={item} onClick={() => setHelp(help ? null : pageFor(pathname))} aria-pressed={!!help} title="Help for this screen" aria-label="Help for this screen" data-testid="help-button">
-        <CircleHelp className="h-4 w-4" aria-hidden /> <span className="hidden lg:inline">Help</span>
+      <button className={item} onClick={() => setHelp(help ? null : pageFor(pathname))} aria-pressed={!!help} title={tr("Help for this screen")} aria-label={tr("Help for this screen")} data-testid="help-button">
+        <CircleHelp className="h-4 w-4" aria-hidden /> <span className="hidden lg:inline">{tr("Help")}</span>
       </button>
-      <button className={item} onClick={() => setShortcutsOpen(true)} title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+      <button className={item} onClick={() => setShortcutsOpen(true)} title={tr("Keyboard shortcuts (?)")} aria-label={tr("Keyboard shortcuts")}>
         <Keyboard className="h-4 w-4" aria-hidden />
       </button>
     </footer>
@@ -60,10 +61,10 @@ function Subject() {
   const a = c?.current_account;
   if (!a && !sess?.active) return null;
   return (
-    <button onClick={() => navigate("/session")} className={`${item} max-w-56 shrink`} data-testid="subject-card" title={a ? `Account on ${platformLabel(a.platform)}` : "Work session"}>
+    <button onClick={() => navigate("/session")} className={`${item} max-w-56 shrink`} data-testid="subject-card" title={a ? tr("Account on {0}", platformLabel(a.platform)) : tr("Work session")}>
       <UserRound className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden />
-      <span className="truncate">{a ? `@${a.handle}` : "Work session"}</span>
-      {sess?.active && <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-ok" role="img" aria-label="Work session running" title="Work session running" />}
+      <span className="truncate">{a ? `@${a.handle}` : tr("Work session")}</span>
+      {sess?.active && <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-ok" role="img" aria-label={tr("Work session running")} title={tr("Work session running")} />}
     </button>
   );
 }

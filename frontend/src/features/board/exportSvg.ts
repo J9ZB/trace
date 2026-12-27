@@ -1,6 +1,7 @@
 import { bounds, cardTitle, groupRect, sourceBadge, str, threadPath, type Card, type CardInfo, type Rect, type Snap } from "./model";
 import { platformLabel } from "@/lib/accounts";
 import { plural } from "@/lib/format";
+import { tr } from "@/lib/i18n";
 
 /** Draws the board as one self-contained SVG (pictures embedded). Built from the data, not from the screen, so
  *  it does not depend on zoom, scrolling or which cards happen to be visible. */
@@ -78,7 +79,7 @@ export function buildSvg(snap: Snap, info: Record<string, CardInfo>, o: ExportOp
       out.push(`<text x="${rtl ? x + w : x}" y="${y + size + i * size * lead}" font-size="${size}" fill="${color}"${bold ? ' font-weight="600"' : ""}${rtl ? ' direction="rtl"' : ""}>${esc(l)}</text>`);
     });
   const one = (x: number, y: number, w: number, s: string, size: number, color: string, bold = false) => text(x, y, w, wrap(s.replace(/\s+/g, " "), w, size, 1, o.measure, bold), size, color, bold);
-  const picture = (c: Card, x: number, y: number, w: number, h: number, fit: "meet" | "slice" = "meet", missing = "No preview") => {
+  const picture = (c: Card, x: number, y: number, w: number, h: number, fit: "meet" | "slice" = "meet", missing = tr("No preview")) => {
     out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#141414"/>`);
     if (o.images[c.id]) out.push(`<svg x="${x}" y="${y}" width="${w}" height="${h}"><image href="${esc(o.images[c.id])}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid ${fit}"/></svg>`);
     else one(x + 10, y + h / 2 - 8, w - 20, missing, 11, "#a3a3a3");
@@ -86,7 +87,7 @@ export function buildSvg(snap: Snap, info: Record<string, CardInfo>, o: ExportOp
 
   for (const { g, r } of frames) {
     out.push(`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="12" fill="${g.color}" fill-opacity="0.05" stroke="${g.color}" stroke-width="1.5" stroke-dasharray="7 5"/>`);
-    one(r.x + 12, r.y + 8, r.w - 24, `${g.name || "Group"} – ${plural(g.card_ids.length, "card")}`, 12, g.color, true);
+    one(r.x + 12, r.y + 8, r.w - 24, `${g.name || tr("Group")} – ${plural(g.card_ids.length, "card")}`, 12, g.color, true);
   }
   for (const { e, p } of threads) out.push(`<path d="${p.d}" fill="none" stroke="${e.color}" stroke-width="2"${e.style === "dashed" ? ' stroke-dasharray="7 5"' : ""}/>`);
 
@@ -111,15 +112,15 @@ export function buildSvg(snap: Snap, info: Record<string, CardInfo>, o: ExportOp
       if (handle) one(x + 64, y + h / 2 - 9, w - 74, `@${handle.replace(/^@/, "")}${i?.platform ? ` · ${platformLabel(i.platform)}` : ""}`, 11, "#c2c2c2");
       if (str(c.data.role)) one(x + 64, y + h / 2 + 8, w - 74, str(c.data.role), 11, "#ff4d4d");
     } else if (c.type === "post") {
-      one(x + 10, y + 8, w - 20, i?.author || "Unknown author", 12, "#e6e9ee", true);
-      one(x + 10, y + 25, w - 20, `${platformLabel(i?.platform ?? "")}${i?.posted_at_utc ? ` · ${o.formatDate(i.posted_at_utc)}` : " · no date"}`, 10, "#c2c2c2");
+      one(x + 10, y + 8, w - 20, i?.author || tr("Unknown author"), 12, "#e6e9ee", true);
+      one(x + 10, y + 25, w - 20, `${platformLabel(i?.platform ?? "")}${i?.posted_at_utc ? ` · ${o.formatDate(i.posted_at_utc)}` : tr(" · no date")}`, 10, "#c2c2c2");
       const ph = i?.image ? Math.max(0, h - 104) : 0;
       if (ph > 20) picture(c, x + 1, y + 44, w - 2, ph, "slice");
       const ty = y + 48 + (ph > 20 ? ph + 4 : 0);
       text(x + 10, ty, w - 20, wrap(i?.text ?? "", w - 20, 11, Math.max(1, Math.floor((y + h - ty - 4) / 14.9)), o.measure), 11, "#e6e9ee");
     } else {
-      const badge = c.type === "media" ? sourceBadge(c, i) : c.type === "link" ? str(c.data.url) || i?.url || "" : c.type === "map" ? `${Number(c.data.lat).toFixed(6)}, ${Number(c.data.lon).toFixed(6)}` : "3D model, view only";
-      picture(c, x + 1, y + 1, w - 2, h - 45, c.type === "link" || c.type === "map" ? "slice" : "meet", c.type === "link" ? "No screenshot" : "No preview");
+      const badge = c.type === "media" ? sourceBadge(c, i) : c.type === "link" ? str(c.data.url) || i?.url || "" : c.type === "map" ? `${Number(c.data.lat).toFixed(6)}, ${Number(c.data.lon).toFixed(6)}` : tr("3D model, view only");
+      picture(c, x + 1, y + 1, w - 2, h - 45, c.type === "link" || c.type === "map" ? "slice" : "meet", c.type === "link" ? tr("No screenshot") : tr("No preview"));
       one(x + 10, y + h - 40, w - 20, cardTitle(c, i), 12, "#e6e9ee", true);
       one(x + 10, y + h - 21, w - 20, badge, 10, "#c2c2c2");
     }
@@ -152,7 +153,7 @@ const toDataUrl = (b: Blob) =>
   new Promise<string>((res, rej) => {
     const r = new FileReader();
     r.onload = () => res(r.result as string);
-    r.onerror = () => rej(r.error ?? new Error("read failed"));
+    r.onerror = () => rej(r.error ?? new Error(tr("read failed")));
     r.readAsDataURL(b);
   });
 
@@ -168,7 +169,7 @@ export async function loadImages(urls: Record<string, string>): Promise<{ images
           const r = await fetch(u);
           if (!r.ok) throw new Error(r.statusText);
           const b = await r.blob();
-          if (!b.type.startsWith("image/")) throw new Error("not an image");
+          if (!b.type.startsWith("image/")) throw new Error(tr("not an image"));
           got[u] = await toDataUrl(b);
         } catch {
           failed++;
@@ -192,7 +193,7 @@ export async function rasterise(svg: string, width: number, height: number): Pro
     canvas.height = Math.max(1, Math.round(height * scale));
     canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
-    if (!blob) throw new Error("The board is too large to draw as one picture");
+    if (!blob) throw new Error(tr("The board is too large to draw as one picture"));
     return await toDataUrl(blob);
   } finally {
     URL.revokeObjectURL(url);

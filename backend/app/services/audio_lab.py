@@ -99,11 +99,11 @@ def validate_recipe(raw: Any, sr: int) -> list[dict[str, Any]]:
     return out
 
 
-def describe_recipe(recipe: list[dict[str, Any]]) -> str:
+def describe_recipe(recipe: list[dict[str, Any]], say: Callable[[str], str] = str) -> str:
     def one(st: dict[str, Any]) -> str:
         label, ps = OPS[st["op"]]
-        return label + " " + ", ".join(f"{st[n]:g} {u}".strip() for n, (_, u, *_r) in ps.items())
-    return " → ".join(one(st) for st in recipe) or "none (original sound)"
+        return say(label) + " " + ", ".join(f"{st[n]:g} {u}".strip() for n, (_, u, *_r) in ps.items())
+    return " → ".join(one(st) for st in recipe) or say("none (original sound)")
 
 
 def _audio_streams(ctx: CaseContext, ev: Evidence) -> list[dict[str, Any]]:

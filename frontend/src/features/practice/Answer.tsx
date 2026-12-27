@@ -10,6 +10,8 @@ import { formatTime } from "@/lib/time";
 import { draftOf, doubtful, parsePlace, spentText, valueOf, type Draft } from "./model";
 import { PlaceMap } from "./PlaceMap";
 import { LEVELS, UNITS, VERDICTS, type Exercise, type Kind, type Level, type Task, type Value, type Verdict } from "./types";
+import { tr, tx } from "@/lib/i18n";
+import { serverText } from "@/lib/serverText";
 
 export type Send = (method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown) => Promise<Exercise | null>;
 const at = (v: Value | null): LonLat | null => (v?.lat !== undefined && v.lon !== undefined ? [v.lon, v.lat] : null);
@@ -40,8 +42,8 @@ function ValueInput({ kind, draft, onChange, onSettle, name }: { kind: Kind; dra
       <div>
         <Field label={name}>
           <span className="flex gap-2">
-            <input dir="auto" className="input min-w-0 flex-1 tabular-nums" value={draft.place} placeholder="Coordinates, map link or name" onChange={(e) => { setFailed(""); onChange({ ...draft, place: e.target.value }); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void find(); } }} onBlur={() => (parsePlace(draft.place) || !draft.place.trim()) && leave()} />
-            {draft.place.trim() && !parsePlace(draft.place) && <button type="button" className="btn" disabled={busy} onClick={() => void find()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Find"}</button>}
+            <input dir="auto" className="input min-w-0 flex-1 tabular-nums" value={draft.place} placeholder={tr("Coordinates, map link or name")} onChange={(e) => { setFailed(""); onChange({ ...draft, place: e.target.value }); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void find(); } }} onBlur={() => (parsePlace(draft.place) || !draft.place.trim()) && leave()} />
+            {draft.place.trim() && !parsePlace(draft.place) && <button type="button" className="btn" disabled={busy} onClick={() => void find()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : tr("Find")}</button>}
           </span>
         </Field>
         {failed && <p className="mt-1 text-xs text-danger" role="alert">{failed}</p>}
@@ -51,18 +53,18 @@ function ValueInput({ kind, draft, onChange, onSettle, name }: { kind: Kind; dra
     return (
       <div onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && leave()}>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Date"><input type="date" className="input" value={draft.date} onChange={(e) => onChange({ ...draft, date: e.target.value })} /></Field>
-          <Field label="Time"><input type="time" className="input" value={draft.time} onChange={(e) => onChange({ ...draft, time: e.target.value })} /></Field>
+          <Field label={tr("Date")}><input type="date" className="input" value={draft.date} onChange={(e) => onChange({ ...draft, date: e.target.value })} /></Field>
+          <Field label={tr("Time")}><input type="time" className="input" value={draft.time} onChange={(e) => onChange({ ...draft, time: e.target.value })} /></Field>
         </div>
-        <p className="mt-1 text-xs text-muted">One of the two is enough. Use the clock of the place.</p>
+        <p className="mt-1 text-xs text-muted">{tr("One of the two is enough. Use the clock of the place.")}</p>
       </div>
     );
   if (kind === "name") return <Field label={name}><input dir="auto" className="input" maxLength={2000} value={draft.text} onChange={(e) => onChange({ ...draft, text: e.target.value })} onBlur={leave} onKeyDown={enter} /></Field>;
   return (
     <div className="grid grid-cols-[1fr_96px] gap-3" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && leave()}>
       <Field label={name}><input className="input tabular-nums" inputMode="decimal" value={draft.value} onChange={(e) => onChange({ ...draft, value: e.target.value })} onKeyDown={enter} /></Field>
-      <Field label="Unit"><select className="input" value={draft.unit} onChange={(e) => onChange({ ...draft, unit: e.target.value })}>{UNITS[kind]!.map((u) => <option key={u}>{u}</option>)}</select></Field>
-      {doubtful(draft.value) && <p className="col-span-2 -mt-1 text-[13px] text-warn" role="alert">{draft.value.trim()} can be read in two ways. Write {draft.value.trim().replace(",", "")} or {draft.value.trim().replace(",", ".")}.</p>}
+      <Field label={tr("Unit")}><select className="input" value={draft.unit} onChange={(e) => onChange({ ...draft, unit: e.target.value })}>{UNITS[kind]!.map((u) => <option key={u}>{u}</option>)}</select></Field>
+      {doubtful(draft.value) && <p className="col-span-2 -mt-1 text-[13px] text-warn" role="alert">{tx("{0} can be read in two ways. Write {1} or {2}.", draft.value.trim(), draft.value.trim().replace(",", ""), draft.value.trim().replace(",", "."))}</p>}
     </div>
   );
 }
@@ -80,8 +82,8 @@ function FromLandmark({ kind, onUse }: { kind: Kind; onUse: (d: Partial<Draft>) 
         : kind === "speed" ? m.shapes.flatMap((s): [string, Partial<Draft>][] => (s.measure.speed ? [[`${shapeTitle(s, m.pins)}, ${s.measure.speed.km_h.toFixed(1)} km/h`, { value: String(+s.measure.speed.km_h.toFixed(2)), unit: "km/h" }]] : [])) : []);
   if (!found.length) return null;
   return (
-    <select className="input" value="" aria-label="Pick on the map" onChange={(e) => e.target.value && onUse(found[Number(e.target.value)][1])}>
-      <option value="">Pick on the map…</option>
+    <select className="input" value="" aria-label={tr("Pick on the map")} onChange={(e) => e.target.value && onUse(found[Number(e.target.value)][1])}>
+      <option value="">{tr("Pick on the map…")}</option>
       {found.map(([label], i) => <option key={i} value={i}>{label}</option>)}
     </select>
   );
@@ -91,7 +93,7 @@ function LockButton({ disabled, onLock }: { disabled: boolean; onLock: () => voi
   const [sure, setSure] = useState(false);
   return (
     <button className={`btn btn-lg w-full ${sure ? "btn-primary" : ""}`} disabled={disabled} onBlur={() => setSure(false)} onClick={() => (sure ? onLock() : setSure(true))}>
-      <Lock className="h-4 w-4" /> {sure ? "Press again: it cannot be changed after" : "Lock my answer"}
+      <Lock className="h-4 w-4" /> {sure ? tr("Press again: it cannot be changed after") : tr("Lock my answer")}
     </button>
   );
 }
@@ -158,62 +160,62 @@ export function Answer({ task, zone, send, storeTime }: { task: Task; zone: stri
     <div className="space-y-5" data-testid="answer">
       {task.result && !editing && (
         <div data-testid="result">
-          <div className="title text-[44px] !leading-[0.95] text-accent">{task.result.verdict ? VERDICTS[task.result.verdict] : task.result.text}</div>
-          {task.locked_spent_s !== null && <p className="mt-2 text-[13px] text-muted">Answered after {spentText(task.locked_spent_s)}{task.hints.length ? `, with ${plural(task.hints.length, "hint")}` : ", without hints"}{task.sure ? `. You were ${LEVELS[task.sure].toLowerCase()}` : ""}.</p>}
+          <div className="title text-[44px] !leading-[0.95] text-accent">{task.result.verdict ? VERDICTS[task.result.verdict] : serverText(task.result.text)}</div>
+          {task.locked_spent_s !== null && <p className="mt-2 text-[13px] text-muted">{tx("Answered after {0}{1}{2}.", spentText(task.locked_spent_s), task.hints.length ? tr(", with {0}", plural(task.hints.length, "hint")) : tr(", without hints"), task.sure ? tr(". You were {0}", LEVELS[task.sure].toLowerCase()) : "")}</p>}
         </div>
       )}
       <section className="space-y-3">
-        <h3 className="text-[15px] font-semibold">Your answer</h3>
+        <h3 className="text-[15px] font-semibold">{tr("Your answer")}</h3>
         {locked ? (
           <>
             {task.kind === "coordinates" && <PlaceMap mine={at(task.answer)} real={at(task.solution)} />}
             <p className="text-[17px] break-words tabular-nums" dir="auto">{task.answer?.text}</p>
-            <p className="text-[13px] text-muted">Locked {formatTime(task.locked_at, zone)}{task.sure && !task.result ? `, ${LEVELS[task.sure].toLowerCase()}` : ""}</p>
+            <p className="text-[13px] text-muted">{tx("Locked {0}{1}", formatTime(task.locked_at, zone), task.sure && !task.result ? `, ${LEVELS[task.sure].toLowerCase()}` : "")}</p>
           </>
         ) : (
           <>
             {task.kind === "coordinates" && <PlaceMap mine={place ? [place.lon, place.lat] : null} real={null} onPick={([lon, lat]) => { const d = { ...draft, place: `${lat.toFixed(6)}, ${lon.toFixed(6)}` }; setDraft(d); void save(d); }} />}
-            <ValueInput kind={task.kind} draft={draft} onChange={setDraft} onSettle={(d) => void save(d)} name="Answer" />
+            <ValueInput kind={task.kind} draft={draft} onChange={setDraft} onSettle={(d) => void save(d)} name={tr("Answer")} />
             {["coordinates", "distance", "speed"].includes(task.kind) && <FromLandmark kind={task.kind} onUse={(p) => { const d = { ...draft, ...p }; setDraft(d); void save(d); }} />}
-            <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="How sure are you?">
+            <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={tr("How sure are you?")}>
               {(Object.keys(LEVELS) as Level[]).map((l) => <button key={l} role="radio" aria-checked={task.sure === l} className={`btn btn-sm ${task.sure === l ? "border-accent text-accent" : ""}`} onClick={() => void save(draft, l)}>{LEVELS[l]}</button>)}
             </div>
             <LockButton disabled={!mine || busy} onLock={() => void lock()} />
-            <p className="text-xs text-muted">Lock it before you read the solution. After that Trace compares the two.</p>
+            <p className="text-xs text-muted">{tr("Lock it before you read the solution. After that Trace compares the two.")}</p>
           </>
         )}
       </section>
 
-      {locked && (solved ? block("Solution", (
+      {locked && (solved ? block(tr("Solution"), (
         <>
           <p className="text-[17px] break-words tabular-nums" dir="auto">{task.solution?.text}</p>
-          {task.lesson && <div><span className="label">What you learned</span><p className="text-[14px] whitespace-pre-wrap" dir="auto">{task.lesson}</p></div>}
-          <button className="btn btn-sm" onClick={() => { setReal(draftOf(task.kind, task.solution)); setLesson(task.lesson); setEditing(true); }}>Correct the solution or the note</button>
+          {task.lesson && <div><span className="label">{tr("What you learned")}</span><p className="text-[14px] whitespace-pre-wrap" dir="auto">{task.lesson}</p></div>}
+          <button className="btn btn-sm" onClick={() => { setReal(draftOf(task.kind, task.solution)); setLesson(task.lesson); setEditing(true); }}>{tr("Correct the solution or the note")}</button>
         </>
-      )) : block("Solution", (
+      )) : block(tr("Solution"), (
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void check(); }}>
-          <p className="text-[13px] text-muted">Read the solution on the exercise page and enter it here.</p>
-          <ValueInput kind={task.kind} draft={real} onChange={setReal} onSettle={() => undefined} name="What it really is" />
+          <p className="text-[13px] text-muted">{tr("Read the solution on the exercise page and enter it here.")}</p>
+          <ValueInput kind={task.kind} draft={real} onChange={setReal} onSettle={() => undefined} name={tr("What it really is")} />
           {task.kind === "name" && (
-            <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Was your answer right?">
+            <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={tr("Was your answer right?")}>
               {(Object.keys(VERDICTS) as Verdict[]).map((k) => <button key={k} type="button" role="radio" aria-checked={verdict === k} className={`btn btn-sm ${verdict === k ? "border-accent text-accent" : ""}`} onClick={() => setVerdict(k)}>{VERDICTS[k]}</button>)}
             </div>
           )}
-          <Field label="What did you learn? (optional)"><textarea dir="auto" className="input min-h-[72px]" maxLength={5000} value={lesson} placeholder="For example: a clue you missed" onChange={(e) => setLesson(e.target.value)} /></Field>
+          <Field label={tr("What did you learn? (optional)")}><textarea dir="auto" className="input min-h-[72px]" maxLength={5000} value={lesson} placeholder={tr("For example: a clue you missed")} onChange={(e) => setLesson(e.target.value)} /></Field>
           <div className="flex gap-2">
-            <button className="btn btn-primary" disabled={busy || !truth || (task.kind === "name" && !verdict)}>Compare</button>
-            {editing && <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>Cancel</button>}
+            <button className="btn btn-primary" disabled={busy || !truth || (task.kind === "name" && !verdict)}>{tr("Compare")}</button>
+            {editing && <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>{tr("Cancel")}</button>}
           </div>
         </form>
       )))}
 
-      {(!locked || task.hints.length > 0) && block("Hints you used", (
+      {(!locked || task.hints.length > 0) && block(tr("Hints you used"), (
         <>
-          {task.hints.length > 0 && <ol className="list-decimal space-y-1 pl-5 text-[13.5px]">{task.hints.map((h) => <li key={h.at} dir="auto">{h.text}</li>)}</ol>}
+          {task.hints.length > 0 && <ol className="list-decimal space-y-1 ps-5 text-[13.5px]">{task.hints.map((h) => <li key={h.at} dir="auto">{h.text}</li>)}</ol>}
           {!locked && (
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (hint.trim()) void run("POST", `/api/practice/tasks/${task.id}/hints`, { text: hint.trim() }).then((ok) => ok && setHint("")); }}>
-              <input dir="auto" className="input min-w-0 flex-1" maxLength={2000} value={hint} onChange={(e) => setHint(e.target.value)} placeholder="What the hint told you" aria-label="What the hint told you" />
-              <button className="btn" disabled={busy || !hint.trim()}>Note it</button>
+              <input dir="auto" className="input min-w-0 flex-1" maxLength={2000} value={hint} onChange={(e) => setHint(e.target.value)} placeholder={tr("What the hint told you")} aria-label={tr("What the hint told you")} />
+              <button className="btn" disabled={busy || !hint.trim()}>{tr("Note it")}</button>
             </form>
           )}
         </>

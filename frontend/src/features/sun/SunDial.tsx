@@ -1,5 +1,6 @@
 import { clock, minutesOf } from "./model";
 import type { DayResult } from "./types";
+import { tr } from "@/lib/i18n";
 
 const R = 132;
 const PAD = 40;
@@ -35,8 +36,8 @@ export function SunDial({ day }: { day: DayResult }) {
     return day.path.reduce((a, b) => (Math.abs(minutesOf(b.local) - at) < Math.abs(minutesOf(a.local) - at) ? b : a));
   };
   return (
-    <svg width={size} height={size} viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`} className="pointer-events-none overflow-visible select-none" data-testid="sundial" role="img"
-      aria-label={up ? `The sun stands ${day.elevation.toFixed(1)}° high at ${day.azimuth.toFixed(1)}°` : "The sun is below the horizon"}>
+    <svg direction="ltr" width={size} height={size} viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`} className="pointer-events-none overflow-visible select-none" data-testid="sundial" role="img"
+      aria-label={up ? tr("The sun stands {0}° high at {1}°", day.elevation.toFixed(1), day.azimuth.toFixed(1)) : tr("The sun is below the horizon")}>
       <circle r={R} fill="#0b0909" fillOpacity={0.34} />
       <circle r={R} fill="none" stroke="#0b0909" strokeWidth={5} strokeOpacity={0.55} />
       <circle r={R} fill="none" stroke="#f3ece4" strokeWidth={1.5} />
@@ -88,6 +89,6 @@ export function SunDial({ day }: { day: DayResult }) {
   );
 }
 
-const POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+const POINTS = [tr("N"), tr("NNE"), tr("NE"), tr("ENE"), tr("E"), tr("ESE"), tr("SE"), tr("SSE"), tr("S"), tr("SSW"), tr("SW"), tr("WSW"), tr("W"), tr("WNW"), tr("NW"), tr("NNW")];
 /** With brackets, because "110.6° E" reads like a longitude. */
 export const direction = (az: number) => `${az.toFixed(1)}° (${POINTS[Math.round((((az % 360) + 360) % 360) / 22.5) % 16]})`;

@@ -14,11 +14,12 @@ import numpy as np
 from PIL import Image
 
 from app.core import config
+from app.core.arabic import Words
 from app.core.case import CaseContext
 from app.models import Evidence
 from app.services import terrain as tr
 from app.services import terrain_lab as lab
-from app.services.audio_export import CSS, Table, _csv, _html_table, _md, _md_table
+from app.services.audio_export import CSS, Table, _csv, _html_table, _md, _md_table, document, right_to_left
 from app.services.pdf import html_to_pdf
 
 COLORS = ("#1f5fbf", "#c2410c", "#15803d", "#7e22ce", "#a16207", "#be123c")
@@ -57,11 +58,11 @@ def horizon_csv(ctx: CaseContext, ids: list[int]) -> dict[str, Any]:
                                                                    for v in rows}})
 
 
-def chart_svg(rows: list[dict[str, Any]], photo: list[list[float]] | None = None) -> str:
+def chart_svg(rows: list[dict[str, Any]], photo: list[list[float]] | None = None, t: Words | None = None) -> str:
     """Horizon angle against direction, north to north."""
     vals = [a for v in rows for a in v["horizon"]["angle_deg"]] + [p[1] for p in photo or []]
     lo, hi = min(0.0, *vals), max(2.0, *vals) * 1.08
-    out = ['<svg viewBox="0 0 720 230" width="100%" font-family="Segoe UI,Arial" font-size="10">']
+    out = ['<svg direction="ltr" viewBox="0 0 720 230" width="100%" font-family="Segoe UI,Arial" font-size="10">']
 
     def xy(az: float, el: float) -> str:
         return f"{45 + 665 * az / 360:.1f} {200 - 185 * (el - lo) / (hi - lo):.1f}"
@@ -86,7 +87,8 @@ def chart_svg(rows: list[dict[str, Any]], photo: list[list[float]] | None = None
     if photo:
         out += [f'<circle cx="{p[0]}" cy="{p[1]}" r="1" fill="#111"/>'
                 for p in (xy(az, el).split() for az, el in photo)]
-        out.append('<text x="710" y="10" text-anchor="end" fill="#111">● skyline in the photo</text>')
+        said = t("skyline in the photo") if t else "skyline in the photo"
+        out.append(f'<text x="710" y="10" text-anchor="end" fill="#111">● {said}</text>')
     return "".join(out) + "</svg>"
 
 
@@ -119,22 +121,26 @@ def report(ctx: CaseContext, ids: list[int], ev: Evidence | None, frame: int | N
         raise tr.TerrainError("The viewpoints changed after this comparison. Compare again first.")
     rows = _ready(ctx, [p["id"] for p in sky["result"]["viewpoints"]] if sky else ids)
     case = ctx.info()
-    facts: list[list[Any]] = [["Project", case.name], ["Made by", ctx.examiner()],
-                              ["Report made", f"{datetime.now(UTC):%Y-%m-%d %H:%M:%S} UTC"],
-                              ["Software", f"{config.APP_NAME} {config.APP_VERSION}"],
-                              ["Elevation data", tr.ATTRIBUTION]]
-    intro = "The horizon is computed from elevation data. Matches are indicators to weigh, not proof of a place."
-    places: Table = (["", "Latitude", "Longitude", "Eye height above sea", "Range", "Horizon"], [
+    t = Words()
+    facts: list[list[Any]] = [[t("Project"), case.name], [t("Made by"), t.known(ctx.examiner())],
+                              [t("Report made"), f"{datetime.now(UTC):%Y-%m-%d %H:%M:%S} UTC"],
+                              [t("Software"), f"{config.APP_NAME} {config.APP_VERSION}"],
+                              [t("Elevation data"), tr.ATTRIBUTION]]
+    name = t("Terrain and horizon report")
+    intro = t("The horizon is computed from elevation data. Matches are indicators to weigh, not proof of a place.")
+    places: Table = (["", *map(t, ("Latitude", "Longitude", "Eye height above sea", "Range", "Horizon"))], [
         [lab.title(lab.get_viewpoint(ctx, v["id"])), f"{v['lat']:.6f}", f"{v['lon']:.6f}",
-         f"{v['horizon']['eye_m']:g} m", f"{v['range_km']:g} km", tr.summary(v["horizon"]["stats"])] for v in rows])
-    md = ["# Terrain and horizon report", "", intro, "", *_md_table((["", ""], facts)), "", "## Viewpoints", "",
+         f"{v['horizon']['eye_m']:g} m", f"{v['range_km']:g} km", t.known(tr.summary(v["horizon"]["stats"]))]
+        for v in rows])
+    md = [f"# {name}", "", intro, "", *_md_table((["", ""], facts)), "", f"## {t('Viewpoints')}", "",
           *_md_table(places), ""]
-    h = [f"<h1>Terrain and horizon report</h1><p>{intro}</p>", _html_table((["", ""], facts)),
-         "<h2>Viewpoints</h2>", _html_table(places), chart_svg(rows)]
+    h = [f"<h1>{name}</h1><p>{intro}</p>", _html_table((["", ""], facts), t=t),
+         f"<h2>{t('Viewpoints')}</h2>", _html_table(places, t=t), chart_svg(rows)]
     files = []
     for v in rows:
-        md += [f"- {_md(v['label'] + ': ' + w)}" for w in v["horizon"]["warnings"]]
-        h += [f"<p>{html.escape(v['label'] + ': ' + w)}</p>" for w in v["horizon"]["warnings"]]
+        warnings = [f"{v['label']}: {t.known(w)}" for w in v["horizon"]["warnings"]]
+        md += [f"- {_md(w)}" for w in warnings]
+        h += [f"<p>{html.escape(w)}</p>" for w in warnings]
     if sky and ev:
         r = sky["result"]
         best = r["ranking"][0]
@@ -143,43 +149,44 @@ def report(ctx: CaseContext, ids: list[int], ev: Evidence | None, frame: int | N
         saved = _save(ctx, _name(f"e{ev.id}-skyline", "jpg"), pic, "picture", {
             "evidence_id": ev.id, "evidence_sha256": ev.sha256})
         files.append(saved)
+        origin = {"exif": "from the file", "manual": "entered by hand"}.get(sky["fov_source"], "a guess")
         seen: list[list[Any]] = [
-            ["Picture", ev.original_name + (f", frame {sky['frame']}" if sky["frame"] is not None else "")],
-            ["File number", ev.id], ["SHA-256", ev.sha256],
-            ["Horizontal field of view", f"{sky['fov_deg']:g}° ("
-             + {"exif": "from the file", "manual": "entered by hand"}.get(sky["fov_source"], "a guess") + ")"],
-            ["Search", "all directions" if r["heading"] is None else f"{r['heading']:g}° ± {r['tolerance']:g}°"],
-            ["Skyline", f"{r['span_deg']:g}° of view, {r['relief_deg']:.2f}° away from a straight line; drawn: "
-                        f"{sky['trace_source'] or 'hand'}"], ["Compared", r["created_at"]]]
+            [t("Picture"), t("{0}, frame {1}", ev.original_name, sky["frame"]) if sky["frame"] is not None
+             else ev.original_name],
+            [t("File number"), ev.id], ["SHA-256", ev.sha256],
+            [t("Horizontal field of view"), f"{sky['fov_deg']:g}° ({t.known(origin)})"],
+            [t("Search"), t("all directions") if r["heading"] is None else f"{r['heading']:g}° ± {r['tolerance']:g}°"],
+            [t("Skyline"), t("{0}° of view, {1}° away from a straight line; drawn: {2}", f"{r['span_deg']:g}",
+                             f"{r['relief_deg']:.2f}", t.known(sky["trace_source"] or "hand"))],
+            [t("Compared"), r["created_at"]]]
         if turned:
-            seen.insert(3, ["Picture direction", turned])
-        rank: Table = (["Place", "Score", "RMS", "Heading", "Tilt", "Roll"], [
+            seen.insert(3, [t("Picture direction"), t.known(turned)])
+        rank: Table = ([*map(t, ("Place", "Score", "RMS", "Heading", "Tilt", "Roll"))], [
             [f"{x['label']} {x['name']}".strip(), f"{x['score']} / 100", f"{x['rms']:.2f}°", f"{x['heading']:.1f}°",
              f"{x['pitch']:.1f}°", f"{x['roll']:.1f}°"] for x in r["ranking"]])
         top = [v for v in rows if v["id"] == best["id"]]
-        md += ["", "## Skyline comparison", "", *_md_table((["", ""], seen)), "",
-               f"![Skyline]({saved['name']})", "", f"Picture SHA-256: {saved['sha256']}", "", *_md_table(rank), "",
-               f"**Confidence: {r['confidence']}.** {_md(' '.join(r['why']))}", "", f"Method: {_md(r['method'])}", "",
-               *[f"- {_md(c)}" for c in r["caveats"]]]
-        h += ["<h2>Skyline comparison</h2>", _html_table((["", ""], seen)),
+        head, sha = t("Skyline comparison"), t("Picture SHA-256: {0}", saved["sha256"])
+        conf, why = t("Confidence: {0}", t.known(r["confidence"])), " ".join(t.known(w) for w in r["why"])
+        method, caveats = t("Method: {0}", t.known(r["method"])), [t.known(c) for c in r["caveats"]]
+        md += ["", f"## {head}", "", *_md_table((["", ""], seen)), "",
+               f"![{t('Skyline')}]({saved['name']})", "", sha, "", *_md_table(rank), "",
+               f"**{conf}.** {_md(why)}", "", _md(method), "", *[f"- {_md(c)}" for c in caveats]]
+        colours = t("Orange: skyline drawn on the photo. Blue: horizon computed for the best viewpoint.")
+        h += [f"<h2>{head}</h2>", _html_table((["", ""], seen), t=t),
               f"<img src='data:image/jpeg;base64,{base64.b64encode(pic).decode()}'>",
-              "<p class='s'>Orange: skyline drawn on the photo. Blue: horizon computed for the best viewpoint."
-              f"<br>Picture SHA-256: {saved['sha256']}</p>", _html_table(rank),
-              f"<p><b>Confidence: {r['confidence']}.</b> {html.escape(' '.join(r['why']))}</p>",
-              chart_svg(top, best["photo_line"]) if top else "",
-              f"<p class='s'>Method: {html.escape(r['method'])}</p>",
-              "<ul>" + "".join(f"<li>{html.escape(c)}</li>" for c in r["caveats"]) + "</ul>"]
-    md += ["", "## Method", "", _md(tr.METHOD), "", *[f"- {_md(c)}" for c in tr.CAVEATS], "",
-           *[f"- Elevation tiles for {v['label']}: {v['horizon']['tiles']} tiles, digest "
-             f"{v['horizon']['tiles_sha256']}" for v in rows]]
-    h += ["<h2>Method</h2>", f"<p class='s'>{html.escape(tr.METHOD)}</p>", "<ul>",
-          *[f"<li>{html.escape(c)}</li>" for c in tr.CAVEATS],
-          *[f"<li>Elevation tiles for {html.escape(v['label'])}: {v['horizon']['tiles']} tiles, digest "
-            f"{v['horizon']['tiles_sha256']}</li>" for v in rows], "</ul>"]
-    page = f"<!doctype html><meta charset='utf-8'><title>Terrain report</title><style>{CSS}</style>{''.join(h)}"
+              f"<p class='s'>{colours}<br>{sha}</p>", _html_table(rank, t=t),
+              f"<p><b>{conf}.</b> {html.escape(why)}</p>",
+              chart_svg(top, best["photo_line"], t) if top else "",
+              f"<p class='s'>{html.escape(method)}</p>",
+              "<ul>" + "".join(f"<li>{html.escape(c)}</li>" for c in caveats) + "</ul>"]
+    how = [*[t.known(c) for c in tr.CAVEATS],
+           *[t("Elevation tiles for {0}: {1} tiles, digest {2}", v["label"], v["horizon"]["tiles"],
+               v["horizon"]["tiles_sha256"]) for v in rows]]
+    md += ["", f"## {t('Method')}", "", _md(t.known(tr.METHOD)), "", *[f"- {_md(c)}" for c in how]]
+    h += [f"<h2>{t('Method')}</h2>", f"<p class='s'>{html.escape(t.known(tr.METHOD))}</p>",
+          "<ul>" + "".join(f"<li>{html.escape(c)}</li>" for c in how) + "</ul>"]
+    page = document(name, CSS, "".join(h), t)
     base = _name("report", "")
     info = {"viewpoints": [v["label"] for v in rows], "evidence_id": ev.id if ev else None}
     return [_save(ctx, base + "pdf", html_to_pdf(page), "report", info),
-            _save(ctx, base + "md", ("\n".join(md) + "\n").encode("utf-8"), "report", info), *files]
-
-
+            _save(ctx, base + "md", right_to_left("\n".join(md) + "\n", t).encode("utf-8"), "report", info), *files]

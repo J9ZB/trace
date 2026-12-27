@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Field } from "@/components/ui";
 import { get } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
+import { tr } from "@/lib/i18n";
 
 /** A field that saves when you leave it. A refused value stays, with the reason under it. */
 export function SavedInput({ label, hint, value, onSave, unit, ...rest }: { label: string; hint?: ReactNode; value: string | number; onSave: (v: string) => Promise<void>; unit?: string } & Pick<React.InputHTMLAttributes<HTMLInputElement>, "type" | "min" | "max" | "step" | "list" | "placeholder" | "maxLength">) {
@@ -13,7 +14,7 @@ export function SavedInput({ label, hint, value, onSave, unit, ...rest }: { labe
     if (v.trim() === String(value)) return setProblem("");
     if (rest.type === "number") {
       const n = Number(v);
-      if (!v.trim() || !Number.isFinite(n) || n < Number(rest.min) || n > Number(rest.max)) return setProblem(`Enter a number from ${rest.min} to ${rest.max}`);
+      if (!v.trim() || !Number.isFinite(n) || n < Number(rest.min) || n > Number(rest.max)) return setProblem(tr("Enter a number from {0} to {1}", rest.min, rest.max));
     }
     try {
       await onSave(v.trim());
@@ -36,7 +37,7 @@ export function ZoneInput({ value, pc, onSave }: { value: string; pc: string; on
   const { data: zones } = useQuery({ queryKey: ["timezones"], queryFn: () => get<string[]>("/api/cases/timezones"), staleTime: Infinity });
   return (
     <>
-      <SavedInput label="Timezone of new projects" value={value} list="settings-zones" placeholder={pc} hint={`Empty means the zone of this PC, now ${pc}.`} onSave={onSave} />
+      <SavedInput label={tr("Timezone of new projects")} value={value} list="settings-zones" placeholder={pc} hint={tr("Empty means the zone of this PC, now {0}.", pc)} onSave={onSave} />
       <datalist id="settings-zones">{zones?.map((z) => <option key={z} value={z} />)}</datalist>
     </>
   );

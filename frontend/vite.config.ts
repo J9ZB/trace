@@ -13,6 +13,7 @@ export default defineConfig({
   server: {
     port: Number(process.env.TRACE_VITE_PORT ?? 5173),
     strictPort: true,
+    fs: { allow: [".", "../backend/app/core/arabic.json"] }, // the Arabic sentences the server and the screens share
     // the browser tests write thousands of files there, and watching them kept this server too busy to answer
     watch: { ignored: ["**/.e2e/**", "**/dist/**"] },
     proxy: {

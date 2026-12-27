@@ -1,5 +1,6 @@
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { startAnalysis, useCoverage, useRunningAnalysis } from "@/lib/analysis";
+import { tr, tx } from "@/lib/i18n";
 
 /** Status bar item: how much of the case has been analysed, and the button to catch up. */
 export function AnalysisStatus() {
@@ -13,17 +14,17 @@ export function AnalysisStatus() {
       {running ? (
         <>
           <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" aria-hidden />
-          <span title={running.message}>Analysing</span> {count}
+          <span title={running.message}>{tr("Analysing")}</span> {count}
         </>
       ) : data.pending === 0 ? (
         <>
           <CheckCircle2 className="h-3.5 w-3.5 text-ok" aria-hidden />
-          <span className="sr-only xl:not-sr-only">Analysis up to date</span> {count}
+          <span className="sr-only xl:not-sr-only">{tr("Analysis up to date")}</span> {count}
         </>
       ) : (
         <>
-          <span className="text-warn">{data.pending} not analysed</span>
-          <button className="btn btn-sm h-6" onClick={() => startAnalysis(false)}>Update analysis</button>
+          <span className="text-warn">{tx("{0} not analysed", data.pending)}</span>
+          <button className="btn btn-sm h-6" onClick={() => startAnalysis(false)}>{tr("Update analysis")}</button>
         </>
       )}
     </div>

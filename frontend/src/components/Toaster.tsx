@@ -1,11 +1,12 @@
 import { CheckCircle2, Info, X, XCircle } from "lucide-react";
 import { useToasts } from "@/lib/stores";
+import { tr } from "@/lib/i18n";
 
 export function Toaster() {
   const toasts = useToasts((s) => s.toasts);
   const dismiss = useToasts((s) => s.dismiss);
   return (
-    <div className="pointer-events-none fixed right-4 bottom-15 z-50 flex w-80 flex-col gap-2" aria-live="polite" data-testid="toaster">
+    <div className="pointer-events-none fixed end-4 bottom-15 z-50 flex w-80 flex-col gap-2" aria-live="polite" data-testid="toaster">
       {toasts.map((t) => {
         const Icon = t.kind === "success" ? CheckCircle2 : t.kind === "error" ? XCircle : Info;
         const color = t.kind === "success" ? "text-ok" : t.kind === "error" ? "text-danger" : "text-muted";
@@ -17,7 +18,7 @@ export function Toaster() {
               {t.body && <div className="mt-0.5 break-words text-xs text-muted">{t.body}</div>}
               {t.action && <button className="btn btn-sm mt-2" onClick={() => { t.action!.run(); dismiss(t.id); }}>{t.action.label}</button>}
             </div>
-            <button className="text-faint hover:text-fg" onClick={() => dismiss(t.id)} aria-label="Dismiss">
+            <button className="text-faint hover:text-fg" onClick={() => dismiss(t.id)} aria-label={tr("Dismiss")}>
               <X className="h-3.5 w-3.5" />
             </button>
           </div>

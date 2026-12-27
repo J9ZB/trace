@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useSize } from "@/features/audio/Plot";
 import { niceTicks } from "@/features/audio/scale";
-import { compass, formatDistance } from "@/lib/geo";
+import { COMPASS, compass, formatDistance } from "@/lib/geo";
 import { colourOf, type Viewpoint } from "./types";
+import { tr, tx } from "@/lib/i18n";
+import { serverText } from "@/lib/serverText";
 
-const NAMES = ["N", "NE", "E", "SE", "S", "SW", "W", "NW", "N"];
+const NAMES = [...COMPASS, COMPASS[0]];
 const [L, TOP, BOTTOM] = [46, 10, 24];
 
 interface Props {
@@ -44,13 +46,13 @@ export function HorizonChart({ main, others, hover, onHover, photo, height = 210
   photo?.forEach(([az, a], i) => (shape += `${i && Math.abs(az - photo[i - 1][0]) < 5 ? "L" : "M"}${px(az).toFixed(1)} ${py(a).toFixed(1)}`));
 
   return (
-    <div ref={box} className="relative w-full" style={{ height }} data-testid="horizon-chart">
+    <div dir="ltr" ref={box} className="relative w-full" style={{ height }} data-testid="horizon-chart">
       {w > 80 && (
         <svg
           width={w}
           height={height}
           role="img"
-          aria-label={main.description ?? "Horizon"}
+          aria-label={main.description ? serverText(main.description) : tr("Horizon")}
           onPointerMove={(e) => {
             setInside(true);
             const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
@@ -81,8 +83,8 @@ export function HorizonChart({ main, others, hover, onHover, photo, height = 210
       )}
       {at !== null && inside && (
         <div className="pointer-events-none absolute top-2 rounded border border-line-strong bg-bg px-2 py-1 text-xs whitespace-nowrap tabular-nums" style={at * h.step_deg > 180 ? { right: w - px(at * h.step_deg) + 8 } : { left: px(at * h.step_deg) + 8 }}>
-          <div className="font-medium">{compass(at * h.step_deg)} {(at * h.step_deg).toFixed(1)}° · {h.angle_deg[at].toFixed(2)}° up</div>
-          <div className="text-muted">{formatDistance(h.distance_m[at])} away, {Math.round(h.height_m[at])} m above sea level</div>
+          <div className="font-medium">{tx("{0} {1}° · {2}° up", compass(at * h.step_deg), (at * h.step_deg).toFixed(1), h.angle_deg[at].toFixed(2))}</div>
+          <div className="text-muted">{tx("{0} away, {1} m above sea level", formatDistance(h.distance_m[at]), Math.round(h.height_m[at]))}</div>
         </div>
       )}
     </div>

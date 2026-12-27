@@ -1,30 +1,31 @@
 import { useQuery } from "@tanstack/react-query";
 import { get, type AccountRow, type ExamSession } from "./api";
+import { tr } from "@/lib/i18n";
 
 export const PLATFORMS: { value: string; label: string }[] = [
-  { value: "facebook", label: "Facebook" },
-  { value: "instagram", label: "Instagram" },
-  { value: "tiktok", label: "TikTok" },
-  { value: "x", label: "X (Twitter)" },
-  { value: "youtube", label: "YouTube" },
-  { value: "telegram", label: "Telegram" },
-  { value: "snapchat", label: "Snapchat" },
-  { value: "other", label: "Other" },
+  { value: "facebook", label: tr("Facebook") },
+  { value: "instagram", label: tr("Instagram") },
+  { value: "tiktok", label: tr("TikTok") },
+  { value: "x", label: tr("X (Twitter)") },
+  { value: "youtube", label: tr("YouTube") },
+  { value: "telegram", label: tr("Telegram") },
+  { value: "snapchat", label: tr("Snapchat") },
+  { value: "other", label: tr("Other") },
 ];
 
 export const platformLabel = (p: string) => PLATFORMS.find((x) => x.value === p)?.label ?? p;
 
 export const SOURCE_LABEL: Record<string, string> = {
-  file: "Imported file",
-  fb_export: "Facebook export",
-  ig_export: "Instagram export",
-  tiktok_export: "TikTok export",
-  url_capture: "URL capture",
-  ytdlp: "Downloaded video",
-  made_3d: "Made as a 3D model",
-  wide_picture: "Joined wide picture",
-  file_tail: "Found behind another file",
-  manual: "Manual entry",
+  file: tr("Imported file"),
+  fb_export: tr("Facebook export"),
+  ig_export: tr("Instagram export"),
+  tiktok_export: tr("TikTok export"),
+  url_capture: tr("URL capture"),
+  ytdlp: tr("Downloaded video"),
+  made_3d: tr("Made as a 3D model"),
+  wide_picture: tr("Joined wide picture"),
+  file_tail: tr("Found behind another file"),
+  manual: tr("Manual entry"),
 };
 
 export function useAccounts(enabled = true) {

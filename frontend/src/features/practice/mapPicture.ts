@@ -1,9 +1,10 @@
 /** A satellite picture of the answered and the true place, for the write-up. */
 import { LngLatBounds, Map as MlMap } from "maplibre-gl";
-import { baseStyle, showBase, showPlaces } from "@/components/baseMap";
+import { MAP_WORDS, baseStyle, showBase, showPlaces } from "@/components/baseMap";
 import { creditOf, drawPin, footer, settled } from "@/features/landmark/paint";
 import { unitMetres } from "@/lib/geo";
 import type { Task } from "./types";
+import { tr } from "@/lib/i18n";
 
 const [W, H] = [960, 600];
 export const MINE = "#f2d94e";
@@ -18,12 +19,12 @@ export async function answerMaps(tasks: Task[]): Promise<{ maps: Record<number, 
   const box = document.createElement("div");
   box.style.cssText = `position:fixed;left:-10000px;top:0;width:${W}px;height:${H}px`;
   document.body.append(box);
-  const m = new MlMap({ container: box, style: baseStyle(), center: [0, 20], zoom: 2, maxZoom: 21, pixelRatio: 1, interactive: false, attributionControl: false, canvasContextAttributes: { preserveDrawingBuffer: true }, fadeDuration: 0 });
+  const m = new MlMap({ locale: MAP_WORDS, container: box, style: baseStyle(), center: [0, 20], zoom: 2, maxZoom: 21, pixelRatio: 1, interactive: false, attributionControl: false, canvasContextAttributes: { preserveDrawingBuffer: true }, fadeDuration: 0 });
   let bad = false;
   m.on("error", () => (bad = true));
   try {
     await new Promise<void>((ok, no) => {
-      const t = setTimeout(() => no(new Error("The map could not be started")), 20_000);
+      const t = setTimeout(() => no(new Error(tr("The map could not be started"))), 20_000);
       m.once("load", () => (clearTimeout(t), ok()));
     });
     showBase(m, "satellite");
@@ -58,7 +59,7 @@ export async function answerMaps(tasks: Task[]): Promise<{ maps: Record<number, 
         }
       }
       pts.forEach(([, , colour], i) => drawPin(g, at[i].x, at[i].y, colour, null, 1.5));
-      footer(g, W, H, creditOf("satellite", { places: true, roads: false }), unitMetres(m.getCenter().lat) / (512 * 2 ** m.getZoom()), 0, at.length > 1 ? "Yellow: my answer. Green: the solution." : "Yellow: my answer.");
+      footer(g, W, H, creditOf("satellite", { places: true, roads: false }), unitMetres(m.getCenter().lat) / (512 * 2 ** m.getZoom()), 0, at.length > 1 ? tr("Yellow: my answer. Green: the solution.") : tr("Yellow: my answer."));
       maps[t.id] = c.toDataURL("image/png");
     }
   } finally {

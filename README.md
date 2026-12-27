@@ -12,7 +12,7 @@ Full specification: [SPEC.md](SPEC.md) · build status: [PROGRESS.md](PROGRESS.m
 ```
 
 makes `dist\Trace\Trace.exe` (about 5 minutes). `.\scripts\test-build.ps1` tries it, and `.\scripts\make-shortcut.ps1`
-puts it in the Start menu. The built-in help explains every page.
+puts it in the Start menu. The built-in help explains every page. English or Arabic: Settings → Language.
 
 ## Run it (development)
 

@@ -20,6 +20,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from app.core import paths
+from app.core.arabic import Words
 from app.core.config import APP_NAME, app_home
 from app.services import model_maker
 
@@ -36,12 +37,12 @@ def main() -> int:
         return check()
     turn = _wait_for_turn()
     if turn != "mine":
-        return 0 if turn == "shown" else _sorry("Trace is still starting or closing. Give it a moment.")
+        return 0 if turn == "shown" else _sorry(Words()("Trace is still starting or closing. Give it a moment."))
     try:
         return run()
     except Exception as exc:
         log.exception("Trace could not start")
-        return _sorry(f"Trace could not start.\n\n{exc}\n\nDetails: {app_home() / 'desktop.log'}")
+        return _sorry(Words()("Trace could not start.\n\n{0}\n\nDetails: {1}", exc, app_home() / "desktop.log"))
 
 
 def run() -> int:
@@ -55,7 +56,7 @@ def run() -> int:
             _window(address)
         else:  # Windows 11 always has it; an older PC may not
             webbrowser.open(address)
-            _box("Trace is open in your browser.\n\nPress OK here when you are done, and Trace stops.", 0x40)
+            _box(Words()("Trace is open in your browser.\n\nPress OK here when you are done, and Trace stops."), 0x40)
     finally:
         if server:
             server.stop()
@@ -175,7 +176,7 @@ def closing_guard(window: Any) -> Callable[[], bool]:
     busy, done = threading.Event(), threading.Event()
 
     def leave() -> None:
-        if not _all_saved(window) and not _ask("Not everything could be saved.\n\nClose Trace anyway?"):
+        if not _all_saved(window) and not _ask(Words()("Not everything could be saved.\n\nClose Trace anyway?")):
             busy.clear()
             return
         done.set()
@@ -248,7 +249,8 @@ def missing_parts() -> list[str]:
             bad.append(f"{name}: {exc}")
     files = ("frontend/dist/index.html", "models/yolo11n.onnx", "tools/tessdata/eng.traineddata")
     bad += [f for f in files if not paths.find(f).is_file()]
-    inside = ("services/browser_bar.js", "workers/make_3d.py", "migrations/env.py", "migrations/versions")
+    inside = ("services/browser_bar.js", "core/arabic.json", "workers/make_3d.py", "migrations/env.py",
+              "migrations/versions")
     return bad + [f"app/{f}" for f in inside if not (paths.CODE / f).exists()]
 
 

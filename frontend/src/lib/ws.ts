@@ -2,23 +2,25 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { Job } from "./api";
 import { caseMayHaveChanged } from "./caseSwitch";
 import { useJobs } from "./stores";
+import { tr } from "@/lib/i18n";
+import { localise } from "@/lib/serverText";
 
 const JOB_LABEL: Record<string, string> = {
-  "evidence.import": "Import",
-  "case.export": "Project export",
-  "case.import": "Project import",
-  "platform.import": "Social media import",
-  "url.capture": "Page capture",
-  "analysis.run": "Reading metadata",
-  "scan.ocr": "Reading text",
-  "scan.objects": "Finding objects",
-  "audio.prepare": "Preparing sound",
-  "audio.analyse": "Audio analysis",
-  "terrain.horizon": "Horizon",
-  "terrain.compare": "Skyline comparison",
-  "browser.record": "Saving a page",
-  "model3d.make": "3D model",
-  report: "Report",
+  "evidence.import": tr("Import"),
+  "case.export": tr("Project export"),
+  "case.import": tr("Project import"),
+  "platform.import": tr("Social media import"),
+  "url.capture": tr("Page capture"),
+  "analysis.run": tr("Reading metadata"),
+  "scan.ocr": tr("Reading text"),
+  "scan.objects": tr("Finding objects"),
+  "audio.prepare": tr("Preparing sound"),
+  "audio.analyse": tr("Audio analysis"),
+  "terrain.horizon": tr("Horizon"),
+  "terrain.compare": tr("Skyline comparison"),
+  "browser.record": tr("Saving a page"),
+  "model3d.make": tr("3D model"),
+  report: tr("Report"),
 };
 
 export function jobLabel(type: string): string {
@@ -60,11 +62,11 @@ export function connectJobsSocket(qc: QueryClient): () => void {
       const msg = JSON.parse(ev.data as string) as { type: string; job?: Job; jobs?: Job[] };
       if (msg.type === "hello" && msg.jobs) {
         greeting = true;
-        useJobs.getState().replaceAll(msg.jobs);
+        useJobs.getState().replaceAll(msg.jobs.map(localise));
         greeting = false;
       }
       if (msg.type === "job" && msg.job) {
-        useJobs.getState().upsert(msg.job);
+        useJobs.getState().upsert(localise(msg.job));
       }
       if (msg.type === "case" || msg.type === "hello") void caseMayHaveChanged(qc);
       if (msg.type === "browser") {
@@ -103,7 +105,7 @@ export function waitForJob<R>(id: string): Promise<Job<R>> {
       try {
         const res = await fetch(`/api/jobs/${id}`);
         if (res.ok) {
-          const job = (await res.json()) as Job;
+          const job = localise((await res.json()) as Job);
           useJobs.getState().upsert(job);
           check(job);
         }

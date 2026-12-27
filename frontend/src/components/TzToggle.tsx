@@ -1,6 +1,7 @@
 import { useUi } from "@/lib/stores";
 import { useCurrentCase } from "@/lib/queries";
 import { localTimeZone, offsetLabel, type TzMode } from "@/lib/time";
+import { tr, tx } from "@/lib/i18n";
 
 export function TzToggle() {
   const mode = useUi((s) => s.tzMode);
@@ -9,16 +10,16 @@ export function TzToggle() {
   const now = new Date();
   const opts: { mode: TzMode; label: string; zone: string }[] = [
     { mode: "utc", label: "UTC", zone: "UTC" },
-    { mode: "case", label: "Project", zone: data?.timezone_default || "UTC" },
+    { mode: "case", label: tr("Project"), zone: data?.timezone_default || "UTC" },
     { mode: "local", label: "PC", zone: localTimeZone() },
   ];
   const active = opts.find((o) => o.mode === mode) ?? opts[0];
   return (
     <div className="flex shrink-0 items-center gap-2 text-xs text-lamp-ink">
-      <span className="hidden max-w-72 truncate pl-2 xl:inline" data-testid="tz-label">
-        Times in {active.zone} · {offsetLabel(now, active.zone)}
+      <span className="hidden max-w-72 truncate ps-2 xl:inline" data-testid="tz-label">
+        {tx("Times in {0} · {1}", active.zone, offsetLabel(now, active.zone))}
       </span>
-      <div className="flex rounded-md bg-lamp p-0.5" role="radiogroup" aria-label="Display timezone">
+      <div className="flex rounded-md bg-lamp p-0.5" role="radiogroup" aria-label={tr("Display timezone")}>
         {opts.map((o) => (
           <button
             key={o.mode}

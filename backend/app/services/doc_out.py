@@ -17,9 +17,10 @@ from typing import Any
 
 from PIL import Image
 
+from app.core.arabic import Words
 from app.core.case import CaseContext
 from app.services import enhance
-from app.services.audio_export import CSS, Table, _html_table, _md, _md_table
+from app.services.audio_export import CSS, Table, _html_table, _md, _md_table, document, right_to_left
 from app.services.pdf import html_to_pdf
 
 STYLE = CSS + """.pic{width:auto;height:auto;max-width:100%;max-height:85mm;display:block;margin:4pt 0}
@@ -56,6 +57,7 @@ def jpeg(img: Any, size: int = 1400) -> bytes:
 class DocOut:
     def __init__(self, ctx: CaseContext, base: str, action: str, url: str, details: dict[str, Any]) -> None:
         self.ctx, self.base, self.action, self.url, self.details = ctx, base, action, url, details
+        self.t = Words()
         self.md: list[str] = []
         self.h: list[str] = []
         self.waiting: list[tuple[str, bytes]] = []
@@ -67,19 +69,22 @@ class DocOut:
 
     def head(self, level: int, text: str) -> None:
         self.md += [f"{'#' * level} {_md(text)}", ""]
-        self.h.append(f"<h{level}>{html.escape(text)}</h{level}>")
+        self.h.append(f"<h{level}{self.t.side(text)}>{html.escape(text)}</h{level}>")
 
     def text(self, text: str, label: str = "") -> None:
         if not text:
             return
+        label = self.t(label) if label else ""
         lines = [x for x in text.splitlines() if x.strip()]
         self.md += [(f"**{label}:** " if label else "") + "  \n".join(_md(x) for x in lines), ""]
-        self.h.append(f"<p>{f'<b>{label}:</b> ' if label else ''}{'<br>'.join(html.escape(x) for x in lines)}</p>")
+        shown = "<br>".join(f"<span{self.t.side(x)}>{html.escape(x)}</span>" for x in lines)
+        self.h.append(f"<p>{f'<b>{label}:</b> ' if label else ''}{shown}</p>")
 
     def table(self, t: Table, whole: tuple[int, ...] = ()) -> None:
         """``whole``: columns whose words are never cut in two, such as dates and sizes."""
+        t = ([self.t(c) if c else "" for c in t[0]], t[1])
         self.md += [*_md_table(t), ""]
-        self.h.append(_html_table(t, whole))
+        self.h.append(_html_table(t, whole, self.t))
 
     @contextmanager
     def together(self) -> Iterator[None]:
@@ -99,15 +104,14 @@ class DocOut:
                       f"src='data:image/{kind};base64,{base64.b64encode(shown or data).decode()}'>")
 
     def page(self, title: str) -> str:
-        return (f"<!doctype html><meta charset='utf-8'><title>{html.escape(title)}</title><style>{STYLE}</style>"
-                + "".join(self.h))
+        return document(title, STYLE, "".join(self.h), self.t)
 
     def finish(self, title: str, check: Callable[[], None] | None = None) -> list[dict[str, Any]]:
         """Makes the PDF, then writes everything: PDF, Markdown, pictures and tables."""
         pdf = html_to_pdf(self.page(title))
         if check:
             check()  # the last moment to stop: nothing has been written yet
-        md = ("\n".join(self.md).rstrip() + "\n").encode()
+        md = right_to_left("\n".join(self.md).rstrip() + "\n", self.t).encode()
         self.ctx.exports.mkdir(parents=True, exist_ok=True)
         out = []
         for name, data in [(f"{self.base}.pdf", pdf), (f"{self.base}.md", md), *self.waiting]:

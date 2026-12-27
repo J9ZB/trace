@@ -35,7 +35,7 @@ export function BoxedThumb({
       : caseUrl(`/api/viewer/${evidenceId}/render?max_side=${maxSide}`);
   const stroke = Math.max(width, height) / 220;
   return (
-    <div className={`relative overflow-hidden bg-bg ${className}`} style={{ aspectRatio: `${width} / ${height}` }}>
+    <div dir="ltr" className={`relative overflow-hidden bg-bg ${className}`} style={{ aspectRatio: `${width} / ${height}` }}>
       <img src={src} alt="" className="absolute inset-0 h-full w-full" loading="lazy" draggable={false} />
       <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" data-testid="thumb-boxes">
         {boxes.map((b, i) => (

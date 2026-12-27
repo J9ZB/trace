@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { GeoJSONSource, Map as MlMap, ScaleControl } from "maplibre-gl";
-import { baseStyle, showBase, showPlaces, type Base } from "@/components/baseMap";
+import { MAP_WORDS, baseStyle, showBase, showPlaces, type Base } from "@/components/baseMap";
 import { MapMarker } from "@/features/landmark/MapMarker";
 import type { LonLat } from "@/lib/geo";
 import type { SkyPicture } from "./satellite";
 import type { Group } from "./types";
+import { tr } from "@/lib/i18n";
+import { thingName } from "@/lib/serverText";
 
 const NONE: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -25,7 +27,7 @@ export function WhereMap({ base, place, groups, chosen, picture, onChoose, onCli
   const now = useRef({ onClick, onMap });
   now.current = { onClick, onMap };
   useEffect(() => {
-    const m = new MlMap({ container: el.current!, style: baseStyle(), center: [25, 24], zoom: 1.8, maxZoom: 21, maxPitch: 0, pitchWithRotate: false, dragRotate: false, attributionControl: { compact: false }, fadeDuration: 0 });
+    const m = new MlMap({ locale: MAP_WORDS, container: el.current!, style: baseStyle(), center: [25, 24], zoom: 1.8, maxZoom: 21, maxPitch: 0, pitchWithRotate: false, dragRotate: false, attributionControl: { compact: false }, fadeDuration: 0 });
     m.touchZoomRotate.disableRotation();
     m.keyboard.disableRotation();
     m.addControl(new ScaleControl({ unit: "metric" }), "bottom-right");
@@ -69,14 +71,14 @@ export function WhereMap({ base, place, groups, chosen, picture, onChoose, onCli
 
   return (
     <>
-      <div ref={el} className="map-with-tools h-full w-full" data-testid="where-map" data-ready={map ? "1" : undefined} data-picture={picture ? "1" : undefined} />
+      <div dir="ltr" ref={el} className="map-with-tools h-full w-full" data-testid="where-map" data-ready={map ? "1" : undefined} data-picture={picture ? "1" : undefined} />
       {map && place && <MapMarker map={map} at={place} inert z={3}><span className="block h-4 w-4 rounded-full border-2 border-bg bg-fg" /></MapMarker>}
       {map && chosen !== null && groups[chosen]?.near.map((n, i) => (
-        <MapMarker key={`${n.osm}-${i}`} map={map} at={[n.lon, n.lat]} inert z={2}><span className="block rounded bg-bg/90 px-1.5 py-0.5 text-xs whitespace-nowrap">{n.name || n.thing}</span></MapMarker>
+        <MapMarker key={`${n.osm}-${i}`} map={map} at={[n.lon, n.lat]} inert z={2}><span className="block rounded bg-bg/90 px-1.5 py-0.5 text-xs whitespace-nowrap">{n.name || thingName(n.thing)}</span></MapMarker>
       ))}
       {map && groups.map((g, i) => (
         <MapMarker key={`${g.osm}-${i}`} map={map} at={[g.lon, g.lat]} z={i === chosen ? 5 : 1}>
-          <button className={`flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-bg px-1.5 text-xs font-semibold tabular-nums ${i === chosen ? "bg-fg text-bg" : "bg-accent text-white"}`} aria-label={`Result ${i + 1}`} onClick={() => onChoose(i)}>{i + 1}</button>
+          <button className={`flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-bg px-1.5 text-xs font-semibold tabular-nums ${i === chosen ? "bg-fg text-bg" : "bg-accent text-white"}`} aria-label={tr("Result {0}", i + 1)} onClick={() => onChoose(i)}>{i + 1}</button>
         </MapMarker>
       ))}
     </>

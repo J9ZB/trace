@@ -3,6 +3,8 @@ import { create } from "zustand";
 import { project } from "@/lib/api";
 import { localTimeZone } from "@/lib/time";
 import type { CheckBody, Inputs, Measured, PhotoBody, PhotoMarks, SavedCheck, ShadowBody } from "./types";
+import { plural } from "@/lib/format";
+import { tr } from "@/lib/i18n";
 
 const two = (n: number) => String(n).padStart(2, "0");
 
@@ -10,7 +12,7 @@ export function fresh(now = new Date()): Inputs {
   const day = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
   return {
     question: "day", lat: null, lon: null, date: day, range: false, dateTo: day, time: `${two(now.getHours())}:${two(now.getMinutes())}`,
-    tz: localTimeZone(), tzFrom: "This PC's timezone", how: "lengths", object: "", shadow: "", errorPct: "3", height: "", heightError: "2",
+    tz: localTimeZone(), tzFrom: tr("This PC's timezone"), how: "lengths", object: "", shadow: "", errorPct: "3", height: "", heightError: "2",
     direction: "", directionError: "5", photo: null,
   };
 }
@@ -55,11 +57,11 @@ export function photoBody(p: PhotoMarks | null): PhotoBody | null {
 /** The shadow as the backend wants it, or the reason why there is none yet. */
 export function shadowBody(v: Inputs, measured: Measured | null): ShadowBody | string {
   if (v.how === "photo") {
-    if (!v.photo) return "Choose the photo with the shadow.";
-    if (!v.photo.base || !v.photo.tip) return "Mark the bottom of the object and the end of its shadow on the photo.";
-    if (!photoBody(v.photo)) return "Enter the view angle of the camera, between 3° and 150°.";
-    if (!measured) return "Reading the photo.";
-    if (measured.sun_height === undefined && measured.shadow_direction === undefined) return "Mark the top of the object too, or enter the direction the camera looked.";
+    if (!v.photo) return tr("Choose the photo with the shadow.");
+    if (!v.photo.base || !v.photo.tip) return tr("Mark the bottom of the object and the end of its shadow on the photo.");
+    if (!photoBody(v.photo)) return tr("Enter the view angle of the camera, between 3° and 150°.");
+    if (!measured) return tr("Reading the photo.");
+    if (measured.sun_height === undefined && measured.shadow_direction === undefined) return tr("Mark the top of the object too, or enter the direction the camera looked.");
     return {
       ...(measured.sun_height !== undefined ? { sun_height: measured.sun_height, low: measured.low, high: measured.high } : {}),
       ...(measured.shadow_direction !== undefined ? { shadow_direction: measured.shadow_direction, direction_error: Math.min(90, Math.max(0.1, measured.direction_error)) } : {}),
@@ -69,14 +71,14 @@ export function shadowBody(v: Inputs, measured: Measured | null): ShadowBody | s
   if (v.how === "lengths") {
     const [o, s] = [num(v.object), num(v.shadow)];
     if (o !== null && s !== null) Object.assign(out, { object: o, shadow: s, error_pct: num(v.errorPct) ?? 3 });
-    else if ((o !== null) !== (s !== null) && !v.direction.trim()) return "Enter both lengths: the object and its shadow.";
+    else if ((o !== null) !== (s !== null) && !v.direction.trim()) return tr("Enter both lengths: the object and its shadow.");
   } else {
     const h = num(v.height);
     if (h !== null) Object.assign(out, { sun_height: h, height_error: num(v.heightError) ?? 2 });
   }
   const d = num(v.direction);
   if (d !== null) Object.assign(out, { shadow_direction: ((d % 360) + 360) % 360, direction_error: num(v.directionError) ?? 5 });
-  if (!Object.keys(out).length) return v.how === "lengths" ? "Enter the length of an object and its shadow, or only the direction of the shadow." : "Enter the height of the sun, or only the direction of the shadow.";
+  if (!Object.keys(out).length) return v.how === "lengths" ? tr("Enter the length of an object and its shadow, or only the direction of the shadow.") : tr("Enter the height of the sun, or only the direction of the shadow.");
   return out;
 }
 
@@ -85,12 +87,12 @@ const TIME = /^\d{2}:\d{2}(:\d{2})?$/;
 
 /** The whole question, or what is still missing. */
 export function checkBody(v: Inputs, measured: Measured | null): CheckBody | string {
-  if (v.question !== "places" && (v.lat === null || v.lon === null)) return "Choose the place: search for it, or click the map.";
-  if (!DATE.test(v.date)) return "Choose a date.";
+  if (v.question !== "places" && (v.lat === null || v.lon === null)) return tr("Choose the place: search for it, or click the map.");
+  if (!DATE.test(v.date)) return tr("Choose a date.");
   const many = v.question === "times" && v.range;
-  if (many && !DATE.test(v.dateTo)) return "Choose the last day.";
-  if (v.question !== "times" && !TIME.test(v.time)) return "Choose a time.";
-  if (!v.tz.trim()) return "Choose a timezone.";
+  if (many && !DATE.test(v.dateTo)) return tr("Choose the last day.");
+  if (v.question !== "times" && !TIME.test(v.time)) return tr("Choose a time.");
+  if (!v.tz.trim()) return tr("Choose a timezone.");
   const shadow = v.question === "day" ? null : shadowBody(v, measured);
   if (typeof shadow === "string") return shadow;
   return {
@@ -135,10 +137,10 @@ export const minutesOf = (iso: string) => Number(iso.slice(11, 13)) * 60 + Numbe
 
 /** "about 26 minutes", "about 2 hours" */
 export function about(minutes: number): string {
-  if (minutes < 1.5) return "about a minute";
-  if (minutes < 90) return `about ${Math.round(minutes)} minutes`;
+  if (minutes < 1.5) return tr("about a minute");
+  if (minutes < 90) return tr("about {0}", plural(Math.round(minutes), "minute"));
   const h = Math.round((minutes / 60) * 2) / 2;
-  return `about ${h} hours`;
+  return Number.isInteger(h) ? tr("about {0}", plural(h, "hour")) : tr("about {0} hours", h);
 }
 
 /** Days next to each other with possible times, as one stretch each. For the list below the calendar. */

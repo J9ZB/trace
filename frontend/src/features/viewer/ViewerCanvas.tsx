@@ -2,6 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import type { Interp, RenderReport, StepValues } from "./types";
 import { constrain, fit, toImage, toScreen, zoomAt, zoomTo, type View } from "./viewport";
 import { caseUrl } from "@/lib/caseSwitch";
+import { tr } from "@/lib/i18n";
 
 /** Interactive overlays used while editing a step (values are fractions of the displayed image). */
 export type Tool =
@@ -330,8 +331,8 @@ export const ViewerCanvas = forwardRef<ViewerCanvasHandle, Props>(function Viewe
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
       ctx.font = "600 11px IBM Plex Sans Variable, sans-serif";
-      label(ctx, "Original", 10, 10);
-      label(ctx, "Processed", W - 10, 10, true);
+      label(ctx, tr("Original"), 10, 10);
+      label(ctx, tr("Processed"), W - 10, 10, true);
     } else if (L.main) {
       drawLayer(L.main.bmp, L.main.bmp.width, L.main.bmp.height, L.urlB ?? L.urlA);
     }
@@ -513,11 +514,11 @@ export const ViewerCanvas = forwardRef<ViewerCanvasHandle, Props>(function Viewe
 
   const cursor = tool ? "crosshair" : "grab";
   return (
-    <div ref={wrapRef} className="relative min-h-0 flex-1 overflow-hidden bg-bg">
+    <div dir="ltr" ref={wrapRef} className="relative min-h-0 flex-1 overflow-hidden bg-bg">
       <canvas
         ref={canvasRef}
         data-testid="viewer-canvas"
-        aria-label="Image viewer: drag to pan, mouse wheel to zoom"
+        aria-label={tr("Image viewer: drag to pan, mouse wheel to zoom")}
         className="absolute inset-0 touch-none select-none"
         style={{ cursor }}
         onPointerDown={onPointerDown}
@@ -593,8 +594,8 @@ function drawTool(ctx: CanvasRenderingContext2D, t: Tool, v: View, iw: number, i
       ctx.stroke();
     }
     ctx.setLineDash([]);
-    tag(ctx, "Band top", 8, ty - 22);
-    tag(ctx, "Band bottom", 8, by + 4);
+    tag(ctx, tr("Band top"), 8, ty - 22);
+    tag(ctx, tr("Band bottom"), 8, by + 4);
   } else {
     const pts = t.points.map(([x, y]) => S(x, y));
     ctx.beginPath();

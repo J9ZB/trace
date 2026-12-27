@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { get } from "@/lib/api";
+import { tx } from "@/lib/i18n";
 
 /** The number of one frame of a video. */
 export function FramePick({ id, frame, onFrame }: { id: number; frame: number; onFrame: (n: number) => void }) {
@@ -15,7 +16,7 @@ export function FramePick({ id, frame, onFrame }: { id: number; frame: number; o
     if (n !== frame) onFrame(n);
   };
   return (
-    <label className="w-44"><span className="label">Frame (0 to {last.toLocaleString("en-US")})</span>
+    <label className="w-44"><span className="label">{tx("Frame (0 to {0})", last.toLocaleString("en-US"))}</span>
       <input className="input" type="number" min={0} max={last} value={text} disabled={!info.data} onChange={(e) => setText(e.target.value)} onBlur={go} onKeyDown={(e) => e.key === "Enter" && go()} />
     </label>
   );

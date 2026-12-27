@@ -7,6 +7,7 @@ import { Box, Check, Grid3x3, Palette, RotateCcw, RotateCw } from "lucide-react"
 import { errorMessage } from "@/lib/format";
 import { dispose, Grab, type GrabFn, Lights, loadModel, type ModelView, PLAIN, Scene, START } from "@/features/model/scene";
 import { num } from "./model";
+import { tr, tx } from "@/lib/i18n";
 
 /** A model on a board card: turn it, choose how it looks, keep that view as the card's picture. */
 export default function ModelViewer({ url, name, initial, onDone }: { url: string; name: string; initial: ModelView; onDone: (view: ModelView, png: string) => void }) {
@@ -57,9 +58,9 @@ export default function ModelViewer({ url, name, initial, onDone }: { url: strin
     <div className="nodrag nopan nowheel flex h-full flex-col" data-testid="model-viewer" data-ready={root ? "1" : "0"}>
       <div className="relative min-h-0 flex-1 bg-bg">
         {error ? (
-          <div className="p-3 text-xs text-danger">This model could not be shown: {error}</div>
+          <div className="p-3 text-xs text-danger">{tx("This model could not be shown: {0}", error)}</div>
         ) : !root ? (
-          <div className="p-3 text-xs text-muted">Loading model…</div>
+          <div className="p-3 text-xs text-muted">{tr("Loading model…")}</div>
         ) : (
           <Canvas flat resize={{ offsetSize: true }} frameloop={spin ? "always" : "demand"} dpr={[1, 2]} camera={{ position: start as [number, number, number], fov: 40, near: 0.01, far: 100 }}>
             <color attach="background" args={["#0b0909"]} />
@@ -73,12 +74,12 @@ export default function ModelViewer({ url, name, initial, onDone }: { url: strin
         )}
       </div>
       <div className="flex items-center gap-0.5 border-t border-line px-1 py-0.5">
-        <Tool label="Reset view" onClick={reset}><RotateCcw className="h-3.5 w-3.5" /></Tool>
-        <Tool label="Rotate" on={spin} onClick={() => setSpin((v) => !v)}><RotateCw className="h-3.5 w-3.5" /></Tool>
-        <Tool label="Wireframe" on={!!view.wireframe} onClick={() => setView((v) => ({ ...v, wireframe: !v.wireframe }))}><Grid3x3 className="h-3.5 w-3.5" /></Tool>
-        <Tool label="Original materials" on={view.materials !== false} onClick={() => setView((v) => ({ ...v, materials: v.materials === false }))}>{view.materials === false ? <Box className="h-3.5 w-3.5" /> : <Palette className="h-3.5 w-3.5" />}</Tool>
-        <input type="range" min={0.1} max={1} step={0.05} value={view.opacity ?? 1} onChange={(e) => setView((v) => ({ ...v, opacity: Number(e.target.value) }))} className="mx-1 min-w-0 flex-1 accent-[var(--color-accent)]" aria-label="Opacity" title={`Opacity ${Math.round((view.opacity ?? 1) * 100)} %`} />
-        <Tool label="Keep this view" onClick={done}><Check className="h-3.5 w-3.5" /></Tool>
+        <Tool label={tr("Reset view")} onClick={reset}><RotateCcw className="h-3.5 w-3.5" /></Tool>
+        <Tool label={tr("Rotate")} on={spin} onClick={() => setSpin((v) => !v)}><RotateCw className="h-3.5 w-3.5" /></Tool>
+        <Tool label={tr("Wireframe")} on={!!view.wireframe} onClick={() => setView((v) => ({ ...v, wireframe: !v.wireframe }))}><Grid3x3 className="h-3.5 w-3.5" /></Tool>
+        <Tool label={tr("Original materials")} on={view.materials !== false} onClick={() => setView((v) => ({ ...v, materials: v.materials === false }))}>{view.materials === false ? <Box className="h-3.5 w-3.5" /> : <Palette className="h-3.5 w-3.5" />}</Tool>
+        <input type="range" min={0.1} max={1} step={0.05} value={view.opacity ?? 1} onChange={(e) => setView((v) => ({ ...v, opacity: Number(e.target.value) }))} className="mx-1 min-w-0 flex-1 accent-[var(--color-accent)]" aria-label={tr("Opacity")} title={tr("Opacity {0} %", Math.round((view.opacity ?? 1) * 100))} />
+        <Tool label={tr("Keep this view")} onClick={done}><Check className="h-3.5 w-3.5" /></Tool>
       </div>
     </div>
   );

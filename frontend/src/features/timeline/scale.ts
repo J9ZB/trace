@@ -1,3 +1,5 @@
+import { tr } from "@/lib/i18n";
+
 /** Pure timeline maths: timezone-aware axis ticks, span labels and lane stacking. No DOM. */
 
 export const MIN = 60_000;
@@ -48,7 +50,7 @@ export function fromWall(y: number, mo: number, d: number, h: number, mi: number
 
 // ---------------------------------------------------------------- ticks
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = [tr("Jan"), tr("Feb"), tr("Mar"), tr("Apr"), tr("May"), tr("Jun"), tr("Jul"), tr("Aug"), tr("Sep"), tr("Oct"), tr("Nov"), tr("Dec")];
 const pad = (n: number) => String(n).padStart(2, "0");
 
 const STEPS = [MIN, 5 * MIN, 15 * MIN, 30 * MIN, HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, DAY, 2 * DAY, 7 * DAY, 30 * DAY, 91 * DAY, 365 * DAY];
@@ -119,13 +121,13 @@ export function ticks(start: number, end: number, msPerPx: number, zone: string,
 /** "16 d 22 h", "3 h 5 min", "45 s" */
 export function spanLabel(ms: number): string {
   const a = Math.abs(ms);
-  if (a < MIN) return `${Math.round(a / 1000)} s`;
+  if (a < MIN) return tr("{0} s", Math.round(a / 1000));
   const d = Math.floor(a / DAY);
   const h = Math.floor((a % DAY) / HOUR);
   const m = Math.floor((a % HOUR) / MIN);
-  if (d) return h ? `${d} d ${h} h` : `${d} d`;
-  if (h) return m ? `${h} h ${m} min` : `${h} h`;
-  return `${m} min`;
+  if (d) return h ? tr("{0} d {1} h", d, h) : tr("{0} d", d);
+  if (h) return m ? tr("{0} h {1} min", h, m) : tr("{0} h", h);
+  return tr("{0} min", m);
 }
 
 // ---------------------------------------------------------------- stacking

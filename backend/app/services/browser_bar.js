@@ -2,6 +2,8 @@
 // is part of a recorded page: stash() takes everything out before saving, back() puts it back.
 (() => {
   if (window.top !== window || globalThis.traceBar) return;
+  const words = globalThis.traceWords ?? {};
+  const t = (s) => words[s] ?? s;
   const say = (m) => globalThis.traceSay(JSON.stringify(m));
   const host = document.createElement("trace-bar");
   const root = host.attachShadow({ mode: "closed" });
@@ -22,6 +24,7 @@
   root.adoptedStyleSheets = [sheet];
   const box = document.createElement("div");
   const text = document.createElement("span");
+  if (words.Hide) box.dir = "rtl"; // the words are only sent when Trace is in Arabic
   const button = (label, title, fn, name = "") => {
     const b = document.createElement("button");
     b.type = "button";
@@ -32,17 +35,17 @@
     b.addEventListener("click", (e) => e.isTrusted && fn());
     return b;
   };
-  const mark = button("Highlight", "Save the selected text with the address and the time", () => {
+  const mark = button(t("Highlight"), t("Save the selected text with the address and the time"), () => {
     const h = grab();
     if (h) say({ do: "highlight", ...h });
-    else note("Select some text on the page first");
+    else note(t("Select some text on the page first"));
   });
-  const record = button("Save page", "Save this page as a picture, HTML and MHTML", () => {
+  const record = button(t("Save page"), t("Save this page as a picture, HTML and MHTML"), () => {
     busy(true);
     say({ do: "record" });
   }, "main");
-  const fold = button("Hide", "Make this bar small", () => {
-    fold.textContent = box.classList.toggle("small") ? "Trace" : "Hide";
+  const fold = button(t("Hide"), t("Make this bar small"), () => {
+    fold.textContent = box.classList.toggle("small") ? "Trace" : t("Hide");
   }, "fold");
   text.setAttribute("role", "status");
   box.append(mark, record, text, fold);
@@ -56,7 +59,7 @@
   };
   const busy = (on) => {
     record.disabled = on;
-    if (on) note("Saving this page…", true);
+    if (on) note(t("Saving this page…"), true);
   };
 
   const paint = new CSSStyleSheet();

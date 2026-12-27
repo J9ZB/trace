@@ -1,3 +1,5 @@
+import { isolate } from "./i18n";
+
 export type TzMode = "utc" | "case" | "local";
 
 export function localTimeZone(): string {
@@ -25,6 +27,11 @@ export function parseIso(iso: string): Date {
   return new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(iso) ? iso : `${iso}Z`);
 }
 
+/** "2026-12-04", the day of an instant in a zone, for a date field. */
+export function dayOf(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(parseIso(iso));
+}
+
 /** "2026-12-04 07:58:06 UTC+3" */
 export function formatTime(iso: string | null | undefined, timeZone: string, opts: { seconds?: boolean } = {}): string {
   if (!iso) return "—";
@@ -42,5 +49,5 @@ export function formatTime(iso: string | null | undefined, timeZone: string, opt
   }).formatToParts(d);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   const time = opts.seconds === false ? `${get("hour")}:${get("minute")}` : `${get("hour")}:${get("minute")}:${get("second")}`;
-  return `${get("year")}-${get("month")}-${get("day")} ${time} ${offsetLabel(d, timeZone)}`;
+  return isolate(`${get("year")}-${get("month")}-${get("day")} ${time} ${offsetLabel(d, timeZone)}`);
 }

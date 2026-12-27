@@ -1,5 +1,6 @@
 import { useRef, useState, type PointerEvent } from "react";
 import { Loading } from "./ui";
+import { tr } from "@/lib/i18n";
 
 export type Crop = [number, number, number, number];
 
@@ -22,9 +23,9 @@ export function CropBox({ src, crop, onChange, className = "max-h-[44vh]" }: { s
   };
   return (
     <div className="flex justify-center rounded-md bg-well p-2">
-      {state === "loading" && <Loading label="Loading the picture" />}
-      {state === "failed" && <p className="p-6 text-sm text-danger" role="alert">This picture cannot be shown. The file may be damaged or in a format Trace cannot read.</p>}
-      <div
+      {state === "loading" && <Loading label={tr("Loading the picture")} />}
+      {state === "failed" && <p className="p-6 text-sm text-danger" role="alert">{tr("This picture cannot be shown. The file may be damaged or in a format Trace cannot read.")}</p>}
+      <div dir="ltr"
         ref={box}
         data-testid="crop-box"
         className={`relative touch-none overflow-hidden select-none ${state === "ready" ? "cursor-crosshair" : "hidden"}`}
@@ -42,7 +43,7 @@ export function CropBox({ src, crop, onChange, className = "max-h-[44vh]" }: { s
         onPointerUp={end}
         onPointerCancel={end}
       >
-        <img src={src} alt="The picture. Drag over it to mark a part." draggable={false} className={`block w-auto max-w-full ${className}`} onLoad={() => setState("ready")} onError={() => setState("failed")} />
+        <img src={src} alt={tr("The picture. Drag over it to mark a part.")} draggable={false} className={`block w-auto max-w-full ${className}`} onLoad={() => setState("ready")} onError={() => setState("failed")} />
         {shown && <div className="pointer-events-none absolute border-2 border-fg" style={{ left: `${shown[0] * 100}%`, top: `${shown[1] * 100}%`, width: `${shown[2] * 100}%`, height: `${shown[3] * 100}%`, boxShadow: "0 0 0 9999px rgb(0 0 0 / 0.6)" }} />}
       </div>
     </div>

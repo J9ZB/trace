@@ -1,11 +1,12 @@
 /** Puts pins on the investigation board, each with its own small map picture so the card works offline later. */
 import { Map as MlMap } from "maplibre-gl";
-import { baseStyle, showBase, showPlaces, type Base } from "@/components/baseMap";
+import { MAP_WORDS, baseStyle, showBase, showPlaces, type Base } from "@/components/baseMap";
 import { useBoard } from "@/features/board/store";
 import { get, post } from "@/lib/api";
 import { unitMetres } from "@/lib/geo";
 import { creditOf, drawPin, footer, iconImage, settled } from "./paint";
 import { pinTitle, type Pin } from "./types";
+import { tr } from "@/lib/i18n";
 
 const [W, H] = [720, 540];
 
@@ -30,13 +31,13 @@ export async function sendPins({ pins, mapId, base, places, zoom, casePath, onSt
   const box = document.createElement("div");
   box.style.cssText = `position:fixed;left:-10000px;top:0;width:${W}px;height:${H}px`;
   document.body.append(box);
-  const m = new MlMap({ container: box, style: baseStyle(), center: [pins[0].lon, pins[0].lat], zoom, pixelRatio: 1, interactive: false, attributionControl: false, canvasContextAttributes: { preserveDrawingBuffer: true }, fadeDuration: 0 });
+  const m = new MlMap({ locale: MAP_WORDS, container: box, style: baseStyle(), center: [pins[0].lon, pins[0].lat], zoom, pixelRatio: 1, interactive: false, attributionControl: false, canvasContextAttributes: { preserveDrawingBuffer: true }, fadeDuration: 0 });
   let bad = false;
   m.on("error", () => (bad = true));
   let [added, poor] = [0, 0];
   try {
     await new Promise<void>((ok, no) => {
-      const t = setTimeout(() => no(new Error("The map could not be started")), 20_000);
+      const t = setTimeout(() => no(new Error(tr("The map could not be started"))), 20_000);
       m.once("load", () => (clearTimeout(t), ok()));
     });
     showBase(m, base);

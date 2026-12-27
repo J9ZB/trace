@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSize } from "./Plot";
 import { niceTicks } from "./scale";
+import { tr } from "@/lib/i18n";
 
 export interface Series {
   name: string;
@@ -87,7 +88,7 @@ export function LineChart({ x, series, fmtX, fmtY, height = 150, minSpan = 0, lo
   };
   const xt = logX ? [50, 200, 1000, 5000, 20000].filter((v) => v <= x[x.length - 1]) : niceTicks(x[0], x[x.length - 1], Math.max(2, Math.floor(w / 80)));
   return (
-    <div ref={box} className="relative">
+    <div dir="ltr" ref={box} className="relative">
       {series.length > 1 && (
         <div className="mb-1 flex gap-4 text-xs text-muted">
           {series.map((s) => (
@@ -143,7 +144,7 @@ export function LineChart({ x, series, fmtX, fmtY, height = 150, minSpan = 0, lo
           {series.map((s) => (
             <div key={s.name}>
               {series.length > 1 ? `${s.name}: ` : ""}
-              {s.y[hover] === null ? "no value" : fmtY(s.y[hover]!)}
+              {s.y[hover] === null ? tr("no value") : fmtY(s.y[hover]!)}
             </div>
           ))}
         </div>

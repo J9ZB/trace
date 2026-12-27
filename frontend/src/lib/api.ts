@@ -1,3 +1,6 @@
+import { tr } from "@/lib/i18n";
+import { localise, serverText, toolWords } from "@/lib/serverText";
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -14,6 +17,10 @@ export const project = { tag: "" };
 /** Changes on their way to the server, and how many of them failed: closing the window waits for them (leave.ts). */
 export const writes = { open: 0, failed: 0 };
 const PROJECT_HEADER = "X-Trace-Project";
+/** The log is a record and a board is saved again as a whole: both keep the words they were written with. */
+/** the lists of tools with their settings: every name in them is the server's own */
+const TOOLS = /^\/api\/(viewer\/ops|audio\/schema)$/;
+const AS_WRITTEN = /^\/api\/(log|board)\b/;
 
 async function parse(res: Response): Promise<unknown> {
   const text = await res.text();
@@ -28,7 +35,7 @@ async function parse(res: Response): Promise<unknown> {
       body && typeof body === "object" && "detail" in body
         ? (body as { detail: unknown }).detail
         : body || res.statusText;
-    throw new ApiError(res.status, typeof detail === "string" ? detail : JSON.stringify(detail));
+    throw new ApiError(res.status, typeof detail === "string" ? serverText(detail) : JSON.stringify(detail));
   }
   return body;
 }
@@ -46,7 +53,8 @@ export async function api<T>(path: string, init?: RequestInit & { json?: unknown
       headers,
       body: json !== undefined ? JSON.stringify(json) : rest.body,
     });
-    return (await parse(res)) as T;
+    const body = (await parse(res)) as T;
+    return AS_WRITTEN.test(path) ? body : TOOLS.test(path) ? toolWords(body) : localise(body);
   } catch (e) {
     if (change) writes.failed++;
     throw e;
@@ -79,14 +87,14 @@ export function uploadWithProgress<T>(
       } catch {
         body = xhr.responseText;
       }
-      if (xhr.status >= 200 && xhr.status < 300) resolve(body as T);
+      if (xhr.status >= 200 && xhr.status < 300) resolve(localise(body as T));
       else {
         const detail = body && typeof body === "object" && "detail" in body ? String((body as { detail: unknown }).detail) : xhr.statusText;
-        reject(new ApiError(xhr.status, detail));
+        reject(new ApiError(xhr.status, serverText(detail)));
       }
     };
-    xhr.onerror = () => reject(new ApiError(0, "Network error"));
-    xhr.onabort = () => reject(new ApiError(0, "Upload cancelled"));
+    xhr.onerror = () => reject(new ApiError(0, tr("Network error")));
+    xhr.onabort = () => reject(new ApiError(0, tr("Upload cancelled")));
     signal?.addEventListener("abort", () => xhr.abort());
     xhr.send(form);
   });

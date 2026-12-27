@@ -5,6 +5,7 @@ import { post, type Job } from "@/lib/api";
 import { jobLabel } from "@/lib/ws";
 import { ProgressBar } from "./ui";
 import { plural } from "@/lib/format";
+import { tr } from "@/lib/i18n";
 
 const statusColor: Record<Job["status"], string> = {
   queued: "text-faint",
@@ -55,19 +56,19 @@ export function JobTray() {
         {now ? <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" aria-hidden /> : failed ? <AlertTriangle className="h-3.5 w-3.5 text-danger" aria-hidden /> : <CheckCircle2 className="h-3.5 w-3.5 text-ok" aria-hidden />}
         {now ? (
           <>
-            <span className="max-w-40 truncate text-fg">{active.length > 1 ? `${active.length} jobs running` : jobLabel(now.type)}</span>
-            <span className="w-8 text-right tabular-nums">{Math.round(now.progress * 100)}%</span>
+            <span className="max-w-40 truncate text-fg">{active.length > 1 ? tr("{0} jobs running", active.length) : jobLabel(now.type)}</span>
+            <span className="w-8 text-end tabular-nums">{Math.round(now.progress * 100)}%</span>
           </>
         ) : (
-          <span>{failed ? `${plural(failed, "job")} failed` : "Jobs done"}</span>
+          <span>{failed ? tr("{0} failed", plural(failed, "job")) : tr("Jobs done")}</span>
         )}
         <ChevronUp className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       {open && (
-        <section className="absolute right-0 bottom-10 w-88 overflow-hidden rounded-lg border border-line-strong bg-panel-2 shadow-2xl shadow-black/60" aria-label="Jobs">
+        <section className="absolute end-0 bottom-10 w-88 overflow-hidden rounded-lg border border-line-strong bg-panel-2 shadow-2xl shadow-black/60" aria-label={tr("Jobs")}>
           <div className="flex h-10 items-center border-b border-line px-3">
-            <h2 className="flex-1 text-[13px] font-semibold">Jobs</h2>
-            {finished.length > 0 && <button className="text-xs text-muted hover:text-fg" onClick={clear}>Clear finished</button>}
+            <h2 className="flex-1 text-[13px] font-semibold">{tr("Jobs")}</h2>
+            {finished.length > 0 && <button className="text-xs text-muted hover:text-fg" onClick={clear}>{tr("Clear finished")}</button>}
           </div>
           <ul className="max-h-80 overflow-y-auto">
             {sorted.slice(0, 20).map((j) => {
@@ -78,7 +79,7 @@ export function JobTray() {
                     <span className="flex-1 truncate text-xs font-medium">{jobLabel(j.type)}</span>
                     <span className={`text-xs tabular-nums ${statusColor[j.status]}`}>{j.status === "running" ? `${Math.round(j.progress * 100)}%` : j.status}</span>
                     {busy && (
-                      <button className="text-faint hover:text-danger" title="Cancel" aria-label="Cancel job" onClick={() => post(`/api/jobs/${j.id}/cancel`)}>
+                      <button className="text-faint hover:text-danger" title={tr("Cancel")} aria-label={tr("Cancel job")} onClick={() => post(`/api/jobs/${j.id}/cancel`)}>
                         <X className="h-3.5 w-3.5" />
                       </button>
                     )}

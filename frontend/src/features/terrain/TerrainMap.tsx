@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { LngLatBounds, Map as MlMap, Marker, NavigationControl, ScaleControl, type GeoJSONSource } from "maplibre-gl";
-import { BASES, baseStyle, showBase, showRoads, type Base } from "@/components/baseMap";
+import { MAP_WORDS, BASES, baseStyle, showBase, showRoads, type Base } from "@/components/baseMap";
 import { circle, destination, type LonLat } from "@/lib/geo";
 import { colourOf, titleOf, type Viewpoint } from "./types";
+import { tr } from "@/lib/i18n";
 
 interface Props {
   viewpoints: Viewpoint[];
@@ -29,7 +30,7 @@ export function TerrainMap({ viewpoints, selected, onSelect, draft, picking, onP
 
   useEffect(() => {
     if (!el.current) return;
-    const m = new MlMap({ container: el.current, style: baseStyle(), center: [45, 25], zoom: 2, attributionControl: { compact: false } });
+    const m = new MlMap({ locale: MAP_WORDS, container: el.current, style: baseStyle(), center: [45, 25], zoom: 2, attributionControl: { compact: false } });
     m.addControl(new NavigationControl({ showCompass: false }), "top-right");
     m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
     m.on("error", () => setFailed(true));
@@ -72,7 +73,7 @@ export function TerrainMap({ viewpoints, selected, onSelect, draft, picking, onP
       b.dataset.on = String(v.id === selected);
       b.textContent = v.label;
       b.title = titleOf(v);
-      b.setAttribute("aria-label", `Viewpoint ${titleOf(v)}`);
+      b.setAttribute("aria-label", tr("Viewpoint {0}", titleOf(v)));
       b.onclick = (e) => {
         e.stopPropagation();
         now.current.onSelect(v.id);
@@ -121,17 +122,17 @@ export function TerrainMap({ viewpoints, selected, onSelect, draft, picking, onP
 
   return (
     <div className="relative h-full overflow-hidden rounded-lg border border-line">
-      <div ref={el} className="h-full w-full" data-testid="terrain-map" data-ready={ready ? "1" : "0"} />
-      <div className="absolute top-2 left-2 flex items-center gap-3 rounded-md border border-line-strong bg-bg px-2 py-1.5 text-[13px]">
-        <div className="flex gap-0.5" role="group" aria-label="Map background">
+      <div dir="ltr" ref={el} className="h-full w-full" data-testid="terrain-map" data-ready={ready ? "1" : "0"} />
+      <div className="absolute top-2 start-2 flex items-center gap-3 rounded-md border border-line-strong bg-bg px-2 py-1.5 text-[13px]">
+        <div className="flex gap-0.5" role="group" aria-label={tr("Map background")}>
           {BASES.map((b) => (
-            <button key={b.v} aria-pressed={base === b.v} onClick={() => setBase(b.v)} title={b.v === "satellite" ? "Pictures come from Esri over the internet, so Esri can see which area is opened" : undefined} className={`rounded px-2 py-1 ${base === b.v ? "bg-raised font-medium text-accent" : "text-muted hover:text-fg"}`}>{b.l}</button>
+            <button key={b.v} aria-pressed={base === b.v} onClick={() => setBase(b.v)} title={b.v === "satellite" ? tr("Pictures come from Esri over the internet, so Esri can see which area is opened") : undefined} className={`rounded px-2 py-1 ${base === b.v ? "bg-raised font-medium text-accent" : "text-muted hover:text-fg"}`}>{b.l}</button>
           ))}
         </div>
-        <label className="flex items-center gap-1.5 border-l border-line pl-3 text-muted"><input type="checkbox" checked={roads} onChange={(e) => setRoads(e.target.checked)} /> Roads and borders</label>
+        <label className="flex items-center gap-1.5 border-s border-line ps-3 text-muted"><input type="checkbox" checked={roads} onChange={(e) => setRoads(e.target.checked)} />{tr(" Roads and borders")}</label>
       </div>
-      {failed && <div className="absolute bottom-9 left-2 rounded bg-bg px-2 py-1 text-xs text-warn" role="status">Some map pictures could not be loaded. Places and lines are still exact.</div>}
-      {picking && <div className="pointer-events-none absolute top-14 left-2 rounded border border-accent/60 bg-bg px-2 py-1 text-xs text-accent">Click the map to choose the place</div>}
+      {failed && <div className="absolute bottom-9 start-2 rounded bg-bg px-2 py-1 text-xs text-warn" role="status">{tr("Some map pictures could not be loaded. Places and lines are still exact.")}</div>}
+      {picking && <div className="pointer-events-none absolute top-14 start-2 rounded border border-accent/60 bg-bg px-2 py-1 text-xs text-accent">{tr("Click the map to choose the place")}</div>}
     </div>
   );
 }

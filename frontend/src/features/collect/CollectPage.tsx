@@ -15,13 +15,15 @@ import { PageHeader, ProgressBar, Section, Stat } from "@/components/ui";
 import { JobProgress } from "@/components/JobProgress";
 import { KindChip } from "@/components/evidence";
 import { filesFromDrop, filesFromInput, type PickedFile } from "./collectFiles";
+import { tr, tx } from "@/lib/i18n";
+import { serverText } from "@/lib/serverText";
 
 const TABS = [
-  { id: "device", label: "From device" },
-  { id: "facebook", label: "Facebook export" },
-  { id: "instagram", label: "Instagram / TikTok export" },
-  { id: "url", label: "Web page" },
-  { id: "manual", label: "Add a post" },
+  { id: "device", label: tr("From device") },
+  { id: "facebook", label: tr("Facebook export") },
+  { id: "instagram", label: tr("Instagram / TikTok export") },
+  { id: "url", label: tr("Web page") },
+  { id: "manual", label: tr("Add a post") },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -37,9 +39,9 @@ export function CollectPage() {
   const tab = (TABS.find((t) => t.id === params.get("tab"))?.id ?? "device") as TabId;
   return (
     <>
-      <PageHeader title="Import" subtitle="Add files, a social media export, a web page or a post. Trace makes its own copy, so your files are never changed." />
+      <PageHeader title={tr("Import")} subtitle={tr("Add files, a social media export, a web page or a post. Trace makes its own copy, so your files are never changed.")} />
       <div className="mx-auto max-w-6xl p-6">
-        <div className="mb-5 flex gap-1 border-b border-line" role="tablist" aria-label="What to import">
+        <div className="mb-5 flex gap-1 border-b border-line" role="tablist" aria-label={tr("What to import")}>
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -78,8 +80,8 @@ function FromDevice() {
     if (done.status === "done" && done.result) {
       setStage({ kind: "report", report: done.result });
       const c = done.result.counts;
-      toast.success("Import finished", `${c.imported} imported · ${c.duplicates} duplicates · ${c.skipped} skipped`);
-    } else setStage({ kind: "error", message: done.status === "cancelled" ? "Import cancelled. Files imported before cancelling are kept." : done.error ?? "Import failed" });
+      toast.success(tr("Import finished"), tr("{0} imported · {1} duplicates · {2} skipped", c.imported, c.duplicates, c.skipped));
+    } else setStage({ kind: "error", message: done.status === "cancelled" ? tr("Import cancelled. Files imported before cancelling are kept.") : done.error ?? tr("Import failed") });
     void qc.invalidateQueries();
   };
 
@@ -127,8 +129,8 @@ function FromDevice() {
         }`}
       >
         <HardDriveUpload className={`h-10 w-10 ${drag ? "text-accent" : "text-faint"}`} strokeWidth={1.3} />
-        <div className="mt-3 text-[15px] font-medium">Drop files or folders here</div>
-        <div className="mt-1 text-[13px] text-muted">Subfolders are included. Pictures, videos, sound, documents and any other file.</div>
+        <div className="mt-3 text-[15px] font-medium">{tr("Drop files or folders here")}</div>
+        <div className="mt-1 text-[13px] text-muted">{tr("Subfolders are included. Pictures, videos, sound, documents and any other file.")}</div>
         <div className="mt-5 flex gap-2">
           <input ref={filesRef} type="file" multiple className="hidden" data-testid="file-input" onChange={(e) => { void uploadFiles(filesFromInput(e.target.files)); e.target.value = ""; }} />
           <input
@@ -139,25 +141,25 @@ function FromDevice() {
             onChange={(e) => { void uploadFiles(filesFromInput(e.target.files)); e.target.value = ""; }}
           />
           <button className="btn btn-primary" disabled={busy} onClick={() => filesRef.current?.click()}>
-            <Upload className="h-4 w-4" /> Choose files
+            <Upload className="h-4 w-4" />{tr(" Choose files")}
           </button>
           <button className="btn" disabled={busy} onClick={() => folderRef.current?.click()}>
-            <FolderUp className="h-4 w-4" /> Choose folder
+            <FolderUp className="h-4 w-4" />{tr(" Choose folder")}
           </button>
         </div>
       </div>
 
-      <Section title="Import from a folder path" actions={<span className="text-xs text-faint">Faster for very large folders.</span>}>
+      <Section title={tr("Import from a folder path")} actions={<span className="text-xs text-faint">{tr("Faster for very large folders.")}</span>}>
         <div className="flex gap-2">
           <textarea
             className="input h-auto min-h-[60px] py-2 font-mono text-xs"
-            placeholder={"One file or folder path per line, e.g.\nC:\\Users\\me\\Pictures\\trip"}
+            placeholder={tr("One file or folder path per line, e.g.\nC:\\Users\\me\\Pictures\\trip")}
             value={paths}
             onChange={(e) => setPaths(e.target.value)}
             rows={3}
           />
           <button className="btn self-start" disabled={busy || !paths.trim()} onClick={importPaths}>
-            <FolderInput className="h-4 w-4" /> Import
+            <FolderInput className="h-4 w-4" />{tr(" Import")}
           </button>
         </div>
       </Section>
@@ -167,9 +169,9 @@ function FromDevice() {
           <div className="flex items-center gap-2">
             <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
             <span className="flex-1">
-              Uploading {stage.done + 1} of {stage.total} · {formatBytes(stage.bytes)} / {formatBytes(stage.totalBytes)}
+              {tx("Uploading {0} of {1} · {2} / {3}", stage.done + 1, stage.total, formatBytes(stage.bytes), formatBytes(stage.totalBytes))}
             </span>
-            <button className="btn btn-ghost btn-sm" onClick={() => abortRef.current?.abort()}>Cancel</button>
+            <button className="btn btn-ghost btn-sm" onClick={() => abortRef.current?.abort()}>{tr("Cancel")}</button>
           </div>
           <ProgressBar value={stage.totalBytes ? stage.bytes / stage.totalBytes : 0} className="mt-2" />
         </div>
@@ -181,7 +183,7 @@ function FromDevice() {
       )}
       {stage.kind === "error" && (
         <div className="rounded-lg border border-danger/40 bg-danger/10 p-4 text-[13px]">
-          <div className="font-medium text-danger">The import stopped</div>
+          <div className="font-medium text-danger">{tr("The import stopped")}</div>
           <div className="mt-1 text-muted">{stage.message}</div>
         </div>
       )}
@@ -194,26 +196,26 @@ function Report({ report, onDismiss }: { report: ImportReport; onDismiss: () => 
   const c = report.counts;
   return (
     <Section
-      title="Import report"
+      title={tr("Import report")}
       actions={
         <button className="btn btn-ghost btn-sm" onClick={onDismiss}>
-          Dismiss
+          {tr("Dismiss")}
         </button>
       }
     >
       <div data-testid="import-report">
         <div className="grid gap-3 sm:grid-cols-4">
-          <Stat label="Files found" value={c.total} />
-          <Stat label="Imported" value={<span className="text-ok">{c.imported}</span>} />
-          <Stat label="Duplicates" value={<span className={c.duplicates ? "text-warn" : ""}>{c.duplicates}</span>} hint="Already here, not copied again" />
-          <Stat label="Skipped" value={<span className={c.skipped ? "text-danger" : ""}>{c.skipped}</span>} />
+          <Stat label={tr("Files found")} value={c.total} />
+          <Stat label={tr("Imported")} value={<span className="text-ok">{c.imported}</span>} />
+          <Stat label={tr("Duplicates")} value={<span className={c.duplicates ? "text-warn" : ""}>{c.duplicates}</span>} hint={tr("Already here, not copied again")} />
+          <Stat label={tr("Skipped")} value={<span className={c.skipped ? "text-danger" : ""}>{c.skipped}</span>} />
         </div>
         {report.analysis_job && <AnalysisFollowup jobId={report.analysis_job} />}
 
         {report.imported.length > 0 && (
-          <ReportTable icon={<CheckCircle2 className="h-4 w-4 text-ok" />} title={plural(report.imported.length, "file") + " imported"}>
+          <ReportTable icon={<CheckCircle2 className="h-4 w-4 text-ok" />} title={plural(report.imported.length, "file") + tr(" imported")}>
             <thead>
-              <tr><Th>ID</Th><Th>Name</Th><Th>Kind</Th><Th>Type</Th><Th>Size</Th><Th>SHA-256</Th></tr>
+              <tr><Th>{tr("ID")}</Th><Th>{tr("Name")}</Th><Th>{tr("Kind")}</Th><Th>{tr("Type")}</Th><Th>{tr("Size")}</Th><Th>{tr("SHA-256")}</Th></tr>
             </thead>
             <tbody>
               {report.imported.map((r) => (
@@ -232,7 +234,7 @@ function Report({ report, onDismiss }: { report: ImportReport; onDismiss: () => 
         {report.duplicates.length > 0 && (
           <ReportTable icon={<Copy className="h-4 w-4 text-warn" />} title={plural(report.duplicates.length, "duplicate")}>
             <thead>
-              <tr><Th>Name</Th><Th>Same as file #</Th><Th>SHA-256</Th></tr>
+              <tr><Th>{tr("Name")}</Th><Th>{tr("Same as file #")}</Th><Th>{tr("SHA-256")}</Th></tr>
             </thead>
             <tbody>
               {report.duplicates.map((r, i) => (
@@ -246,16 +248,16 @@ function Report({ report, onDismiss }: { report: ImportReport; onDismiss: () => 
           </ReportTable>
         )}
         {report.skipped.length > 0 && (
-          <ReportTable icon={<FileWarning className="h-4 w-4 text-danger" />} title={plural(report.skipped.length, "file") + " skipped"}>
+          <ReportTable icon={<FileWarning className="h-4 w-4 text-danger" />} title={plural(report.skipped.length, "file") + tr(" skipped")}>
             <thead>
-              <tr><Th>Name</Th><Th>Path</Th><Th>Reason</Th></tr>
+              <tr><Th>{tr("Name")}</Th><Th>{tr("Path")}</Th><Th>{tr("Reason")}</Th></tr>
             </thead>
             <tbody>
               {report.skipped.map((r, i) => (
                 <tr key={i} className="border-t border-line">
                   <Td>{r.name}</Td>
                   <Td className="mono max-w-80 truncate text-faint" title={r.path}>{r.path}</Td>
-                  <Td className="text-danger">{r.reason}</Td>
+                  <Td className="text-danger">{serverText(r.reason)}</Td>
                 </tr>
               ))}
             </tbody>
@@ -271,7 +273,7 @@ function ReportTable({ icon, title, children }: { icon: React.ReactNode; title: 
     <div className="mt-5">
       <div className="mb-2 flex items-center gap-2 text-[13px] font-medium">{icon}{title}</div>
       <div className="max-h-96 overflow-auto rounded-md border border-line">
-        <table className="w-full text-left text-xs">{children}</table>
+        <table className="w-full text-start text-xs">{children}</table>
       </div>
     </div>
   );
@@ -288,10 +290,10 @@ function HashCell({ hash }: { hash: string }) {
   return (
     <button
       className="hover:text-accent"
-      title={`${hash}\nClick to copy`}
+      title={tr("{0}\nClick to copy", hash)}
       onClick={() => {
         void navigator.clipboard.writeText(hash);
-        toast.info("SHA-256 copied");
+        toast.info(tr("SHA-256 copied"));
       }}
     >
       {shortHash(hash, 16)}

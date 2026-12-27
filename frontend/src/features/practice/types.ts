@@ -1,3 +1,5 @@
+import { tr } from "@/lib/i18n";
+
 export type Kind = "coordinates" | "datetime" | "distance" | "speed" | "height" | "name";
 export type Level = "low" | "medium" | "high";
 export type Verdict = "right" | "partly" | "wrong";
@@ -105,8 +107,8 @@ export interface Overview {
   checked: Checked[];
 }
 
-export const KINDS: Record<Kind, string> = { coordinates: "Place", datetime: "Date or time", distance: "Distance", speed: "Speed", height: "Height", name: "Name or object" };
+export const KINDS: Record<Kind, string> = { coordinates: tr("Place"), datetime: tr("Date or time"), distance: tr("Distance"), speed: tr("Speed"), height: tr("Height"), name: tr("Name or object") };
 export const UNITS: Partial<Record<Kind, string[]>> = { distance: ["m", "km", "mi", "ft", "nmi"], height: ["m", "ft"], speed: ["km/h", "m/s", "mph", "kn"] };
-export const LEVELS: Record<Level, string> = { low: "Not sure", medium: "Fairly sure", high: "Very sure" };
-export const VERDICTS: Record<Verdict, string> = { right: "Right", partly: "Partly right", wrong: "Wrong" };
+export const LEVELS: Record<Level, string> = { low: tr("Not sure"), medium: tr("Fairly sure"), high: tr("Very sure") };
+export const VERDICTS: Record<Verdict, string> = { right: tr("Right"), partly: tr("Partly right"), wrong: tr("Wrong") };
 export const LIST_URL = "https://gralhix.com/list-of-osint-exercises/";

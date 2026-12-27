@@ -1,5 +1,6 @@
 import { Building2, Camera, Car, Eye, Flag, House, MapPin, Star, Trees, TriangleAlert, type LucideIcon } from "lucide-react";
 import type { LonLat } from "@/lib/geo";
+import { tr } from "@/lib/i18n";
 
 export type Tool = "pan" | "pin" | "distance" | "area" | "link";
 export type ShapeKind = "distance" | "area" | "link";
@@ -89,23 +90,23 @@ export interface Layers {
 }
 
 export const ICONS: Record<string, { icon: LucideIcon; label: string }> = {
-  pin: { icon: MapPin, label: "Place" },
-  camera: { icon: Camera, label: "Camera position" },
-  eye: { icon: Eye, label: "Seen in the picture" },
-  flag: { icon: Flag, label: "Flag" },
-  home: { icon: House, label: "Home" },
-  building: { icon: Building2, label: "Building" },
-  car: { icon: Car, label: "Vehicle" },
-  tree: { icon: Trees, label: "Trees" },
-  star: { icon: Star, label: "Star" },
-  alert: { icon: TriangleAlert, label: "Warning" },
+  pin: { icon: MapPin, label: tr("Place") },
+  camera: { icon: Camera, label: tr("Camera position") },
+  eye: { icon: Eye, label: tr("Seen in the picture") },
+  flag: { icon: Flag, label: tr("Flag") },
+  home: { icon: House, label: tr("Home") },
+  building: { icon: Building2, label: tr("Building") },
+  car: { icon: Car, label: tr("Vehicle") },
+  tree: { icon: Trees, label: tr("Trees") },
+  star: { icon: Star, label: tr("Star") },
+  alert: { icon: TriangleAlert, label: tr("Warning") },
 };
 
 export const COLOURS = ["#2dd4bf", "#ffa047", "#f2d94e", "#ff7585", "#93a5ff", "#5fd68b", "#f28ad0", "#f4f4f4"];
 
-export const KIND_NAME: Record<ShapeKind, string> = { distance: "Distance", area: "Area", link: "Link" };
+export const KIND_NAME: Record<ShapeKind, string> = { distance: tr("Distance"), area: tr("Area"), link: tr("Link") };
 
-export const pinTitle = (p: Pin) => p.label || p.evidence_name || `Pin ${p.id}`;
+export const pinTitle = (p: Pin) => p.label || p.evidence_name || tr("Pin {0}", p.id);
 export const photoUrl = (p: Pin, size: number) => `/api/landmark/pins/${p.id}/photo?size=${size}&v=${p.evidence_id}-${p.frame ?? ""}-${(p.crop ?? []).join("_")}`;
 
 export function shapeTitle(s: Shape, pins: Pin[]): string {
@@ -115,5 +116,5 @@ export function shapeTitle(s: Shape, pins: Pin[]): string {
     const p = pins.find((x) => x.id === id);
     return p ? pinTitle(p) : "?";
   };
-  return `${name(s.pin_a)} to ${name(s.pin_b)}`;
+  return tr("{0} to {1}", name(s.pin_a), name(s.pin_b));
 }

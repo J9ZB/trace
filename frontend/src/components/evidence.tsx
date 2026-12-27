@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AudioLines, Box, File, FileText, Film, Globe, Image as ImageIcon, type LucideIcon } from "lucide-react";
 import type { EvidenceKind } from "@/lib/api";
 import { caseUrl } from "@/lib/caseSwitch";
+import { tr } from "@/lib/i18n";
 
 const KIND_ICON: Record<string, LucideIcon> = {
   image: ImageIcon,
@@ -23,8 +24,12 @@ const KIND_COLOR: Record<string, string> = {
   other: "bg-raised text-faint",
 };
 
+const KIND_NAME: Record<string, string> = {
+  image: tr("image"), video: tr("video"), audio: tr("audio"), document: tr("document"), webcapture: tr("saved page"), model3d: tr("3D model"), other: tr("other file"),
+};
+
 export function KindChip({ kind }: { kind: string }) {
-  return <span className={`chip ${KIND_COLOR[kind] ?? KIND_COLOR.other}`}>{kind}</span>;
+  return <span className={`chip ${KIND_COLOR[kind] ?? KIND_COLOR.other}`}>{KIND_NAME[kind] ?? kind}</span>;
 }
 
 export function KindIcon({ kind, className = "h-5 w-5" }: { kind: EvidenceKind | string; className?: string }) {
@@ -72,13 +77,13 @@ function GroupedTags({ entries, filter }: { entries: [string, unknown][]; filter
     if (!groups.has(g)) groups.set(g, []);
     groups.get(g)!.push([name, v]);
   }
-  if (groups.size === 0) return <div className="text-xs text-faint">No matching tags</div>;
+  if (groups.size === 0) return <div className="text-xs text-faint">{tr("No matching tags")}</div>;
   return (
     <div className="space-y-2">
       {[...groups.entries()].map(([g, items]) => (
         <details key={g} open className="rounded-md border border-line">
           <summary className="cursor-pointer bg-panel-2 px-3 py-1.5 text-xs font-medium select-none">
-            {g || "(no group)"} <span className="text-faint">· {items.length}</span>
+            {g || tr("(no group)")} <span className="text-faint">· {items.length}</span>
           </summary>
           <table className="w-full text-xs">
             <tbody>
@@ -101,7 +106,7 @@ function Node({ name, value, depth, filter }: { name: string | null; value: unkn
   if (value === null || typeof value !== "object") {
     if (filter && !`${name ?? ""} ${String(value)}`.toLowerCase().includes(filter.toLowerCase())) return null;
     return (
-      <div className="mono py-0.5 break-all" style={{ paddingLeft: depth * 14 }}>
+      <div className="mono py-0.5 break-all" style={{ paddingInlineStart: depth * 14 }}>
         {label}
         <span className={typeof value === "string" ? "text-ok" : "text-blue"}>{JSON.stringify(value)}</span>
       </div>
@@ -109,7 +114,7 @@ function Node({ name, value, depth, filter }: { name: string | null; value: unkn
   }
   const entries = Array.isArray(value) ? value.map((v, i) => [String(i), v] as const) : Object.entries(value);
   return (
-    <details open={depth < 2} style={{ paddingLeft: depth * 14 }}>
+    <details open={depth < 2} style={{ paddingInlineStart: depth * 14 }}>
       <summary className="mono cursor-pointer py-0.5 select-none">
         {label}
         <span className="text-faint">{Array.isArray(value) ? `[${entries.length}]` : `{${entries.length}}`}</span>

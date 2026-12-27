@@ -21,6 +21,7 @@ import { paint, paintDifference, paintOverlay } from "./render";
 import { clampRange, zoomFreq, zoomRange, type FreqScale, type View } from "./scale";
 import { NO_HISTORY, useEdits, useLive } from "./store";
 import { prepareSound, query, useDebounced, usePrepared, useSchema, useSpectrogram, type Annotation, type AudioItem, type Channel, type Exported, type Matrix, type Result, type Schema, type Settings, type Shape, type SoundInfo, type Step } from "./types";
+import { tr } from "@/lib/i18n";
 
 export function AudioLabPage() {
   const [params, setParams] = useSearchParams();
@@ -37,46 +38,47 @@ export function AudioLabPage() {
 
   return (
     <>
-      <PageHeader title="Audio" subtitle="Look at the sound of a recording or a video, measure it and clean it up" />
+      <PageHeader title={tr("Audio")} subtitle={tr("Look at the sound of a recording or a video, measure it and clean it up")} />
       {items.data.length ? (
         <div className="mx-auto max-w-4xl p-6">
-          <h2 className="mb-4 text-[22px] font-semibold tracking-tight">{id ? "That file has no sound. Pick another." : "Choose a recording"}</h2>
+          <h2 className="mb-4 text-[22px] font-semibold tracking-tight">{id ? tr("That file has no sound. Pick another.") : tr("Choose a recording")}</h2>
           <ul className="panel divide-y divide-line overflow-hidden" data-testid="audio-items">
             {items.data.map((i) => (
               <li key={i.id}>
-                <button className="flex w-full items-center gap-4 px-4 py-3 text-left hover:bg-raised" onClick={() => open(i.id)}>
+                <button className="flex w-full items-center gap-4 px-4 py-3 text-start hover:bg-raised" onClick={() => open(i.id)}>
                   <AudioWaveform className="h-5 w-5 shrink-0 text-accent" />
                   <span className="min-w-0 flex-1 truncate font-medium">{i.name}</span>
-                  <span className="text-xs text-muted">{i.kind === "video" ? "Video" : "Audio"}</span>
-                  <span className="w-20 text-right text-xs text-muted tabular-nums">{i.sample_rate ? `${i.sample_rate / 1000} kHz` : ""}</span>
-                  <span className="w-20 text-right text-[13px] tabular-nums">{i.duration != null ? formatDuration(i.duration) : ""}</span>
+                  <span className="text-xs text-muted">{i.kind === "video" ? tr("Video") : tr("Audio")}</span>
+                  <span className="w-20 text-end text-xs text-muted tabular-nums">{i.sample_rate ? tr("{0} kHz", i.sample_rate / 1000) : ""}</span>
+                  <span className="w-20 text-end text-[13px] tabular-nums">{i.duration != null ? formatDuration(i.duration) : ""}</span>
                 </button>
               </li>
             ))}
           </ul>
         </div>
       ) : (
-        <EmptyState icon={<AudioWaveform className="h-10 w-10" />} title="No sound yet" body="Import an audio file or a video with sound. Videos show up here once their metadata has been read." action={<button className="btn btn-primary" onClick={() => navigate("/collect")}>Import files</button>} />
+        <EmptyState icon={<AudioWaveform className="h-10 w-10" />} title={tr("No sound yet")} body={tr("Import an audio file or a video with sound. Videos show up here once their metadata has been read.")} action={<button className="btn btn-primary" onClick={() => navigate("/collect")}>{tr("Import files")}</button>} />
       )}
     </>
   );
 }
 
 const TOOLS: { tool: Tool; label: string; key: string; icon: LucideIcon }[] = [
-  { tool: "select", label: "Select", key: "v", icon: MousePointer2 },
-  { tool: "measure", label: "Measure Δt and Δf", key: "m", icon: Ruler },
-  { tool: "line", label: "Line", key: "l", icon: Slash },
-  { tool: "free", label: "Free line", key: "f", icon: Pencil },
-  { tool: "rect", label: "Box", key: "b", icon: Square },
-  { tool: "note", label: "Note", key: "n", icon: StickyNote },
-  { tool: "erase", label: "Eraser", key: "e", icon: Eraser },
+  { tool: "select", label: tr("Select"), key: "v", icon: MousePointer2 },
+  { tool: "measure", label: tr("Measure Δt and Δf"), key: "m", icon: Ruler },
+  { tool: "line", label: tr("Line"), key: "l", icon: Slash },
+  { tool: "free", label: tr("Free line"), key: "f", icon: Pencil },
+  { tool: "rect", label: tr("Box"), key: "b", icon: Square },
+  { tool: "note", label: tr("Note"), key: "n", icon: StickyNote },
+  { tool: "erase", label: tr("Eraser"), key: "e", icon: Eraser },
 ];
 const INKS = ["#f59e0b", "#f43f5e", "#38bdf8", "#a3e635", "#ffffff"];
 const RANGE = { low: 50, medium: 75, high: 105 } as const;
-const WINDOW_NAMES: Record<string, string> = { hann: "Hann", hamming: "Hamming", blackman: "Blackman", blackmanharris: "Blackman-Harris", kaiser: "Kaiser", boxcar: "Rectangular" };
-const SCALE_NAMES: Record<FreqScale, string> = { linear: "Linear", log: "Log", mel: "Mel", bark: "Bark" };
-const CHANNEL_NAMES: Record<Channel, string> = { mono: "Mono mix", left: "Left", right: "Right", mid: "Mid", side: "Side" };
-const RIBBON = ["View", "Analyse", "Edit", "Compare", "Export"] as const;
+const WINDOW_NAMES: Record<string, string> = { hann: tr("Hann"), hamming: tr("Hamming"), blackman: tr("Blackman"), blackmanharris: tr("Blackman-Harris"), kaiser: tr("Kaiser"), boxcar: tr("Rectangular") };
+const SCALE_NAMES: Record<FreqScale, string> = { linear: tr("Linear"), log: tr("Log"), mel: tr("Mel"), bark: tr("Bark") };
+const CHANNEL_NAMES: Record<Channel, string> = { mono: tr("Mono mix"), left: tr("Left"), right: tr("Right"), mid: tr("Mid"), side: tr("Side") };
+const RIBBON = { view: tr("View"), analyse: tr("Analyse"), edit: tr("Edit"), compare: tr("Compare"), export: tr("Export") };
+type Tab = keyof typeof RIBBON;
 type Compare = "off" | "both" | "difference" | "overlay";
 type SideTab = "results" | "spectrum" | "marks" | "info" | "exports";
 
@@ -121,21 +123,21 @@ function Desk(props: DeskProps) {
   if (p.sound) return <Lab {...props} sound={p.sound} reload={p.retry} />;
   return (
     <>
-      <PageHeader title="Spectrogram" subtitle={item.name} actions={<FilePick items={items} id={item.id} onOpen={onOpen} />} />
+      <PageHeader title={tr("Spectrogram")} subtitle={item.name} actions={<FilePick items={items} id={item.id} onOpen={onOpen} />} />
       <div className="mx-auto max-w-xl p-8">
         {p.error ? (
           <>
             <ErrorState error={p.error} onRetry={() => p.retry()} />
             {history.steps.length > 0 && (
               <button className="btn mx-4" onClick={() => put(item.sha256, NO_HISTORY)}>
-                Remove the edits and open the original
+                {tr("Remove the edits and open the original")}
               </button>
             )}
           </>
         ) : p.jobId ? (
           <JobProgress jobId={p.jobId} />
         ) : (
-          <Loading label="Opening the sound…" />
+          <Loading label={tr("Opening the sound…")} />
         )}
       </div>
     </>
@@ -144,7 +146,7 @@ function Desk(props: DeskProps) {
 
 function FilePick({ items, id, onOpen }: { items: AudioItem[]; id: number; onOpen: (id: number | null) => void }) {
   return (
-    <select className="input h-8 w-64" aria-label="Recording" value={id} onChange={(e) => onOpen(Number(e.target.value) || null)}>
+    <select className="input h-8 w-64" aria-label={tr("Recording")} value={id} onChange={(e) => onOpen(Number(e.target.value) || null)}>
       {items.map((i) => (
         <option key={i.id} value={i.id}>
           {i.name}
@@ -171,7 +173,7 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
   const [map, setMap] = useState("magma");
   const [levels, setLevels] = useState<{ lo: number; hi: number } | null>(null);
   const [grid, setGrid] = useState(false);
-  const [tab, setTab] = useState<(typeof RIBBON)[number]>("View");
+  const [tab, setTab] = useState<Tab>("view");
   const [side, setSide] = useState<SideTab>("results");
   const [sideOpen, setSideOpen] = useState(true);
 
@@ -279,7 +281,7 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
       await prepareSound(id, next.steps, setEditJob);
       put(item.sha256, next);
     } catch (e) {
-      toast.error("The edit was not applied", errorMessage(e));
+      toast.error(tr("The edit was not applied"), errorMessage(e));
     } finally {
       setEditing(false);
     }
@@ -296,14 +298,14 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
       await post(`/api/audio/${id}/annotations`, { shape, points, label, color: ink });
       await qc.invalidateQueries({ queryKey: ["audio-annotations", id] });
     } catch (e) {
-      toast.error("The drawing was not saved", errorMessage(e));
+      toast.error(tr("The drawing was not saved"), errorMessage(e));
     }
   };
   const erase = async (a: Annotation) => {
     try {
       await post(`/api/audio/${id}/annotations/delete`, { ids: [a.id] });
     } catch (e) {
-      toast.error("Could not delete", errorMessage(e));
+      toast.error(tr("Could not delete"), errorMessage(e));
     }
     await qc.invalidateQueries({ queryKey: ["audio-annotations", id] });
   };
@@ -325,7 +327,7 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
       const job = await post<Job>(`/api/audio/${id}/analyse`, { kind, channel: sound.channels === 1 ? "mono" : channel, recipe: sound.recipe, t0: selection?.t0, t1: selection?.t1, mains: mains || null });
       setRunning((r) => ({ ...r, [kind]: job.id }));
       const done = await waitForJob<{ result_id: number }>(job.id);
-      if (done.status === "failed") toast.error(schema.analyses[kind], done.error ?? "It failed");
+      if (done.status === "failed") toast.error(schema.analyses[kind], done.error ?? tr("It failed"));
       if (done.status === "done" && done.result) setShown(done.result.result_id);
       await qc.invalidateQueries({ queryKey: ["audio-results", id] });
     } catch (e) {
@@ -351,9 +353,9 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
       const out = await fn();
       exported(...out);
       const over = out[0]?.samples_over_full_scale;
-      if (over) toast.info("Some samples were clipped", `${over.toLocaleString("en-US")} samples were louder than full scale. Lower the gain or normalise first.`);
+      if (over) toast.info(tr("Some samples were clipped"), tr("{0} samples were louder than full scale. Lower the gain or normalise first.", over.toLocaleString("en-US")));
     } catch (e) {
-      toast.error("Export failed", errorMessage(e));
+      toast.error(tr("Export failed"), errorMessage(e));
     } finally {
       setSaving(null);
     }
@@ -397,154 +399,154 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
   const err = spec.error ?? (comparing ? (b.error ?? specB.error) : null);
   const busy = spec.isFetching || (comparing && (b.loading || specB.isFetching)) || wanted !== view;
   const bName = items.find((i) => i.id === bId)?.name ?? "";
-  const title = comparing && mode === "difference" ? <>A minus B. <Dot c="#ff9e2a" /> A louder <Dot c="#38a4ff" /> B louder</> : comparing && mode === "overlay" ? <><Dot c="#ff8c1e" /> A: {item.name} <Dot c="#1e96ff" /> B: {bName}</> : <>{comparing ? "A: " : ""}{item.name}{sound.recipe.length ? " (edited)" : ""}</>;
+  const title = comparing && mode === "difference" ? <>{tr("A minus B. ")}<Dot c="#ff9e2a" />{tr(" A louder ")}<Dot c="#38a4ff" />{tr(" B louder")}</> : comparing && mode === "overlay" ? <><Dot c="#ff8c1e" /> A: {item.name} <Dot c="#1e96ff" /> B: {bName}</> : <>{comparing ? tr("A: ") : ""}{item.name}{sound.recipe.length ? tr(" (edited)") : ""}</>;
   const shared = { view, scale: st.scale, maxT: sound.duration, maxF, grid, onView: setView };
   const wave = { id, sound, channel, view, width: size.w };
 
   return (
     <div className="flex h-full flex-col" data-testid="audio-lab">
       <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-4">
-        <h1 className="title text-[24px]">Spectrogram</h1>
+        <h1 className="title text-[24px] whitespace-nowrap">{tr("Spectrogram")}</h1>
         <FilePick items={items} id={id} onOpen={onOpen} />
-        <nav className="ml-2 flex h-full gap-1" aria-label="Audio tools" role="tablist">
-          {RIBBON.map((r) => (
+        <nav className="ms-2 flex h-full gap-1" aria-label={tr("Audio tools")} role="tablist">
+          {(Object.keys(RIBBON) as Tab[]).map((r) => (
             <button key={r} role="tab" aria-selected={tab === r} onClick={() => setTab(r)} className={`border-b-2 px-3 text-[13px] ${tab === r ? "border-accent text-accent" : "border-transparent text-muted hover:text-fg"}`}>
-              {r}
+              {RIBBON[r]}
             </button>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-1">
-          <Pick label="Channel" value={sound.channels === 1 ? "mono" : channel} options={(sound.channels === 1 ? (["mono"] as Channel[]) : schema.channels).map((v) => ({ v, l: CHANNEL_NAMES[v] }))} onChange={setChannel} />
-          {busy && <Loader2 className="h-4 w-4 animate-spin text-muted" aria-label="Drawing the picture" data-testid="audio-busy" />}
-          <button className="btn btn-ghost btn-sm" disabled={!history.past.length || editing} onClick={undo} title="Undo edit (Ctrl+Z)" aria-label="Undo edit">
+        <div className="ms-auto flex items-center gap-1">
+          <Pick label={tr("Channel")} value={sound.channels === 1 ? "mono" : channel} options={(sound.channels === 1 ? (["mono"] as Channel[]) : schema.channels).map((v) => ({ v, l: CHANNEL_NAMES[v] }))} onChange={setChannel} />
+          {busy && <Loader2 className="h-4 w-4 animate-spin text-muted" aria-label={tr("Drawing the picture")} data-testid="audio-busy" />}
+          <button className="btn btn-ghost btn-sm" disabled={!history.past.length || editing} onClick={undo} title={tr("Undo edit (Ctrl+Z)")} aria-label={tr("Undo edit")}>
             <Undo2 className="h-4 w-4" />
           </button>
-          <button className="btn btn-ghost btn-sm" disabled={!history.future.length || editing} onClick={redo} title="Redo edit (Ctrl+Y)" aria-label="Redo edit">
+          <button className="btn btn-ghost btn-sm" disabled={!history.future.length || editing} onClick={redo} title={tr("Redo edit (Ctrl+Y)")} aria-label={tr("Redo edit")}>
             <Redo2 className="h-4 w-4" />
           </button>
-          <button className="btn btn-ghost btn-sm" aria-pressed={sideOpen} onClick={() => setSideOpen((o) => !o)} title="Show or hide the side panel" aria-label="Side panel">
+          <button className="btn btn-ghost btn-sm" aria-pressed={sideOpen} onClick={() => setSideOpen((o) => !o)} title={tr("Show or hide the side panel")} aria-label={tr("Side panel")}>
             <PanelRight className="h-4 w-4" />
           </button>
         </div>
       </header>
 
       <div className="flex min-h-[68px] shrink-0 flex-wrap gap-y-2 border-b border-line bg-panel px-1 py-2" data-testid="ribbon">
-        {tab === "View" && (
+        {tab === "view" && (
           <>
-            <Group two label="Frequency detail">
-              <Pick label="Window" value={st.win} width="w-20" options={schema.window_sizes.map((v) => ({ v, l: String(v) }))} onChange={(win) => patch({ win })} />
-              <Pick label="Shape" width="w-24" value={st.window} options={schema.windows.map((v) => ({ v, l: WINDOW_NAMES[v] ?? v }))} onChange={(window) => patch({ window })} />
-              <Slider label="Overlap" value={st.overlap} min={0} max={95} step={5} unit=" %" onChange={(overlap) => patch({ overlap })} />
-              <button className="btn btn-sm" onClick={() => void spec.refetch()} title="Draw the spectrogram again">Re-analyse</button>
+            <Group two label={tr("Frequency detail")}>
+              <Pick label={tr("Window")} value={st.win} width="w-20" options={schema.window_sizes.map((v) => ({ v, l: String(v) }))} onChange={(win) => patch({ win })} />
+              <Pick label={tr("Shape")} width="w-24" value={st.window} options={schema.windows.map((v) => ({ v, l: WINDOW_NAMES[v] ?? v }))} onChange={(window) => patch({ window })} />
+              <Slider label={tr("Overlap")} value={st.overlap} min={0} max={95} step={5} unit=" %" onChange={(overlap) => patch({ overlap })} />
+              <button className="btn btn-sm" onClick={() => void spec.refetch()} title={tr("Draw the spectrogram again")}>{tr("Re-analyse")}</button>
             </Group>
-            <Group two label="Scale">
-              <Pick label="Frequency" value={st.scale} width="w-20" options={schema.scales.map((v) => ({ v, l: SCALE_NAMES[v] }))} onChange={(scale) => patch({ scale })} />
-              <Toggle on={ultra} disabled={nyquist <= 20000} title={nyquist <= 20000 ? `This file has no sound above ${nyquist / 1000} kHz` : `Show everything up to ${nyquist / 1000} kHz`} onChange={(v) => { setUltra(v); setView((x) => ({ ...x, f0: v ? x.f0 : Math.min(x.f0, 19000), f1: v ? nyquist : Math.min(x.f1, 20000) })); }}>
-                Ultrasonic
+            <Group two label={tr("Scale")}>
+              <Pick label={tr("Frequency")} value={st.scale} width="w-20" options={schema.scales.map((v) => ({ v, l: SCALE_NAMES[v] }))} onChange={(scale) => patch({ scale })} />
+              <Toggle on={ultra} disabled={nyquist <= 20000} title={nyquist <= 20000 ? tr("This file has no sound above {0} kHz", nyquist / 1000) : tr("Show everything up to {0} kHz", nyquist / 1000)} onChange={(v) => { setUltra(v); setView((x) => ({ ...x, f0: v ? x.f0 : Math.min(x.f0, 19000), f1: v ? nyquist : Math.min(x.f1, 20000) })); }}>
+                {tr("Ultrasonic")}
               </Toggle>
             </Group>
-            <Group two label="Zoom">
-              {([["Time", zoomT], ["Frequency", zoomF]] as const).map(([l, z]) => (
+            <Group two label={tr("Zoom")}>
+              {([[tr("Time"), zoomT], [tr("Frequency"), zoomF]] as const).map(([l, z]) => (
                 <div key={l} className="flex items-center gap-1">
-                  <span className="mr-auto pr-1 text-[12px] text-muted">{l}</span>
-                  <button className="btn btn-sm" onClick={() => z(1 / 0.6)} aria-label={`Zoom out ${l.toLowerCase()}`}>−</button>
-                  <button className="btn btn-sm" onClick={() => z(0.6)} aria-label={`Zoom in ${l.toLowerCase()}`}>+</button>
+                  <span className="me-auto pe-1 text-[12px] text-muted">{l}</span>
+                  <button className="btn btn-sm" onClick={() => z(1 / 0.6)} aria-label={tr("Zoom out {0}", l.toLowerCase())}>−</button>
+                  <button className="btn btn-sm" onClick={() => z(0.6)} aria-label={tr("Zoom in {0}", l.toLowerCase())}>+</button>
                 </div>
               ))}
-              <button className="btn btn-sm" onClick={fit} title="Show everything (0)">Fit</button>
+              <button className="btn btn-sm" onClick={fit} title={tr("Show everything (0)")}>{tr("Fit")}</button>
             </Group>
-            <Group two label="Colour and level">
-              <Pick label="Colours" value={map} width="w-24" options={Object.keys(schema.colormaps).map((v) => ({ v, l: v[0].toUpperCase() + v.slice(1) }))} onChange={setMap} />
-              <div className="flex gap-1" role="group" aria-label="Sensitivity">
+            <Group two label={tr("Colour and level")}>
+              <Pick label={tr("Colours")} value={map} width="w-24" options={Object.keys(schema.colormaps).map((v) => ({ v, l: v[0].toUpperCase() + v.slice(1) }))} onChange={setMap} />
+              <div className="flex gap-1" role="group" aria-label={tr("Sensitivity")}>
                 {(["low", "medium", "high"] as const).map((k) => (
-                  <button key={k} className="btn btn-sm" title={`Show the loudest ${RANGE[k]} dB`} onClick={() => setLevels({ hi: auto.hi, lo: Math.max(-160, auto.hi - RANGE[k]) })}>
-                    {k === "low" ? "Low" : k === "medium" ? "Mid" : "High"}
+                  <button key={k} className="btn btn-sm" title={tr("Show the loudest {0} dB", RANGE[k])} onClick={() => setLevels({ hi: auto.hi, lo: Math.max(-160, auto.hi - RANGE[k]) })}>
+                    {k === "low" ? tr("Low") : k === "medium" ? tr("Mid") : tr("High")}
                   </button>
                 ))}
               </div>
-              <Slider label="From" value={lo} min={-160} max={-10} step={5} unit=" dB" onChange={(v) => setLevels({ lo: Math.min(v, hi - 5), hi })} />
-              <Slider label="To" value={hi} min={-100} max={0} step={5} unit=" dB" onChange={(v) => setLevels({ lo: Math.min(lo, v - 5), hi: v })} />
+              <Slider label={tr("From")} value={lo} min={-160} max={-10} step={5} unit={tr(" dB")} onChange={(v) => setLevels({ lo: Math.min(v, hi - 5), hi })} />
+              <Slider label={tr("To")} value={hi} min={-100} max={0} step={5} unit={tr(" dB")} onChange={(v) => setLevels({ lo: Math.min(lo, v - 5), hi: v })} />
             </Group>
-            <Group two label="Picture">
-              <Toggle on={st.clean} title="Remove steady background noise from the picture. The sound stays the same" onChange={(clean) => patch({ clean })}>Clean</Toggle>
-              <Toggle on={st.sharpen} title="Make thin steady lines stand out" onChange={(sharpen) => patch({ sharpen })}>Sharpen</Toggle>
-              <Toggle on={st.hires} title="Twice the pixels and 95 % overlap. Slower" onChange={(hires) => patch({ hires })}>Hi-res</Toggle>
-              <Toggle on={grid} title="Grid lines (G)" onChange={setGrid}>Grid</Toggle>
+            <Group two label={tr("Picture")}>
+              <Toggle on={st.clean} title={tr("Remove steady background noise from the picture. The sound stays the same")} onChange={(clean) => patch({ clean })}>{tr("Clean")}</Toggle>
+              <Toggle on={st.sharpen} title={tr("Make thin steady lines stand out")} onChange={(sharpen) => patch({ sharpen })}>{tr("Sharpen")}</Toggle>
+              <Toggle on={st.hires} title={tr("Twice the pixels and 95 % overlap. Slower")} onChange={(hires) => patch({ hires })}>{tr("Hi-res")}</Toggle>
+              <Toggle on={grid} title={tr("Grid lines (G)")} onChange={setGrid}>{tr("Grid")}</Toggle>
             </Group>
           </>
         )}
-        {tab === "Analyse" && (
+        {tab === "analyse" && (
           <>
-            <Group label={selection ? "Runs on the selected time" : "Runs on the whole sound. Select a part to narrow it down"}>
+            <Group label={selection ? tr("Runs on the selected time") : tr("Runs on the whole sound. Select a part to narrow it down")}>
               {Object.entries(schema.analyses).filter(([k]) => k !== "enf_compare").map(([k, l]) => (
                 <button key={k} className="btn btn-sm" disabled={k in running} onClick={() => void analyse(k)}>
                   {k in running && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {l}
                 </button>
               ))}
             </Group>
-            <Group label="50 or 60 Hz depends on the country">
-              <Pick label="Mains hum" value={mains} options={[{ v: 0, l: "Find it" }, { v: 50, l: "50 Hz" }, { v: 60, l: "60 Hz" }]} onChange={setMains} />
-              <button className="btn btn-sm" onClick={() => setWorld(true)}><Globe className="h-3.5 w-3.5" /> World map</button>
+            <Group label={tr("50 or 60 Hz depends on the country")}>
+              <Pick label={tr("Mains hum")} value={mains} options={[{ v: 0, l: tr("Find it") }, { v: 50, l: tr("50 Hz") }, { v: 60, l: tr("60 Hz") }]} onChange={setMains} />
+              <button className="btn btn-sm" onClick={() => setWorld(true)}><Globe className="h-3.5 w-3.5" />{tr(" World map")}</button>
               {world && <MainsMap hz={mains === 50 || mains === 60 ? mains : null} onClose={() => setWorld(false)} />}
             </Group>
           </>
         )}
-        {tab === "Edit" && (
+        {tab === "edit" && (
           <>
-            <Group label="Works on a copy. The original file never changes">
+            <Group label={tr("Works on a copy. The original file never changes")}>
               <EditForm key={selection ? `${selection.f0}-${selection.f1}` : "none"} ops={schema.edits} selection={selection} busy={editing} onApply={(s) => void apply([...history.steps, s])} />
             </Group>
-            <Group label="Applied, in order">
+            <Group label={tr("Applied, in order")}>
               {history.steps.length ? (
                 history.steps.map((s, i) => (
                   <span key={i} className="chip h-7 bg-raised text-fg" data-testid="edit-step">
                     {describe(s, schema)}
-                    <button className="ml-1 text-muted hover:text-fg" disabled={editing} aria-label={`Remove ${describe(s, schema)}`} onClick={() => void apply(history.steps.filter((_, j) => j !== i))}>×</button>
+                    <button className="ms-1 text-muted hover:text-fg" disabled={editing} aria-label={tr("Remove {0}", describe(s, schema))} onClick={() => void apply(history.steps.filter((_, j) => j !== i))}>×</button>
                   </span>
                 ))
               ) : (
-                <span className="text-[12px] text-muted">None. This is the original.</span>
+                <span className="text-[12px] text-muted">{tr("None. This is the original.")}</span>
               )}
-              {history.steps.length > 0 && <button className="btn btn-sm" disabled={editing} onClick={() => void apply([])}>Back to original</button>}
+              {history.steps.length > 0 && <button className="btn btn-sm" disabled={editing} onClick={() => void apply([])}>{tr("Back to original")}</button>}
             </Group>
           </>
         )}
-        {tab === "Compare" && (
+        {tab === "compare" && (
           <>
-            <Group label="Second recording">
-              <Pick label="B" width="w-56" value={bId ?? 0} options={[{ v: 0, l: others.length ? "Pick a recording" : "No other recording" }, ...others.map((i) => ({ v: i.id, l: i.name }))]} onChange={(v) => { setB(v || null); setMode(v ? (mode === "off" ? "both" : mode) : "off"); setListen("A"); }} />
-              <label className="flex items-center gap-1.5 text-[12px] text-muted" title="Which moment of B lines up with 0:00 of A">
-                B starts at
+            <Group label={tr("Second recording")}>
+              <Pick label={tr("B")} width="w-56" value={bId ?? 0} options={[{ v: 0, l: others.length ? tr("Pick a recording") : tr("No other recording") }, ...others.map((i) => ({ v: i.id, l: i.name }))]} onChange={(v) => { setB(v || null); setMode(v ? (mode === "off" ? "both" : mode) : "off"); setListen("A"); }} />
+              <label className="flex items-center gap-1.5 text-[12px] text-muted" title={tr("Which moment of B lines up with 0:00 of A")}>
+                {tr("B starts at")}
                 <input className="input h-7 w-20 tabular-nums" inputMode="decimal" value={offsetText} onChange={(e) => setOffset(e.target.value)} />s
               </label>
             </Group>
-            <Group label="Show">
-              {([["both", "A above B"], ["difference", "Difference"], ["overlay", "Overlay"], ["off", "Only A"]] as const).map(([k, l]) => (
+            <Group label={tr("Show")}>
+              {([["both", tr("A above B")], ["difference", tr("Difference")], ["overlay", tr("Overlay")], ["off", tr("Only A")]] as const).map(([k, l]) => (
                 <button key={k} className={`btn btn-sm ${mode === k ? "border-accent/60 bg-accent/15 text-accent" : ""}`} aria-pressed={mode === k} disabled={bId === null} onClick={() => setMode(k)}>{l}</button>
               ))}
             </Group>
-            <Group label="Waveforms under the picture, on the same time axis">
-              <Pick label="Add track" width="w-56" value={0} options={[{ v: 0, l: "Pick a recording" }, ...others.filter((i) => !tracks.includes(i.id)).map((i) => ({ v: i.id, l: i.name }))]} onChange={(v) => v && setTracks((t) => [...t, v])} />
+            <Group label={tr("Waveforms under the picture, on the same time axis")}>
+              <Pick label={tr("Add track")} width="w-56" value={0} options={[{ v: 0, l: tr("Pick a recording") }, ...others.filter((i) => !tracks.includes(i.id)).map((i) => ({ v: i.id, l: i.name }))]} onChange={(v) => v && setTracks((t) => [...t, v])} />
             </Group>
           </>
         )}
-        {tab === "Export" && (
+        {tab === "export" && (
           <>
-            <Group label="This view, with axes and drawings">
-              <button className="btn btn-sm" disabled={!!saving} onClick={() => void save("png", async () => [await post<Exported>(`/api/audio/${id}/export/png`, viewIn())])}>{saving === "png" && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Picture (PNG)</button>
+            <Group label={tr("This view, with axes and drawings")}>
+              <button className="btn btn-sm" disabled={!!saving} onClick={() => void save("png", async () => [await post<Exported>(`/api/audio/${id}/export/png`, viewIn())])}>{saving === "png" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{tr(" Picture (PNG)")}</button>
             </Group>
-            <Group label={`${sound.recipe.length ? "With your edits" : "Unedited"}, 24-bit${selection ? ", selected time only" : ""}`}>
-              <button className="btn btn-sm" disabled={!!saving} onClick={() => void save("wav", async () => [await post<Exported>(`/api/audio/${id}/export/wav`, { recipe: sound.recipe, t0: selection?.t0, t1: selection?.t1 })])}>{saving === "wav" && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Sound (WAV)</button>
+            <Group label={tr("{0}, 24-bit{1}", sound.recipe.length ? tr("With your edits") : tr("Unedited"), selection ? tr(", selected time only") : "")}>
+              <button className="btn btn-sm" disabled={!!saving} onClick={() => void save("wav", async () => [await post<Exported>(`/api/audio/${id}/export/wav`, { recipe: sound.recipe, t0: selection?.t0, t1: selection?.t1 })])}>{saving === "wav" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{tr(" Sound (WAV)")}</button>
             </Group>
-            <Group label={`File facts, this view and ${plural(inReport.length, "result")}`}>
-              <button className="btn btn-sm btn-primary" disabled={!!saving} onClick={() => void save("report", async () => (await post<{ files: Exported[] }>(`/api/audio/${id}/report`, { results: inReport, view: viewIn() })).files)}>{saving === "report" && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Report (PDF and Markdown)</button>
+            <Group label={tr("File facts, this view and {0}", plural(inReport.length, "result"))}>
+              <button className="btn btn-sm btn-primary" disabled={!!saving} onClick={() => void save("report", async () => (await post<{ files: Exported[] }>(`/api/audio/${id}/report`, { results: inReport, view: viewIn() })).files)}>{saving === "report" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{tr(" Report (PDF and Markdown)")}</button>
             </Group>
           </>
         )}
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <div className="flex w-11 shrink-0 flex-col items-center gap-1 border-r border-line bg-panel py-2" role="toolbar" aria-label="Drawing tools" aria-orientation="vertical">
+        <div className="flex w-11 shrink-0 flex-col items-center gap-1 border-e border-line bg-panel py-2" role="toolbar" aria-label={tr("Drawing tools")} aria-orientation="vertical">
           {TOOLS.map(({ tool: k, label, key, icon: Icon }) => (
             <button key={k} aria-pressed={tool === k} aria-label={label} title={`${label} (${key.toUpperCase()})`} onClick={() => setTool(k)} className={`grid h-8 w-8 place-items-center rounded-md ${tool === k ? "bg-accent/15 text-accent" : "text-muted hover:bg-raised hover:text-fg"}`}>
               <Icon className="h-4 w-4" />
@@ -552,7 +554,7 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
           ))}
           <div className="my-1 h-px w-6 bg-line" />
           {INKS.map((c) => (
-            <button key={c} aria-label={`Ink ${c}`} aria-pressed={ink === c} title="Ink colour" onClick={() => setInk(c)} className="grid h-6 w-6 place-items-center">
+            <button key={c} aria-label={tr("Ink {0}", c)} aria-pressed={ink === c} title={tr("Ink colour")} onClick={() => setInk(c)} className="grid h-6 w-6 place-items-center">
               <span className={`h-3.5 w-3.5 rounded-full ${ink === c ? "outline-2 outline-offset-2 outline-accent" : ""}`} style={{ background: c }} />
             </button>
           ))}
@@ -584,7 +586,7 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
             />
           )}
           {!err && comparing && mode === "both" && (
-            <Plot {...shared} testId="spectrogram-b" picture={pictureB} matrix={matrixB} title={b.jobId ? "B: preparing…" : `B: ${bName}`} selection={selection} onSelect={setSelection} onSeek={player.seek} />
+            <Plot {...shared} testId="spectrogram-b" picture={pictureB} matrix={matrixB} title={b.jobId ? tr("B: preparing…") : `B: ${bName}`} selection={selection} onSelect={setSelection} onSeek={player.seek} />
           )}
           {tracks.map((t) => {
             const it = items.find((i) => i.id === t);
@@ -597,7 +599,7 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
           )}
         </div>
 
-        <div className="flex w-[86px] shrink-0 gap-1.5 border-l border-line bg-panel pt-3 pl-2">
+        <div className="flex w-[86px] shrink-0 gap-1.5 border-s border-line bg-panel pt-3 ps-2">
           <div className="w-[50px] shrink-0">
             <ColourScale lut={lut} lo={lo} hi={hi} />
           </div>
@@ -605,12 +607,12 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
         </div>
 
         {sideOpen && (
-          <aside className="flex w-[330px] shrink-0 flex-col border-l border-line" data-testid="audio-side">
-            <div className="flex shrink-0 border-b border-line px-1" role="tablist" aria-label="Side panel">
-              {([["results", "Results", results.data?.length], ["spectrum", "Spectrum", 0], ["marks", "Drawings", marks.data?.length], ["info", "File", 0], ["exports", "Saved", files.length]] as [SideTab, string, number | undefined][]).map(([k, l, n]) => (
+          <aside className="flex w-[330px] shrink-0 flex-col border-s border-line" data-testid="audio-side">
+            <div className="flex shrink-0 border-b border-line px-1" role="tablist" aria-label={tr("Side panel")}>
+              {([["results", tr("Results"), results.data?.length], ["spectrum", tr("Spectrum"), 0], ["marks", tr("Drawings"), marks.data?.length], ["info", tr("File"), 0], ["exports", tr("Saved"), files.length]] as [SideTab, string, number | undefined][]).map(([k, l, n]) => (
                 <button key={k} role="tab" aria-selected={side === k} onClick={() => setSide(k)} className={`-mb-px border-b-2 px-2 py-2 text-[12.5px] whitespace-nowrap ${side === k ? "border-accent text-accent" : "border-transparent text-muted hover:text-fg"}`}>
                   {l}
-                  {n ? <span className="ml-1 text-xs tabular-nums opacity-80">{n}</span> : null}
+                  {n ? <span className="ms-1 text-xs tabular-nums opacity-80">{n}</span> : null}
                 </button>
               ))}
             </div>
@@ -629,8 +631,8 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
                   ))}
                   {results.data?.length === 0 && Object.keys(running).length === 0 && (
                     <div className="text-[12.5px] text-muted">
-                      <p>Nothing measured yet.</p>
-                      <button className="btn btn-sm mt-3" onClick={() => setTab("Analyse")}>Show the analyses</button>
+                      <p>{tr("Nothing measured yet.")}</p>
+                      <button className="btn btn-sm mt-3" onClick={() => setTab("analyse")}>{tr("Show the analyses")}</button>
                     </div>
                   )}
                 </div>
@@ -667,24 +669,24 @@ const drawable = (r: Result) => r.result.found && ["harmonics", "resampling", "e
 function overlayOf(r: Result | undefined): { marks?: { t: number; label: string }[]; lines?: { f: number; label: string }[] } {
   if (!r || !drawable(r)) return {};
   if (r.kind === "edits") return { marks: r.result.candidates.map((c: { t: number; confidence: string }) => ({ t: c.t, label: `${c.t.toFixed(2)} s, ${c.confidence}` })) };
-  if (r.kind === "resampling") return { lines: [{ f: r.result.cutoff_hz, label: `ends at ${(r.result.cutoff_hz / 1000).toFixed(2)} kHz` }] };
-  return { lines: r.result.partials.map((p: { n: number; freq: number }) => ({ f: p.freq, label: `${p.n}: ${p.freq.toFixed(1)} Hz` })) };
+  if (r.kind === "resampling") return { lines: [{ f: r.result.cutoff_hz, label: tr("ends at {0} kHz", (r.result.cutoff_hz / 1000).toFixed(2)) }] };
+  return { lines: r.result.partials.map((p: { n: number; freq: number }) => ({ f: p.freq, label: tr("{0}: {1} Hz", p.n, p.freq.toFixed(1)) })) };
 }
 
 function NoteModal({ onClose, onSave }: { onClose: () => void; onSave: (text: string) => void }) {
   const [text, setText] = useState("");
   return (
-    <Modal title="Add a note" onClose={onClose} width={420}>
+    <Modal title={tr("Add a note")} onClose={onClose} width={420}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           if (text.trim()) onSave(text.trim());
         }}
       >
-        <input className="input" autoFocus maxLength={200} value={text} onChange={(e) => setText(e.target.value)} aria-label="Note" placeholder="Describe what you hear" />
+        <input className="input" autoFocus maxLength={200} value={text} onChange={(e) => setText(e.target.value)} aria-label={tr("Note")} placeholder={tr("Describe what you hear")} />
         <div className="mt-4 flex justify-end gap-2">
-          <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" disabled={!text.trim()}>Add note</button>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>{tr("Cancel")}</button>
+          <button className="btn btn-primary" disabled={!text.trim()}>{tr("Add note")}</button>
         </div>
       </form>
     </Modal>

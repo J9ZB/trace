@@ -2,10 +2,11 @@ import { useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import type { Selection } from "./Plot";
 import type { OpSchema, Step } from "./types";
+import { tr } from "@/lib/i18n";
 
 export function Group({ label, children, two }: { label: string; children: ReactNode; two?: boolean }) {
   return (
-    <div className="flex flex-col justify-between border-r border-line px-2 last:border-r-0" role="group" aria-label={label}>
+    <div className="flex flex-col justify-between border-e border-line px-2 last:border-e-0" role="group" aria-label={label}>
       <div className={two ? "grid grid-flow-col grid-rows-2 items-center gap-x-2 gap-y-1.5" : "flex min-h-8 flex-wrap items-center gap-2"}>{children}</div>
       <div className="mt-1 text-[10.5px] text-faint">{label}</div>
     </div>
@@ -72,7 +73,7 @@ export function EditForm({ ops, selection, busy, onApply }: { ops: OpSchema[]; s
         if (ok && !busy) onApply({ op: o.op, ...Object.fromEntries(o.params.map((p) => [p.name, Number(text(p))])) });
       }}
     >
-      <select className="input h-7 w-28" aria-label="Edit" value={o.op} onChange={(e) => setOp(e.target.value)}>
+      <select className="input h-7 w-28" aria-label={tr("Edit")} value={o.op} onChange={(e) => setOp(e.target.value)}>
         {ops.map((x) => (
           <option key={x.op} value={x.op}>
             {x.label}
@@ -80,14 +81,14 @@ export function EditForm({ ops, selection, busy, onApply }: { ops: OpSchema[]; s
         ))}
       </select>
       {o.params.map((p) => (
-        <label key={p.name} className="flex items-center gap-1.5 text-[12px] text-muted" title={`${p.min} to ${p.max} ${p.unit}`}>
+        <label key={p.name} className="flex items-center gap-1.5 text-[12px] text-muted" title={tr("{0} to {1} {2}", p.min, p.max, p.unit)}>
           {p.label}
           <input className="input h-7 w-20 tabular-nums" inputMode="decimal" value={text(p)} onChange={(e) => setVals((v) => ({ ...v, [key(p.name)]: e.target.value }))} />
           {p.unit}
         </label>
       ))}
       <button className="btn btn-sm btn-primary" disabled={!ok || busy}>
-        {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Apply
+        {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{tr(" Apply")}
       </button>
     </form>
   );

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { MAP_WORDS } from "@/components/baseMap";
 import { GeoJSONSource, LngLatBounds, Map as MlMap, NavigationControl, ScaleControl, setWorkerUrl, type MapLayerMouseEvent, type StyleSpecification } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -7,6 +8,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 // Point it at the worker file explicitly (Vite copies it into the build).
 setWorkerUrl(new URL(workerUrl, window.location.href).href);
 import type { GpsPoint } from "@/lib/api";
+import { tr } from "@/lib/i18n";
 
 // OpenStreetMap raster tiles (needs internet; markers still show offline on the blank background).
 export const TILES = ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"];
@@ -19,7 +21,7 @@ export const STYLE: StyleSpecification = {
       tiles: TILES,
       tileSize: 256,
       maxzoom: 19,
-      attribution: "© OpenStreetMap contributors",
+      attribution: tr("© OpenStreetMap contributors"),
     },
   },
   layers: [
@@ -38,7 +40,7 @@ export function GpsMap({ points, onSelect, focus, className = "" }: { points: Gp
 
   useEffect(() => {
     if (!el.current) return;
-    const m = new MlMap({ container: el.current, style: STYLE, center: [45, 25], zoom: 2, attributionControl: { compact: true } });
+    const m = new MlMap({ locale: MAP_WORDS, container: el.current, style: STYLE, center: [45, 25], zoom: 2, attributionControl: { compact: true } });
     m.addControl(new NavigationControl({ showCompass: false }), "top-right");
     m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
     map.current = m;
@@ -92,5 +94,5 @@ export function GpsMap({ points, onSelect, focus, className = "" }: { points: Gp
     if (focus && map.current) map.current.flyTo({ center: [focus.lon, focus.lat], zoom: 13 });
   }, [focus]);
 
-  return <div ref={el} className={`overflow-hidden rounded-lg border border-line ${className}`} data-testid="gps-map" />;
+  return <div dir="ltr" ref={el} className={`overflow-hidden rounded-lg border border-line ${className}`} data-testid="gps-map" />;
 }

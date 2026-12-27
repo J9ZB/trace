@@ -5,6 +5,7 @@ import { filesFromDrop, type PickedFile } from "@/features/collect/collectFiles"
 import { formatBytes, plural } from "@/lib/format";
 import { openTaken, takeIn, useIntake, useTaker } from "@/lib/intake";
 import { useCurrentCase } from "@/lib/queries";
+import { tr, tx } from "@/lib/i18n";
 
 const hasFiles = (dt: DataTransfer | null) => !!dt && Array.from(dt.types).includes("Files");
 
@@ -14,7 +15,7 @@ function pasted(list: FileList): PickedFile[] {
   const two = (n: number) => String(n).padStart(2, "0");
   const stamp = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())} ${two(now.getHours())}.${two(now.getMinutes())}.${two(now.getSeconds())}`;
   return Array.from(list).map((f, i) => {
-    const named = /^image\.\w+$/.test(f.name) ? new File([f], `Pasted ${stamp}${i ? ` (${i + 1})` : ""}.${f.name.split(".").pop()}`, { type: f.type, lastModified: f.lastModified }) : f;
+    const named = /^image\.\w+$/.test(f.name) ? new File([f], tr("Pasted {0}{1}.{2}", stamp, i ? ` (${i + 1})` : "", f.name.split(".").pop()), { type: f.type, lastModified: f.lastModified }) : f;
     return { file: named, relativePath: named.name };
   });
 }
@@ -78,8 +79,8 @@ export function DropAnywhere() {
       {over && (
         <div className="pointer-events-none fixed inset-0 z-[90] flex items-end bg-blood/95 p-10" data-testid="drop-overlay">
           <div>
-            <p className="title text-[clamp(64px,11vw,168px)] !leading-[0.86]">Drop to add</p>
-            <p className="mt-9 max-w-xl text-[17px] text-white">Trace keeps a copy and {where || "opens it"}. Your own file stays where it is, unchanged.</p>
+            <p className="title text-[clamp(64px,11vw,168px)] !leading-[0.86]">{tr("Drop to add")}</p>
+            <p className="mt-9 max-w-xl text-[17px] text-white">{tx("Trace keeps a copy and {0}. Your own file stays where it is, unchanged.", where || tr("opens it"))}</p>
           </div>
         </div>
       )}
@@ -97,10 +98,10 @@ function IntakePill() {
       <div className="flex items-center gap-2.5 text-[13px]">
         <Loader2 className="h-4 w-4 shrink-0 animate-spin text-accent" aria-hidden />
         <span className="min-w-0 flex-1 truncate">
-          {storing || !progress ? "Storing and checking…" : `Copying ${plural(progress.total, "file")}, ${formatBytes(progress.bytes)} of ${formatBytes(progress.totalBytes)}`}
-          {waiting > 1 && <span className="text-muted"> ({waiting - 1} more waiting)</span>}
+          {storing || !progress ? tr("Storing and checking…") : tr("Copying {0}, {1} of {2}", plural(progress.total, "file"), formatBytes(progress.bytes), formatBytes(progress.totalBytes))}
+          {waiting > 1 && <span className="text-muted">{tx(" ({0} more waiting)", waiting - 1)}</span>}
         </span>
-        {cancel && <button className="btn btn-ghost btn-sm" onClick={cancel}><X className="h-3.5 w-3.5" /> Stop</button>}
+        {cancel && <button className="btn btn-ghost btn-sm" onClick={cancel}><X className="h-3.5 w-3.5" />{tr(" Stop")}</button>}
       </div>
       <div className="mt-2 h-1 overflow-hidden rounded bg-raised"><div className="h-full bg-accent transition-[width]" style={{ width: `${storing ? 100 : share * 100}%` }} /></div>
     </div>

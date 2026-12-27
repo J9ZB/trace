@@ -5,6 +5,7 @@ import { get, type EvidenceDetail } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
 import { OWN_WINDOW } from "@/lib/ownWindow";
 import { toast, useUi } from "@/lib/stores";
+import { tr } from "@/lib/i18n";
 
 interface Props {
   id: number;
@@ -33,13 +34,13 @@ export function LandmarkButton({ id, frame, disabled }: Props) {
       ui.setOpenEvidence(null);
       navigate(`/landmark?${OWN_WINDOW ? "window=1&" : ""}${q}`);
     } catch (e) {
-      toast.error("Could not open the map", errorMessage(e));
+      toast.error(tr("Could not open the map"), errorMessage(e));
     }
     setBusy(false);
   };
   return (
-    <button className="btn btn-sm" onClick={() => void run()} disabled={busy || disabled} title="Put this on the map">
-      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Satellite className="h-3.5 w-3.5" />} Map
+    <button className="btn btn-sm" onClick={() => void run()} disabled={busy || disabled} title={tr("Put this on the map")}>
+      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Satellite className="h-3.5 w-3.5" />}{tr(" Map")}
     </button>
   );
 }
@@ -54,8 +55,8 @@ export function SunButton({ id, frame, disabled }: Props) {
     navigate(`/sun?evidence=${id}${frame !== null ? `&frame=${frame}` : ""}`);
   };
   return (
-    <button className="btn btn-sm" onClick={go} disabled={disabled} title="Read the time, the date or the place from its shadows">
-      <Sun className="h-3.5 w-3.5" /> Sun and shadow
+    <button className="btn btn-sm" onClick={go} disabled={disabled} title={tr("Read the time, the date or the place from its shadows")}>
+      <Sun className="h-3.5 w-3.5" />{tr(" Sun and shadow")}
     </button>
   );
 }
@@ -63,8 +64,8 @@ export function SunButton({ id, frame, disabled }: Props) {
 export function ReverseButton({ id, frame, disabled }: Props) {
   const setReverse = useUi((s) => s.setReverse);
   return (
-    <button className="btn btn-sm" onClick={() => setReverse({ id, frame })} disabled={disabled} title="Search the web for this picture">
-      <ScanSearch className="h-3.5 w-3.5" /> Reverse search
+    <button className="btn btn-sm" onClick={() => setReverse({ id, frame })} disabled={disabled} title={tr("Search the web for this picture")}>
+      <ScanSearch className="h-3.5 w-3.5" />{tr(" Reverse search")}
     </button>
   );
 }
@@ -72,8 +73,8 @@ export function ReverseButton({ id, frame, disabled }: Props) {
 export function CompareButton({ id, frame, disabled }: Props) {
   const setCompare = useUi((s) => s.setCompare);
   return (
-    <button className="btn btn-sm" onClick={() => setCompare({ a: { id, frame }, b: null })} disabled={disabled} title="Compare with another picture">
-      <Images className="h-3.5 w-3.5" /> Compare
+    <button className="btn btn-sm" onClick={() => setCompare({ a: { id, frame }, b: null })} disabled={disabled} title={tr("Compare with another picture")}>
+      <Images className="h-3.5 w-3.5" />{tr(" Compare")}
     </button>
   );
 }
@@ -81,8 +82,8 @@ export function CompareButton({ id, frame, disabled }: Props) {
 export function Make3dButton({ id, frame, disabled }: Props) {
   const setMaker = useUi((s) => s.setMaker);
   return (
-    <button className="btn btn-sm" onClick={() => setMaker({ id, frame })} disabled={disabled} title="Make a 3D model of something in this picture">
-      <Box className="h-3.5 w-3.5" /> Make 3D
+    <button className="btn btn-sm" onClick={() => setMaker({ id, frame })} disabled={disabled} title={tr("Make a 3D model of something in this picture")}>
+      <Box className="h-3.5 w-3.5" />{tr(" Make 3D")}
     </button>
   );
 }
@@ -91,8 +92,8 @@ export function Make3dButton({ id, frame, disabled }: Props) {
 export function WideButton({ id, disabled }: Omit<Props, "frame">) {
   const setWide = useUi((s) => s.setWide);
   return (
-    <button className="btn btn-sm" onClick={() => setWide(id)} disabled={disabled} title="Join overlapping pictures, or the frames of a turning camera">
-      <GalleryHorizontal className="h-3.5 w-3.5" /> Wide picture
+    <button className="btn btn-sm" onClick={() => setWide(id)} disabled={disabled} title={tr("Join overlapping pictures, or the frames of a turning camera")}>
+      <GalleryHorizontal className="h-3.5 w-3.5" />{tr(" Wide picture")}
     </button>
   );
 }

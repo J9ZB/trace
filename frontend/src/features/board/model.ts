@@ -2,6 +2,7 @@
 
 export type CardType = "media" | "person" | "post" | "link" | "note" | "text" | "map" | "model";
 import { plural } from "@/lib/format";
+import { tr } from "@/lib/i18n";
 
 export interface Card {
   id: string;
@@ -68,18 +69,20 @@ export interface Rect {
 export interface Relation {
   id: string;
   label: string;
+  /** the name a thread got while Trace was in English */
+  english: string;
   color: string;
   style: "solid" | "dashed";
 }
 
 export const RELATIONS: Relation[] = [
-  { id: "related", label: "Related", color: "#94a3b8", style: "solid" },
-  { id: "place", label: "Same place", color: "#f59e0b", style: "solid" },
-  { id: "time", label: "Same time", color: "#3b82f6", style: "solid" },
-  { id: "person", label: "Same person", color: "#a855f7", style: "solid" },
-  { id: "source", label: "Same source", color: "#2dd4bf", style: "solid" },
-  { id: "supports", label: "Supports", color: "#22c55e", style: "solid" },
-  { id: "contradicts", label: "Contradicts", color: "#f43f5e", style: "dashed" },
+  { id: "related", label: tr("Related"), english: "Related", color: "#94a3b8", style: "solid" },
+  { id: "place", label: tr("Same place"), english: "Same place", color: "#f59e0b", style: "solid" },
+  { id: "time", label: tr("Same time"), english: "Same time", color: "#3b82f6", style: "solid" },
+  { id: "person", label: tr("Same person"), english: "Same person", color: "#a855f7", style: "solid" },
+  { id: "source", label: tr("Same source"), english: "Same source", color: "#2dd4bf", style: "solid" },
+  { id: "supports", label: tr("Supports"), english: "Supports", color: "#22c55e", style: "solid" },
+  { id: "contradicts", label: tr("Contradicts"), english: "Contradicts", color: "#f43f5e", style: "dashed" },
 ];
 
 export const COLORS = ["#2dd4bf", "#3b82f6", "#a855f7", "#f43f5e", "#f59e0b", "#22c55e", "#94a3b8"];
@@ -332,20 +335,20 @@ export function sourceBadge(c: Card, info?: CardInfo): string {
   const frame = num(c.data.frame);
   if (frame !== null && info?.kind !== "image") {
     const ms = num(c.data.frame_ms);
-    return `frame from video – ${ms === null ? `#${frame + 1}` : frameTime(ms)}`;
+    return tr("frame from video – {0}", ms === null ? `#${frame + 1}` : frameTime(ms));
   }
-  if (c.data.derived_id) return "saved version";
-  return ({ file: "from device", fb_export: "Facebook export", ig_export: "Instagram export", tiktok_export: "TikTok export", url_capture: "from web capture", ytdlp: "downloaded media", made_3d: "3D model from a picture" } as Record<string, string>)[info?.source ?? "file"] ?? (info?.source ?? "").replace(/_/g, " ");
+  if (c.data.derived_id) return tr("saved version");
+  return ({ file: tr("from device"), fb_export: tr("Facebook export"), ig_export: tr("Instagram export"), tiktok_export: tr("TikTok export"), url_capture: tr("from web capture"), ytdlp: tr("downloaded media"), made_3d: tr("3D model from a picture") } as Record<string, string>)[info?.source ?? "file"] ?? (info?.source ?? "").replace(/_/g, " ");
 }
 
 export function cardTitle(c: Card, info?: CardInfo): string {
   switch (c.type) {
-    case "person": return str(c.data.name) || info?.name || info?.handle || str(c.data.handle) || "Person";
-    case "post": return info?.author || info?.platform || "Post";
-    case "link": return str(c.data.title) || info?.title || str(c.data.url) || info?.url || "Link";
-    case "note": case "text": return str(c.data.text) || (c.type === "note" ? "Empty note" : "Text");
-    case "map": return str(c.data.label) || "Map point";
-    default: return str(c.data.title) || info?.name || "Item";
+    case "person": return str(c.data.name) || info?.name || info?.handle || str(c.data.handle) || tr("Person");
+    case "post": return info?.author || info?.platform || tr("Post");
+    case "link": return str(c.data.title) || info?.title || str(c.data.url) || info?.url || tr("Link");
+    case "note": case "text": return str(c.data.text) || (c.type === "note" ? tr("Empty note") : tr("Text"));
+    case "map": return str(c.data.label) || tr("Map point");
+    default: return str(c.data.title) || info?.name || tr("Item");
   }
 }
 

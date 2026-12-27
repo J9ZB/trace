@@ -3,6 +3,7 @@ import { fmtHz, fmtTime, freqTicks, freqToUnit, niceTicks, unitToFreq, zoomFreq,
 import { hitAnnotation, pickLevel } from "./render";
 import { useLive } from "./store";
 import type { Annotation, Matrix, Shape } from "./types";
+import { tr } from "@/lib/i18n";
 
 export type Tool = "select" | Shape | "erase";
 export interface Selection {
@@ -194,7 +195,7 @@ export function Plot(p: Props) {
     for (const t of tt) if (x(t) > LEFT + 12 && x(t) < size.w - 22) g.fillText(fmtTime(t, step), x(t), h + 16);
     g.textAlign = "right";
     g.textBaseline = "middle";
-    for (const f of ft) g.fillText(f >= 1000 ? `${+(f / 1000).toFixed(3)} kHz` : `${+f.toFixed(2)} Hz`, LEFT - 8, Math.min(h - 6, Math.max(7, y(f))));
+    for (const f of ft) g.fillText(f >= 1000 ? `${+(f / 1000).toFixed(3)} kHz` : tr("{0} Hz", +f.toFixed(2)), LEFT - 8, Math.min(h - 6, Math.max(7, y(f))));
     g.textAlign = "left";
     g.textBaseline = "alphabetic";
   }, [size, w, h, x, y, view, scale, picture, p.grid, p.lines, p.marks, p.selection, p.annotations, p.color, draft, tool]);
@@ -263,12 +264,12 @@ export function Plot(p: Props) {
   };
 
   return (
-    <div className="relative min-h-0 flex-1" ref={box}>
+    <div dir="ltr" className="relative min-h-0 flex-1" ref={box}>
       <canvas
         ref={canvas}
         data-testid={p.testId}
         role="img"
-        aria-label="Spectrogram: time across, frequency up, level as colour"
+        aria-label={tr("Spectrogram: time across, frequency up, level as colour")}
         className={`absolute inset-0 h-full w-full touch-none ${tool === "erase" ? "cursor-pointer" : "cursor-crosshair"}`}
         onPointerDown={(e) => {
           if (e.button > 1) return;
@@ -285,7 +286,7 @@ export function Plot(p: Props) {
         onPointerLeave={() => useLive.getState().set({ cursor: null })}
       />
       <Playhead view={view} width={w} bottom={BOTTOM} />
-      <div className="pointer-events-none absolute top-2 left-[72px] max-w-[60%] truncate rounded bg-black/70 px-2 py-1 text-xs text-fg">{p.title}</div>
+      <div className="pointer-events-none absolute top-2 start-[72px] max-w-[60%] truncate rounded bg-black/70 px-2 py-1 text-xs text-fg">{p.title}</div>
       {p.children}
     </div>
   );
@@ -305,15 +306,15 @@ export function ColourScale({ lut, lo, hi }: { lut: number[][]; lo: number; hi: 
   const pos = db === null ? null : Math.min(1, Math.max(0, (db - lo) / (hi - lo)));
   return (
     <div className="flex h-full flex-col" data-testid="colour-scale">
-      <div className="relative ml-1 w-3.5 flex-1 rounded-sm" style={{ background: `linear-gradient(to top, ${stops})` }}>
+      <div className="relative ms-1 w-3.5 flex-1 rounded-sm" style={{ background: `linear-gradient(to top, ${stops})` }}>
         {niceTicks(lo, hi, 6).map((v) => (
-          <span key={v} className="absolute left-5 -translate-y-1/2 text-[11px] whitespace-nowrap text-muted tabular-nums" style={{ bottom: `calc(${((v - lo) / (hi - lo)) * 100}% - 12px)` }}>
+          <span key={v} className="absolute start-5 -translate-y-1/2 text-[11px] whitespace-nowrap text-muted tabular-nums" style={{ bottom: `calc(${((v - lo) / (hi - lo)) * 100}% - 12px)` }}>
             {v}
           </span>
         ))}
-        {pos !== null && <span className="absolute -left-1 h-0.5 w-5 bg-white" style={{ bottom: `${pos * 100}%` }} />}
+        {pos !== null && <span className="absolute -start-1 h-0.5 w-5 bg-white" style={{ bottom: `${pos * 100}%` }} />}
       </div>
-      <div className="h-6 pt-1.5 text-center text-[11px] text-faint">dBFS</div>
+      <div className="h-6 pt-1.5 text-center text-[11px] text-faint">{tr("dBFS")}</div>
     </div>
   );
 }
