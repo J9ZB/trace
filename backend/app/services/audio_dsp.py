@@ -189,7 +189,7 @@ def spectrogram(r: Reader, *, win: int, window_name: str, overlap: float, t0: fl
                 acc[c_ok] = np.maximum(acc[c_ok], np.maximum.reduceat(v, starts, axis=0))
             else:
                 acc[c_ok] += np.add.reduceat(v, starts, axis=0, dtype=np.float64)
-            cnt[c_ok] += np.diff(np.append(starts, v.shape[0]))
+            cnt[c_ok] += np.diff(np.append(starts, v.shape[0])).astype(np.int64)
         # columns without a frame of their own show the nearest frame
         first, end = np.searchsorted(near_k, [kk[0], kk[-1] + 1])
         if end > first:
