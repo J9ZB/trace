@@ -93,6 +93,7 @@ case.db-*
 !frontend/public/**
 !frontend/src/**
 !docs/**
+!website/public/img/**
 # Platform "Download your information" exports and other personal data dumps
 facebook-*/
 instagram-*/
@@ -104,3 +105,6 @@ private/
 # Offline models fetched by scripts/get-models.ps1
 /tools/tessdata/
 /models/
+
+# The built website (website/)
+website/dist/

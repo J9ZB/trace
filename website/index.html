@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trace: find out where a photo was taken</title>
+<meta name="description" content="Trace is a free Windows app that helps you find out where and when a photo, video or sound was made. It runs on your own PC, with no account.">
+<meta name="theme-color" content="#120306">
+<meta property="og:title" content="Trace: find out where it was taken">
+<meta property="og:description" content="A free Windows app that checks photos, videos and sound on your own PC.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://usetrace.pages.dev/">
+<meta property="og:image" content="https://usetrace.pages.dev/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://usetrace.pages.dev/">
+<link rel="icon" href="/trace.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="lamp">
+  <div class="glow" aria-hidden="true">
+    <svg><svg x="76%" y="44%" overflow="visible"><g class="rings dim"></g></svg></svg>
+    <svg class="lit"><svg x="76%" y="44%" overflow="visible"><g class="rings"></g></svg></svg>
+  </div>
+  <header>
+    <a class="name" href="/"><img src="/trace.svg" alt="" width="34" height="34">Trace</a>
+    <nav>
+      <a href="#try">Try it</a>
+      <a href="https://github.com/J9ZB/trace">GitHub</a>
+    </nav>
+  </header>
+  <div class="open">
+    <h1>Find out where it was taken.</h1>
+    <p>Trace checks photos, videos and sound on your own PC. Free, no account.</p>
+    <div class="go">
+      <a class="btn" href="https://github.com/J9ZB/trace/releases/latest/download/Trace-windows.zip">Download for Windows</a>
+      <a class="quiet" href="https://github.com/J9ZB/trace">See the code</a>
+    </div>
+  </div>
+</div>
+
+<main id="main">
+  <figure class="screen">
+    <img src="/img/home.webp" width="1440" height="900" alt="The start screen of Trace: drop a file to start, with all tools listed below.">
+  </figure>
+
+  <section id="try" class="try">
+    <div class="head">
+      <h2>Which country is it?</h2>
+      <p>Pick what you can see in a photo. The percentages come from the same calculation Trace uses. The app knows many more clues, from money to phone codes.</p>
+    </div>
+    <div class="desk">
+      <div id="clues" class="clues"></div>
+      <div class="map">
+        <svg id="world" role="img" aria-label="World map. Brighter countries are more likely."></svg>
+        <div class="answer">
+          <p id="best" class="best" aria-live="polite"></p>
+          <ol id="rows"></ol>
+          <p class="small">An estimate, not proof.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sun">
+    <img src="/img/sun.webp" width="858" height="812" loading="lazy" alt="Sun and shadow screen: the sun's path drawn over a satellite picture of a pyramid, with the length of the shadow.">
+    <div>
+      <h2>Read the shadows</h2>
+      <p>Give Trace a place and a time, and it shows where the sun stood and how long the shadows were. It also works backwards: from a shadow to the time, the date or the possible places.</p>
+    </div>
+  </section>
+
+  <section class="hills">
+    <div>
+      <h2>Match the hills</h2>
+      <p>Trace draws the skyline from any spot on earth using real height data. Lay it over your photo and see if the mountains line up.</p>
+    </div>
+    <img src="/img/terrain.webp" width="868" height="454" loading="lazy" alt="Terrain screen: a 3D model of the mountains near Zermatt with two viewpoints on it.">
+  </section>
+
+  <section class="closer">
+    <div class="pair">
+      <img src="/img/mug.webp" width="1200" height="1200" loading="lazy" alt="A red mug with a pale stripe.">
+      <img class="over" src="/img/mug-edges.webp" width="1200" height="1200" loading="lazy" alt="The same mug as white outlines on black.">
+      <span class="cut" aria-hidden="true"></span>
+      <input id="wipe" type="range" min="0" max="100" value="52" aria-label="Move the line between the photo and its edges">
+    </div>
+    <div class="say">
+      <h2>Look closer</h2>
+      <p>Zoom, sharpen, straighten a sign, or pull out the edges. Your original file is never changed. Drag the line to compare.</p>
+      <h3>Then turn it around</h3>
+      <p>Trace can build a 3D model from one photo, on your own graphics card. The sides the photo doesn't show are guessed.</p>
+      <img src="/img/model.webp" width="1294" height="790" loading="lazy" alt="The mug as a 3D model in Trace.">
+    </div>
+  </section>
+
+  <section class="also">
+    <h2>Also in Trace</h2>
+    <dl>
+      <div><dt>Metadata</dt><dd>Camera, date and location of many files at once.</dd></div>
+      <div><dt>Text search</dt><dd>Finds words in pictures and videos.</dd></div>
+      <div><dt>Sound</dt><dd>See a recording, filter out noise, and check it for 50 or 60 Hz mains hum.</dd></div>
+      <div><dt>Reverse image search</dt><dd>Google Lens, Yandex, Bing and TinEye, for a whole picture or a part.</dd></div>
+      <div><dt>Editing checks</dt><dd>Hints that a photo was changed or made with AI.</dd></div>
+      <div><dt>Browser</dt><dd>Saves a web page with its date and address.</dd></div>
+      <div><dt>Board and timeline</dt><dd>Connect photos, places and notes, then save a PDF report.</dd></div>
+      <div><dt>Practice</dt><dd>Keeps your clues for Sofia Santos's OSINT exercises and shows how far off you were.</dd></div>
+      <div><dt>Arabic</dt><dd>The whole app in Arabic, right to left. Switch in the settings.</dd></div>
+    </dl>
+  </section>
+
+  <section class="before">
+    <h2>Before you download</h2>
+    <div class="facts">
+      <p><strong>Windows 10 or 11, 64-bit.</strong> The download is 217 MB. Unpack it and start Trace.exe. 3D models need a graphics card and about 7 GB more.</p>
+      <p><strong>Windows may show a blue warning,</strong> because the app isn't signed. Choose More info, then Run anyway. The code is public if you want to check it first.</p>
+      <p><strong>Results are hints.</strong> Trace shows how it got to each one. Check them before you rely on them.</p>
+    </div>
+    <div class="go">
+      <a class="btn" href="https://github.com/J9ZB/trace/releases/latest/download/Trace-windows.zip">Download for Windows</a>
+      <a class="quiet" href="https://github.com/J9ZB/trace/releases">All versions</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Made by ~rax with the help of AI tools.</p>
+  <p><a href="https://github.com/J9ZB/trace/issues">Report a problem or share an idea</a> <a href="https://github.com/J9ZB/trace/blob/main/LICENSE">Licence: AGPL-3.0</a></p>
+</footer>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

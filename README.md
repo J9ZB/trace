@@ -3,6 +3,8 @@
 **Find out where, when and how a photo, video or sound was made.** A free Windows program for OSINT practice and open source
 research. Your files stay on your PC. English and Arabic.
 
+**[Website](https://usetrace.pages.dev)** · **[Download for Windows](https://github.com/J9ZB/trace/releases/latest)**
+
 ![The start screen of Trace](docs/pictures/home.png)
 
 ## What you can do with it
