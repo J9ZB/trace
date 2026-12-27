@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shutil
 import sqlite3
+import subprocess
 import zipfile
 from collections.abc import Callable
 from pathlib import Path
@@ -42,13 +43,15 @@ def test_nothing_in_a_saved_page_runs(client: TestClient, open_case: dict, tmp_p
 def test_which_answers_may_be_shown_as_they_are() -> None:
     for plain in ("image/png", "video/mp4", "audio/x-wav", "application/pdf", "text/plain; charset=utf-8"):
         assert safety.policy_for("/api/x", plain) is None
-    for other in ("text/html", "image/svg+xml", "application/xml", "text/htmlx", "", "image/pngx/html"):
+    for other in ("text/html", "image/svg+xml", "application/xml", "text/htmlx", "", "image/pngx/html",
+                  "image/png;,text/html", "audio/x;x,text/html", "text/plain; charset=utf-8,text/html", "image/foo+xml"):
         assert safety.policy_for("/api/x", other) == safety.FILE_POLICY
     assert "script-src 'self'" in (safety.policy_for("/", "text/html") or "")
 
 
 @pytest.mark.parametrize("path", ["../x", "evidence/../../x", "C:/x", "C:x", "/x", "\\x", "//server/share/x",
-                                  "\\\\server\\share\\x", "evidence\\..\\..\\x", "a:stream", ""])
+                                  "\\\\server\\share\\x", "evidence\\..\\..\\x", "a:stream", "",
+                                  "evidence/.. /x", "evidence/.../x"])
 def test_paths_that_leave_the_folder(path: str) -> None:
     assert not safety.is_inside(path)
     assert not case_archive._safe_member(path)
@@ -79,12 +82,16 @@ def _export(client: TestClient, tmp_path: Path, change: Callable[[sqlite3.Connec
     "UPDATE evidence SET stored_path = '//127.0.0.1/share/x.jpg'",
     "UPDATE evidence SET stored_path = '../../secret.txt'",
     "UPDATE evidence SET stored_path = 'case.db'",
+    "UPDATE evidence SET sha256 = '../../../victim'",
+    "UPDATE case_info SET slug = '../../x'",
+    "ALTER TABLE evidence RENAME TO Evidence2; ALTER TABLE Evidence2 RENAME TO Evidence; "
+    "UPDATE Evidence SET stored_path = '../x'",
     "CREATE TRIGGER t AFTER INSERT ON evidence BEGIN UPDATE evidence SET stored_path = '../x'; END",
 ])
 def test_a_project_that_reaches_outside_is_refused(client: TestClient, open_case: dict, fixtures_basic: list[Path],
                                                    tmp_path: Path, sql: str) -> None:
     wait_job(client, client.post("/api/evidence/import-paths", json={"paths": [str(fixtures_basic[0])]}).json())
-    bad = _export(client, tmp_path, lambda con: con.execute(sql) and None)
+    bad = _export(client, tmp_path, lambda con: con.executescript(sql) and None)
     into = tmp_path / "into"
     with pytest.raises(CaseError, match="so it was not opened"):
         case_archive.import_case_archive(bad, into)
@@ -132,3 +139,21 @@ def test_scripts_are_sent_as_scripts() -> None:
 
     for name in ("a.js", "a.mjs"):
         assert mimetypes.guess_type(name)[0] == "text/javascript"
+
+
+def test_a_playlist_cannot_make_ffmpeg_open_other_files(tmp_path: Path) -> None:
+    from app.services import tools
+
+    seg = tmp_path / "seg.ts"
+    subprocess.run([tools.tool("ffmpeg"), "-v", "error", "-f", "lavfi", "-i", "testsrc=d=1:s=64x64", str(seg)],
+                   check=True)
+    assert tools.ffprobe(seg)["streams"]
+    lists = {"a.m3u8": "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\nseg.ts\n#EXT-X-ENDLIST\n",
+             "a.ffconcat": "ffconcat version 1.0\nfile seg.ts\n"}
+    for name, text in lists.items():
+        (tmp_path / name).write_text(text)
+        plain = subprocess.run([tools.tool("ffprobe"), "-v", "error", "-show_streams", str(tmp_path / name)],
+                               capture_output=True)
+        assert b"codec_name" in plain.stdout, "without the list of allowed kinds FFmpeg does follow it"
+        with pytest.raises(RuntimeError):
+            tools.ffprobe(tmp_path / name)

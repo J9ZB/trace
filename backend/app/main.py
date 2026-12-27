@@ -69,7 +69,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     case_mod.close_case()
 
 
-# Windows reads these from the registry, where they are often plain text or missing. Then the maps stay empty.
+# Windows reads these from the registry, where they are often plain text or missing. Then lines and shapes on
+# the maps are missing.
 for ending in (".js", ".mjs"):
     mimetypes.add_type("text/javascript", ending)
 

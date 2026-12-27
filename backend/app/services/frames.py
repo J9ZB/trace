@@ -15,7 +15,7 @@ from typing import Any
 
 import numpy as np
 
-from app.services.tools import _run, tool
+from app.services.tools import MEDIA_ONLY, _run, tool
 
 INDEX_VERSION = 1
 _locks: dict[str, threading.Lock] = {}
@@ -33,7 +33,7 @@ def _lock(key: str) -> threading.Lock:
 
 def build_index(path: Path) -> dict[str, Any]:
     """Timestamps of every video frame (seconds from the stream start), plus stream facts."""
-    probe = _run([tool("ffprobe"), "-v", "error", "-select_streams", "v:0", "-show_entries",
+    probe = _run([tool("ffprobe"), "-v", "error", *MEDIA_ONLY, "-select_streams", "v:0", "-show_entries",
                   "stream=width,height,r_frame_rate,avg_frame_rate,start_time,duration,codec_name,nb_frames:"
                   "stream_side_data=rotation", "-of", "json", str(path)], timeout=120)
     if probe.returncode != 0:
@@ -42,7 +42,7 @@ def build_index(path: Path) -> dict[str, Any]:
     if not streams:
         raise FrameError("No video stream in this file")
     st = streams[0]
-    proc = _run([tool("ffprobe"), "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time",
+    proc = _run([tool("ffprobe"), "-v", "error", *MEDIA_ONLY, "-select_streams", "v:0", "-show_entries", "packet=pts_time",
                  "-of", "csv=p=0", str(path)], timeout=900)
     if proc.returncode != 0:
         raise FrameError(f"ffprobe could not read the packet index: {proc.stderr.decode(errors='replace')[:300]}")
@@ -119,7 +119,7 @@ def extract_frame(path: Path, idx: dict[str, Any], n: int) -> np.ndarray:
     prev_gap = t - times[n - 1] if n > 0 else 1.0
     ss = max(0.0, t - min(0.001, prev_gap / 4))
     w, h = int(idx["width"]), int(idx["height"])
-    proc = _run([tool("ffmpeg"), "-v", "error", "-noautorotate", "-ss", f"{ss:.6f}", "-i", str(path), "-an",
+    proc = _run([tool("ffmpeg"), "-v", "error", "-noautorotate", "-ss", f"{ss:.6f}", *MEDIA_ONLY, "-i", str(path), "-an",
                  "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], timeout=300)
     if proc.returncode != 0 or len(proc.stdout) < w * h * 3:
         raise FrameError(f"ffmpeg could not decode frame {n}: {proc.stderr.decode(errors='replace').strip()[:300]}")
