@@ -7,6 +7,7 @@ import { formatTime } from "@/lib/time";
 import { Thumb } from "@/components/evidence";
 import { plural } from "@/lib/format";
 import { tr, tx } from "@/lib/i18n";
+import { safeUrl } from "@/lib/safeUrl";
 
 export const KIND_LABEL: Record<string, string> = {
   post: tr("Post"),
@@ -71,7 +72,7 @@ export function PostCard({ p }: { p: Post }) {
       )}
       {p.post_url && (
         <div className="border-t border-line px-4 py-2 text-xs">
-          <a className="mono flex items-center gap-1 truncate text-muted hover:text-accent" href={p.post_url} target="_blank" rel="noreferrer noopener">
+          <a className="mono flex items-center gap-1 truncate text-muted hover:text-accent" href={safeUrl(p.post_url) ?? undefined} target="_blank" rel="noreferrer noopener">
             <ExternalLink className="h-3 w-3 shrink-0" /> {p.post_url}
           </a>
         </div>

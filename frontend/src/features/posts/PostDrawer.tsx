@@ -15,6 +15,7 @@ import { ErrorState, Loading } from "@/components/ui";
 import { JsonTree, Thumb } from "@/components/evidence";
 import { KIND_LABEL } from "./PostCard";
 import { tr, tx } from "@/lib/i18n";
+import { safeUrl } from "@/lib/safeUrl";
 
 export function PostDrawer() {
   const id = useUi((s) => s.openPost);
@@ -65,10 +66,10 @@ function Body({ id }: { id: number }) {
               <dd>{p.posted_at_utc ? <span className="mono">{formatTime(p.posted_at_utc, zone)}</span> : "—"}<div className="text-xs text-faint">{p.posted_time_source}{p.posted_time_input ? tr(" · typed: {0}", p.posted_time_input) : ""}</div></dd>
               <dt className="text-muted">{tr("Account")}</dt>
               <dd>{p.account ? `@${p.account.handle}${p.account.display_name ? ` · ${p.account.display_name}` : ""}` : "—"}</dd>
-              {p.post_url && (<><dt className="text-muted">{tr("URL")}</dt><dd><a className="mono flex items-center gap-1 break-all text-accent" href={p.post_url} target="_blank" rel="noreferrer noopener">{p.post_url}<ExternalLink className="h-3 w-3 shrink-0" /></a></dd></>)}
+              {p.post_url && (<><dt className="text-muted">{tr("URL")}</dt><dd><a className="mono flex items-center gap-1 break-all text-accent" href={safeUrl(p.post_url) ?? undefined} target="_blank" rel="noreferrer noopener">{p.post_url}<ExternalLink className="h-3 w-3 shrink-0" /></a></dd></>)}
               {p.hashtags.length > 0 && (<><dt className="text-muted">{tr("Hashtags")}</dt><dd>{p.hashtags.map((h) => <span key={h} className="chip me-1 bg-raised">#{h}</span>)}</dd></>)}
               {p.mentions.length > 0 && (<><dt className="text-muted">{tr("Mentions")}</dt><dd>{p.mentions.map((h) => <span key={h} className="chip me-1 bg-raised">@{h}</span>)}</dd></>)}
-              {p.links.length > 0 && (<><dt className="text-muted">{tr("Links")}</dt><dd className="space-y-0.5">{p.links.map((l) => <a key={l} className="mono block break-all text-xs text-accent" href={l} target="_blank" rel="noreferrer noopener">{l}</a>)}</dd></>)}
+              {p.links.length > 0 && (<><dt className="text-muted">{tr("Links")}</dt><dd className="space-y-0.5">{p.links.map((l) => <a key={l} className="mono block break-all text-xs text-accent" href={safeUrl(l) ?? undefined} target="_blank" rel="noreferrer noopener">{l}</a>)}</dd></>)}
               {p.place && (<><dt className="text-muted">{tr("Place")}</dt><dd className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5 text-accent" />{p.place.name}{p.place.lat != null && <span className="mono text-faint"> · {p.place.lat.toFixed(5)}, {p.place.lon?.toFixed(5)}</span>}</dd></>)}
               <dt className="text-muted">{tr("Source")}</dt>
               <dd className="min-w-0 text-muted">{SOURCE_LABEL[p.source] ?? p.source}<div className="mono text-xs break-all text-faint">{p.source_ref}</div></dd>

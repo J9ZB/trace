@@ -50,7 +50,7 @@ function Walk() {
     else setN(Math.max(0, n + by));
   }, [n, end]);
 
-  useEffect(() => navigate(step.path, { replace: true }), [navigate, step.path]); // Back does not go through the whole tour
+  useEffect(() => void navigate(step.path, { replace: true }), [navigate, step.path]); // Back does not go through the whole tour
   useEffect(() => card.current?.focus(), [n]);
 
   // The screen loads and moves while it is explained, so the place of the lit part is read again and again.

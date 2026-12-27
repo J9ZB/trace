@@ -15,12 +15,12 @@ import os
 import tempfile
 import zipfile
 from datetime import UTC, datetime
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Any
 
 from sqlmodel import Session, create_engine, select
 
-from app.core import config
+from app.core import config, safety
 from app.core.case import DB_NAME, CaseContext, CaseError, slugify, unique_folder
 from app.core.hashing import hash_file
 from app.core.jobs import JobContext
@@ -103,8 +103,8 @@ def export_case(ctx: CaseContext, job: JobContext | None = None) -> dict[str, An
 
 
 def _safe_member(name: str) -> bool:
-    p = PurePosixPath(name)
-    return not (p.is_absolute() or ".." in p.parts or ":" in name or name.startswith(("/", "\\")))
+    """The database, or a file in one of the folders that an export holds."""
+    return name == DB_NAME or (safety.is_inside(name) and "\\" not in name and name.split("/")[0] in INCLUDE_DIRS)
 
 
 def import_case_archive(archive: Path, dest_root: Path | None = None,
@@ -131,6 +131,8 @@ def import_case_archive(archive: Path, dest_root: Path | None = None,
         bad = [n for n in names if not _safe_member(n)]
         if bad:
             raise CaseError(f"Archive contains unsafe paths: {bad[:5]}")
+        if not safety.fits(zf, root):
+            raise CaseError("There is not enough free space on the disk to unpack this")
 
         case_meta = manifest.get("case", {})
         folder = unique_folder(root, slugify(case_meta.get("slug") or case_meta.get("name") or "case"))
@@ -164,6 +166,8 @@ def import_case_archive(archive: Path, dest_root: Path | None = None,
             # 2. every evidence row's original matches its recorded sha256
             engine = create_engine(f"sqlite:///{(folder / DB_NAME).as_posix()}")
             try:
+                if problem := safety.project_problem(engine):
+                    raise CaseError(problem)
                 with Session(engine) as s:
                     rows = list(s.exec(select(Evidence)))
                     case_row = s.exec(select(Case)).first()

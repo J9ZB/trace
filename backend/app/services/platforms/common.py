@@ -16,6 +16,8 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from app.core import safety
+
 PLATFORMS = ("facebook", "instagram", "tiktok")
 SOURCE_FOR = {"facebook": "fb_export", "instagram": "ig_export", "tiktok": "tiktok_export"}
 LABEL = {"facebook": "Facebook", "instagram": "Instagram", "tiktok": "TikTok"}
@@ -246,12 +248,14 @@ def safe_extract(zip_path: Path, dest: Path) -> None:
     except zipfile.BadZipFile as exc:
         raise ExportError(f"Not a readable zip file: {exc}") from exc
     with zf:
+        if not safety.fits(zf, dest):
+            raise ExportError("There is not enough free space on the disk to unpack this")
         for info in zf.infolist():
             name = info.filename.replace("\\", "/")
             if info.is_dir():
                 continue
-            target = (dest / name).resolve()
-            if dest not in target.parents:
+            target = dest / name
+            if not safety.is_inside(name):
                 raise ExportError(f"Unsafe path in zip, refusing to extract: {info.filename}")
             target.parent.mkdir(parents=True, exist_ok=True)
             with zf.open(info) as src, open(target, "wb") as out:

@@ -26,4 +26,6 @@ Windows PC, needs no account, and speaks English and Arabic.
 - 3D models need a graphics card and a separate download of about 7 GB.
 - Estimates are estimates. "Edited", "made with AI" and "this country" are hints with a percentage, not proof.
 
+Made by J9ZB with the help of AI tools.
+
 Licence: AGPL-3.0. Parts by others are listed in `THIRD_PARTY.md`.

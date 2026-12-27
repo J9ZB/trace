@@ -10,6 +10,7 @@ import { errorMessage, plural } from "@/lib/format";
 import { formatTime, offsetLabel } from "@/lib/time";
 import { Field, Loading, PageHeader, Section } from "@/components/ui";
 import { tr, tx } from "@/lib/i18n";
+import { safeUrl } from "@/lib/safeUrl";
 
 export function SessionPage() {
   const { data: c } = useCurrentCase();
@@ -195,7 +196,7 @@ function AccountRowView({ a, onCurrent, busy }: { a: AccountRow; onCurrent: (id:
         <div className="truncate"><span className="font-medium"><bdi>@{a.handle}</bdi></span>{a.display_name && <span className="text-muted"> · <bdi>{a.display_name}</bdi></span>} <span className="chip ms-1 bg-raised text-xs text-muted">{platformLabel(a.platform)}</span>{a.current && <span className="chip ms-1 bg-accent/12 text-xs text-accent">{tr("looking at now")}</span>}</div>
         <div className="text-xs text-faint">
           <Link className="hover:text-accent" to={`/library?view=posts&account=${a.id}`}>{plural(a.post_count, "post")}</Link> · <Link className="hover:text-accent" to={`/library?account=${a.id}`}>{plural(a.evidence_count, "file")}</Link> · <Link className="hover:text-accent" to={`/library?view=captures&account=${a.id}`}>{plural(a.capture_count, "saved page")}</Link>
-          {a.profile_url && <> · <a className="mono hover:text-accent" href={a.profile_url} target="_blank" rel="noreferrer noopener">{a.profile_url}</a></>}
+          {a.profile_url && <> · <a className="mono hover:text-accent" href={safeUrl(a.profile_url) ?? undefined} target="_blank" rel="noreferrer noopener">{a.profile_url}</a></>}
           {a.notes && <> · {a.notes}</>}
         </div>
       </div>

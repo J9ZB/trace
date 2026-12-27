@@ -9,7 +9,8 @@ import { get, type CaptureRecord, type LibraryItem, type Post } from "@/lib/api"
 import { plural } from "@/lib/format";
 import { useDisplayZone } from "@/lib/queries";
 import { formatTime } from "@/lib/time";
-import { safeUrl, type CardType } from "./model";
+import type { CardType } from "./model";
+import { safeUrl } from "@/lib/safeUrl";
 import { tr, tx } from "@/lib/i18n";
 
 export interface NewCard {

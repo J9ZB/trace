@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addToGroup, align, bounds, copyPart, counts, diff, distribute, emptySnap, frameTime, freeNear, groupCards, groupRect, insideFile, matches, pastePart, placeBlock, removeItems, safeUrl, threadPath, type Card, type Snap } from "./model";
+import { addToGroup, align, bounds, copyPart, counts, diff, distribute, emptySnap, frameTime, freeNear, groupCards, groupRect, insideFile, matches, pastePart, placeBlock, removeItems, threadPath, type Card, type Snap } from "./model";
+import { safeUrl } from "@/lib/safeUrl";
 import { buildSvg, plainNote, wrap } from "./exportSvg";
 
 const card = (id: string, x: number, y: number, p: Partial<Card> = {}): Card => ({ id, type: "note", ref_id: null, x, y, w: 100, h: 50, data: { text: id }, ...p });

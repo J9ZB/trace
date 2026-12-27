@@ -18,7 +18,7 @@ from sqlalchemy import Engine, event
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session, create_engine, select
 
-from app.core import config
+from app.core import config, safety
 from app.core.ws import hub
 from app.models import Case
 
@@ -80,9 +80,12 @@ class CaseContext:
         self.db_path = self.root / DB_NAME
         if not self.db_path.exists():
             raise CaseError(f"Not a Trace project folder (no {DB_NAME}): {self.root}")
+        self.engine = _engine_for(self.db_path)
+        if problem := safety.project_problem(self.engine):
+            self.engine.dispose()
+            raise CaseError(problem)
         for sub in SUBDIRS:
             (self.root / sub).mkdir(parents=True, exist_ok=True)
-        self.engine = _engine_for(self.db_path)
         migrate(self.engine)
         self.audit = AuditLogger(self)
 

@@ -16,6 +16,7 @@ def _no_edge(exc: Exception) -> bool:
 def launch(pw: Any, **options: Any) -> Any:
     from playwright.sync_api import Error
 
+    options.setdefault("chromium_sandbox", True)  # Playwright leaves it off, and captures open pages of strangers
     try:
         return pw.chromium.launch(**options)
     except Error as exc:

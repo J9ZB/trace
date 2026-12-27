@@ -14,6 +14,7 @@ import { JobProgress } from "@/components/JobProgress";
 import { AnalysisFollowup } from "./AnalysisFollowup";
 import { caseUrl } from "@/lib/caseSwitch";
 import { tr, tx } from "@/lib/i18n";
+import { safeUrl } from "@/lib/safeUrl";
 
 type Stage = { kind: "idle" } | { kind: "running"; jobId: string } | { kind: "done"; result: CaptureResult } | { kind: "error"; message: string };
 
@@ -165,7 +166,7 @@ export function CaptureCard({ c, compact = false }: { c: CaptureRecord; compact?
             )}
             {(ids.media ?? []).map((m) => <button key={m} className="btn btn-sm" onClick={() => open(m)}>{tx("Media #{0}", m)}</button>)}
             {!compact && (
-              <a className="btn btn-sm btn-ghost" href={c.final_url || c.url} target="_blank" rel="noreferrer noopener">
+              <a className="btn btn-sm btn-ghost" href={safeUrl(c.final_url || c.url) ?? undefined} target="_blank" rel="noreferrer noopener">
                 <ExternalLink className="h-3.5 w-3.5" />{tr(" Open live page")}
               </a>
             )}

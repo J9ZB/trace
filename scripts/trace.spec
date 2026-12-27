@@ -7,7 +7,8 @@ ROOT = Path(SPECPATH).parent
 APP = ROOT / "backend" / "app"
 
 datas = [
-    (str(APP / "migrations"), "app/migrations"),
+    # only the sources: the compiled copies carry the folder names of this PC
+    *((str(p), str(Path("app") / p.parent.relative_to(APP))) for p in (APP / "migrations").rglob("*") if p.is_file() and "__pycache__" not in p.parts),
     (str(APP / "services" / "browser_bar.js"), "app/services"),
     (str(APP / "core" / "arabic.json"), "app/core"),
     (str(ROOT / "frontend" / "dist"), "frontend/dist"),

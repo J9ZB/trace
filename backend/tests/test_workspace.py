@@ -157,7 +157,11 @@ def test_only_this_pc_may_ask(ready: TestClient) -> None:
         with pytest.raises(WebSocketDisconnect), ready.websocket_connect("/api/ws", headers=bad):
             pass
     assert ready.get("/api/cases/current").json()
-    assert ready.get("/api/jobs", headers={"Origin": "http://localhost:5173"}).status_code == 200
+    page = {"Host": "localhost:5173", "Origin": "http://localhost:5173", "Sec-Fetch-Site": "same-origin"}
+    assert ready.get("/api/jobs", headers=page).status_code == 200
+    assert ready.get("/api/jobs", headers={**page, "Origin": "http://localhost:3000"}).status_code == 403
+    for site in ("cross-site", "same-site"):  # a link on another website, a picture tag, another local program
+        assert ready.get("/api/jobs", headers={"Sec-Fetch-Site": site}).status_code == 403
 
 
 def test_a_job_cancelled_while_waiting_tidies_up() -> None:

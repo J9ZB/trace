@@ -66,7 +66,7 @@ _renders = _Lru(6)
 
 def original_path(ctx: CaseContext, ev: Evidence) -> Path:
     p = (ctx.root / ev.stored_path).resolve()
-    if not p.is_file():
+    if not p.is_file() or ctx.originals.resolve() not in p.parents:
         raise ViewerError("The stored original is missing from the project folder")
     return p
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import mimetypes
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -46,7 +47,7 @@ from app.api import (
     where,
 )
 from app.core import case as case_mod
-from app.core import paths
+from app.core import paths, safety
 from app.core.config import APP_NAME, APP_VERSION
 from app.core.jobs import manager
 from app.core.ws import hub
@@ -68,7 +69,12 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     case_mod.close_case()
 
 
-app = FastAPI(title=APP_NAME, version=APP_VERSION, lifespan=lifespan)
+# Windows reads these from the registry, where they are often plain text or missing. Then the maps stay empty.
+for ending in (".js", ".mjs"):
+    mimetypes.add_type("text/javascript", ending)
+
+# no /docs: that page loads its scripts from another website
+app = FastAPI(title=APP_NAME, version=APP_VERSION, lifespan=lifespan, docs_url=None, redoc_url=None)
 
 for r in (system.router, cases.router, evidence.router, analysis.router, log.router, jobs.router, accounts.router,
           posts.router, collect.router, session.router, timeline.router, viewer.router, texts.router, objects.router,
@@ -100,7 +106,8 @@ app.add_middleware(AskAgain)
 
 
 class OnlyThisPc:
-    """Trace answers only its own page. Without this, any website open on this PC could send it orders."""
+    """Trace answers only its own page. Without this, any website open on this PC could send it orders, or open a
+    file of the Library in a tab of its own."""
 
     HOSTS = {"localhost", "127.0.0.1", "::1", "testserver"}
 
@@ -110,8 +117,10 @@ class OnlyThisPc:
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] in ("http", "websocket"):
             h = Headers(scope=scope)
-            asked = [f"//{h.get('host', '')}"] + ([h["origin"]] if "origin" in h else [])
-            if any(_host(a) not in self.HOSTS for a in asked):
+            host = h.get("host", "")
+            strange = _host(f"//{host}") not in self.HOSTS or h.get("origin", f"http://{host}") != f"http://{host}"
+            other = scope["path"].startswith("/api/") and h.get("sec-fetch-site") in ("cross-site", "same-site")
+            if strange or other:
                 if scope["type"] == "websocket":
                     return await WebSocketClose(1008)(scope, receive, send)
                 return await JSONResponse({"detail": "Only Trace's own page may do this"}, 403)(scope, receive, send)
@@ -126,6 +135,31 @@ def _host(address: str) -> str:
 
 
 app.add_middleware(OnlyThisPc)
+
+
+class NothingRuns:
+    """Only the program's own scripts may run in its window, and nothing at all in a file that is opened from it."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        async def tagged(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                h = MutableHeaders(scope=message)
+                h["X-Content-Type-Options"] = "nosniff"
+                h["Cross-Origin-Resource-Policy"] = "same-origin"
+                if policy := safety.policy_for(scope["path"], h.get("content-type", "")):
+                    h["Content-Security-Policy"] = policy
+            await send(message)
+
+        await self.app(scope, receive, tagged)
+
+
+app.add_middleware(NothingRuns)
 
 
 @app.exception_handler(case_mod.CaseError)

@@ -30,7 +30,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-markdown": "^10.1.0",
-    "react-router-dom": "^6.28.0",
+    "react-router-dom": "^7.18.8",
     "remark-gfm": "^4.0.1",
     "three": "^0.170.0",
     "topojson-client": "3.1.0",
