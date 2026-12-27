@@ -3,6 +3,56 @@ import { breaks, ridges } from "@app/features/cases/ridges";
 import { valueName, type Clue, type Kind } from "@app/features/where/clues";
 import { odds, percent } from "@app/features/where/odds";
 import map from "./map.json";
+import { position, utc } from "./sun";
+
+/* The bar at the top: which section you are in, and the menu on small screens. */
+const menu = document.querySelector<HTMLElement>("#menu")!;
+const burger = document.querySelector<HTMLButtonElement>("#burger")!;
+const open = (on: boolean) => {
+  menu.classList.toggle("shown", on);
+  burger.setAttribute("aria-expanded", String(on));
+};
+burger.addEventListener("click", () => open(!menu.classList.contains("shown")));
+menu.addEventListener("click", (e) => (e.target as Element).closest("a") && open(false));
+addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !menu.classList.contains("shown")) return;
+  open(false);
+  burger.focus();
+});
+const links = [...menu.querySelectorAll("a")];
+const here = () => {
+  let at = "";
+  for (const s of document.querySelectorAll<HTMLElement>("main > section")) if (s.getBoundingClientRect().top < innerHeight * 0.4) at = s.id;
+  if (at === "shadow" || at === "closer") at = "try";
+  for (const a of links) {
+    if (a.hash === `#${at}`) a.setAttribute("aria-current", "true");
+    else a.removeAttribute("aria-current");
+  }
+};
+addEventListener("scroll", here, { passive: true });
+here();
+
+/* The screens of the app. */
+const tabs = [...document.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+const show = (n: number) => {
+  tabs.forEach((t, i) => {
+    t.setAttribute("aria-selected", String(i === n));
+    t.tabIndex = i === n ? 0 : -1;
+    document.getElementById(t.getAttribute("aria-controls")!)!.hidden = i !== n;
+  });
+  const bar = tabs[n].parentElement!;
+  bar.scrollTo({ left: tabs[n].offsetLeft - bar.offsetLeft - (bar.clientWidth - tabs[n].offsetWidth) / 2 });
+};
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => show(i));
+  t.addEventListener("keydown", (e) => {
+    const to = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    show(to);
+    tabs[to].focus();
+  });
+});
 
 const NS = "http://www.w3.org/2000/svg";
 const $ = <T extends Element>(q: string) => document.querySelector<T>(q)!;
@@ -96,7 +146,7 @@ function work() {
   for (const r of live) {
     const shape = land.get(r.country.id);
     const heat = Math.round(Math.sqrt(r.p / top.p) * 100);
-    if (shape && heat > 4) shape.style.fill = `color-mix(in oklab, #ff4d4d ${heat}%, #3a2628)`;
+    if (shape && heat > 4) shape.style.fill = `color-mix(in oklab, #ff4d4d ${heat}%, #43242a)`;
   }
   look(live.filter((r) => r.p > top.p / 5 && middle.has(r.country.id)).map((r) => middle.get(r.country.id)!));
   best.textContent = `${top.country.name} ${percent(top.p, live.length === 1)}`;
@@ -115,6 +165,12 @@ function work() {
   );
 }
 
+const press = () => form.querySelectorAll<HTMLElement>("button").forEach((x) => x.setAttribute("aria-pressed", String(picked.has(x.dataset.id!))));
+$("#clear").addEventListener("click", () => {
+  picked.clear();
+  press();
+  work();
+});
 const form = $<HTMLElement>("#clues");
 for (const g of GROUPS) {
   const set = document.createElement("fieldset");
@@ -125,6 +181,7 @@ for (const g of GROUPS) {
     const id = `${g.kind}:${v}`;
     const b = document.createElement("button");
     b.type = "button";
+    b.dataset.id = id;
     b.textContent = valueName(g.kind, v);
     b.setAttribute("aria-pressed", String(picked.has(id)));
     b.addEventListener("click", () => {
@@ -132,7 +189,7 @@ for (const g of GROUPS) {
       if (on && !g.many) for (const other of g.values) picked.delete(`${g.kind}:${other}`);
       if (on) picked.add(id);
       else picked.delete(id);
-      set.querySelectorAll("button").forEach((x, i) => x.setAttribute("aria-pressed", String(picked.has(`${g.kind}:${g.values[i]}`))));
+      press();
       work();
     });
     set.append(b);
@@ -147,3 +204,155 @@ const pair = $<HTMLElement>(".pair");
 const move = () => pair.style.setProperty("--cut", `${wipe.value}%`);
 wipe.addEventListener("input", move);
 move();
+
+/* The 3D model: 36 pictures of what Trace made, one every ten degrees. */
+const spin = $<HTMLInputElement>("#spin");
+const turn = $<HTMLElement>(".turn");
+const model = $<HTMLElement>("#model");
+const face = () => {
+  const n = Number(spin.value);
+  model.style.backgroundPosition = `${(n % 6) * 20}% ${Math.floor(n / 6) * 20}%`;
+  spin.setAttribute("aria-valuetext", `${n * 10} degrees`);
+};
+spin.addEventListener("input", face);
+let grip: { x: number; n: number } | null = null;
+turn.addEventListener("pointerdown", (e) => {
+  if (e.target === spin) return;
+  grip = { x: e.clientX, n: Number(spin.value) };
+  turn.setPointerCapture(e.pointerId);
+});
+turn.addEventListener("pointermove", (e) => {
+  if (!grip) return;
+  const n = grip.n + Math.round(((e.clientX - grip.x) / turn.clientWidth) * 30);
+  spin.value = String(((n % 36) + 36) % 36);
+  face();
+});
+for (const end of ["pointerup", "pointercancel"]) turn.addEventListener(end, () => (grip = null));
+
+/* Sun and shadow: the same sums as in the program, drawn as a dome over the ground. You look towards the
+   side the sun is on: to the south in the northern half of the world, to the north in the southern half. */
+let facing = -1;
+/* */
+const PLACES: [string, number, number, string][] = [
+  ["Giza, Egypt", 29.9792, 31.1342, "Africa/Cairo"],
+  ["Reykjavik, Iceland", 64.1466, -21.9426, "Atlantic/Reykjavik"],
+  ["London, England", 51.5007, -0.1246, "Europe/London"],
+  ["Tokyo, Japan", 35.6586, 139.7454, "Asia/Tokyo"],
+  ["Singapore", 1.2868, 103.8545, "Asia/Singapore"],
+  ["Rio de Janeiro, Brazil", -22.9519, -43.2105, "America/Sao_Paulo"],
+  ["Sydney, Australia", -33.8568, 151.2153, "Australia/Sydney"],
+];
+const YEAR = 2026;
+const R = 250;
+const POLE = 74;
+const [place, day, time] = [$<HTMLSelectElement>("#place"), $<HTMLInputElement>("#day"), $<HTMLInputElement>("#time")];
+place.append(...PLACES.map(([name], i) => new Option(name, String(i))));
+const deg = Math.PI / 180;
+/** East, north and up, as a point on the screen. */
+const at = (e: number, n: number, u: number): [number, number] => [e * facing, -n * facing * 0.42 - u * 0.907];
+const onDome = (az: number, h: number) => at(R * Math.sin(az * deg) * Math.cos(h * deg), R * Math.cos(az * deg) * Math.cos(h * deg), R * Math.sin(h * deg));
+const points = (list: [number, number][]) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+const sky = $<SVGSVGElement>("#sky");
+const ground = draw("ellipse", { rx: String(R), ry: String(R * 0.42), stroke: "#f3ece4", "stroke-width": "1.5" });
+const marks = draw("g", { stroke: "#f3ece4", "stroke-width": "1.5" });
+for (let a = 0; a < 360; a += 15) {
+  const [x1, y1] = onDome(a, 0);
+  const k = a % 90 ? 0.965 : 0.92;
+  marks.append(draw("line", { x1: String(x1), y1: String(y1), x2: String(x1 * k), y2: String(y1 * k) }));
+}
+const letters = draw("g", { class: "letters" });
+const names = ["N", "E", "S", "W"].map((l) => {
+  const t = draw("text", {});
+  t.textContent = l;
+  letters.append(t);
+  return t;
+});
+const seasons = draw("path", { fill: "none", stroke: "#f2d94e", "stroke-opacity": ".28", "stroke-width": "1.5" });
+const hours = draw("g", { class: "hours" });
+const shade = draw("polygon", { fill: "#0b0909", "fill-opacity": "0.78" });
+const path = draw("path", { fill: "none", stroke: "#f2d94e", "stroke-width": "2.5", "stroke-linecap": "round" });
+const ray = draw("line", { stroke: "#f2d94e", "stroke-width": "1.5", "stroke-dasharray": "3 7" });
+const disc = draw("circle", { r: "15", fill: "#f2d94e" });
+const [left, right] = [draw("polygon", {}), draw("polygon", {})];
+{
+  const w = 9;
+  const [a, b, c] = [at(w, w, 0), at(-w, w, 0), at(-w, -w, 0)]; // as you look at it
+  const up = (p: [number, number], h: number, s: number): [number, number] => [p[0] * s, p[1] * s - h * 0.907];
+  left.setAttribute("points", points([a, b, up(b, POLE - 12, 0.7), at(0, 0, POLE), up(a, POLE - 12, 0.7)]));
+  right.setAttribute("points", points([b, c, up(c, POLE - 12, 0.7), at(0, 0, POLE), up(b, POLE - 12, 0.7)]));
+}
+sky.append(ground, marks, letters, shade, seasons, path, hours, ray, left, right, disc);
+const WINDS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+const wind = (a: number) => WINDS[Math.round((((a % 360) + 360) % 360) / 45) % 8];
+const two = (n: number) => String(n).padStart(2, "0");
+/** The way of the sun over one day, as a line, and its full hours. */
+function way(d: number, lat: number, lon: number, zone: string): [string, [number, number, number][]] {
+  const midnight = utc(YEAR, d, 0, zone);
+  const full: [number, number, number][] = [];
+  let line = "";
+  let pen = false;
+  for (let k = 0; k <= 288; k++) {
+    const p = position(midnight + k * 300, lat, lon);
+    if (p.height < 0) { pen = false; continue; }
+    const [x, y] = onDome(p.azimuth, p.height);
+    line += `${pen ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+    pen = true;
+    if (k % 36 === 0 && k < 288 && p.height > 4) full.push([k / 12, x, y]);
+  }
+  return [line, full];
+}
+function shine() {
+  const [name, lat, lon, zone] = PLACES[Number(place.value)];
+  const [d, m] = [Number(day.value), Number(time.value)];
+  const now = utc(YEAR, d, m, zone);
+  const s = position(now, lat, lon);
+  facing = lat < 0 ? 1 : -1;
+  names.forEach((t, i) => {
+    const [px, py] = at(Math.sin(i * 90 * deg) * (R + 24), Math.cos(i * 90 * deg) * (R + 44), 0);
+    t.setAttribute("x", String(px));
+    t.setAttribute("y", String(py));
+  });
+  const [line, full] = way(d, lat, lon, zone);
+  // the longest and the shortest day of the year
+  seasons.setAttribute("d", way(172, lat, lon, zone)[0] + way(355, lat, lon, zone)[0]);
+  hours.replaceChildren(...full.flatMap(([h, hx, hy]) => {
+    const t = draw("text", { x: String(hx), y: String(hy - 16) });
+    t.textContent = String(h);
+    return [draw("circle", { cx: String(hx), cy: String(hy), r: "4" }), t];
+  }));
+  path.setAttribute("d", line);
+  const up = s.height > 0;
+  const [x, y] = onDome(s.azimuth, s.height);
+  for (const el of [disc, ray, shade]) el.style.display = up ? "" : "none";
+  disc.setAttribute("cx", String(x));
+  disc.setAttribute("cy", String(y));
+  ray.setAttribute("x1", String(x));
+  ray.setAttribute("y1", String(y));
+  ray.setAttribute("x2", "0");
+  ray.setAttribute("y2", String(-POLE * 0.907));
+  // low sun is red, high sun is pale; at night the ground goes dark
+  const high = Math.min(1, Math.max(0, s.height / 35));
+  ground.style.fill = up ? `color-mix(in oklab, #d9b98c ${Math.round(high * 100)}%, #a5402f)` : "#241a26";
+  marks.style.opacity = up ? ".55" : ".3";
+  const lit = Math.sin(s.azimuth * deg) * facing > 0;
+  left.style.fill = up ? "#c9161f" : "#4a1016";
+  right.style.fill = up && lit ? "#ff5a55" : up ? "#7d0f1a" : "#380b11";
+  const ratio = up ? 1 / Math.tan(s.height * deg) : 0;
+  if (up) {
+    const long = Math.min(POLE * ratio, R);
+    const a = (s.azimuth + 180) * deg;
+    const [e, n] = [Math.sin(a), Math.cos(a)];
+    const w = 9;
+    const far = Math.max(0, long - 10);
+    const t = long < R ? 5 : 8;
+    shade.setAttribute("points", points([at(-n * w, e * w, 0), at(n * w, -e * w, 0), at(e * far + n * t, n * far - e * t, 0), ...(long < R ? [at(e * long, n * long, 0)] : []), at(e * far - n * t, n * far + e * t, 0)]));
+  }
+  $("#day-text").textContent = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format(Date.UTC(YEAR, 0, d));
+  $("#time-text").textContent = `${two(Math.floor(m / 60))}:${two(m % 60)}`;
+  $("#sun-high").textContent = up ? `The sun is ${Math.round(s.height)}\u00b0 high` : "The sun is down";
+  $("#sun-more").textContent = up
+    ? `Something 1 m tall in ${name.split(",")[0]} has a shadow ${ratio > 100 ? "more than 100 m long" : `of ${ratio.toFixed(ratio < 10 ? 2 : 0)} m`}, pointing ${wind(s.azimuth + 180)}.`
+    : line ? "Move the time until it comes up." : "It doesn't come up at all on this day.";
+}
+for (const el of [place, day, time]) el.addEventListener("input", shine);
+shine();

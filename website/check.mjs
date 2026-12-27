@@ -42,9 +42,41 @@ for (const [name, width, height] of [["pc", 1440, 900], ["wide", 1920, 1080], ["
   await page.locator("#wipe").focus();
   await page.keyboard.press("ArrowRight");
   check(`${name}: the line moves with the keys`, (await page.locator(".pair").evaluate((e) => e.style.getPropertyValue("--cut"))) === "53%");
-  for (const img of await page.locator("img").all()) await img.scrollIntoViewIfNeeded();
+  if (name === "phone" || name === "small" || name === "tablet") {
+    await page.locator("#burger").click();
+    check(`${name}: the menu opens`, await page.locator("#menu").isVisible());
+    if (out) await page.screenshot({ path: join(out, `${name}-menu.png`) });
+    await page.keyboard.press("Escape");
+    check(`${name}: and closes`, !(await page.locator("#menu").isVisible()));
+  }
+  await page.getByRole("button", { name: "Clear all" }).click();
+  check(`${name}: clear all`, (await page.locator("#best").innerText()) === "Pick something you see" && (await page.locator("#clues [aria-pressed=true]").count()) === 0);
+  await page.locator('#clues [data-id="speech:fr"]').click();
+  await page.locator('#clues [data-id="speech:de"]').click();
+  await page.locator('#clues [data-id="side:R"]').click();
+  // the same place, day and time as in the program's own picture: 42.9 degrees
+  check(`${name}: the sun over Giza`, (await page.locator("#sun-high").innerText()) === "The sun is 43\u00b0 high", await page.locator("#sun-more").innerText());
+  await page.locator("#time").fill("60");
+  check(`${name}: the sun goes down`, (await page.locator("#sun-high").innerText()) === "The sun is down");
+  await page.locator("#time").fill("570");
+  await page.locator("#spin").focus();
+  await page.keyboard.press("ArrowRight");
+  check(`${name}: the model turns`, (await page.locator("#model").evaluate((e) => e.style.backgroundPosition)).startsWith("20%"));
+  await page.locator("summary").first().click();
+  check(`${name}: a question opens`, await page.locator("details p").first().isVisible());
+  for (const tab of await page.getByRole("tab").all()) {
+    await tab.click();
+    await page.waitForTimeout(150);
+    const pic = page.locator("#" + (await tab.getAttribute("aria-controls")) + " img");
+    check(`${name}: screen ${await tab.innerText()}`, await pic.evaluate(async (i) => { await i.decode(); return i.naturalWidth === 1440; }));
+    if (out && (name === "pc" || name === "phone")) await page.locator(".tools").screenshot({ path: join(out, `${name}-${await tab.getAttribute("id")}.png`) });
+  }
+  await page.getByRole("tab").first().click();
+  const gone = await page.locator('a[href^="#"]').evaluateAll((l) => l.filter((a) => !document.querySelector(a.hash)).length);
+  check(`${name}: links on the page lead somewhere`, !gone);
+  for (const img of await page.locator("img:visible").all()) await img.scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
-  check(`${name}: all pictures load`, await page.locator("img").evaluateAll((l) => l.every((i) => i.complete && i.naturalWidth)));
+  check(`${name}: all pictures load`, await page.locator("img:visible").evaluateAll((l) => l.every((i) => i.complete && i.naturalWidth)));
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   check(`${name}: nothing sticks out sideways`, over === 0, String(over));
   if (out) {
