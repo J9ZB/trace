@@ -1,4 +1,4 @@
-"""Phase 1 acceptance tests (SPEC.md section 15): metadata, duplicates, durations, report.csv."""
+"""Phase 1 acceptance tests: metadata, duplicates, durations, report.csv."""
 
 from __future__ import annotations
 

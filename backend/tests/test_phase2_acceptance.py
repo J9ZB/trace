@@ -1,4 +1,4 @@
-"""Phase 2 acceptance tests (SPEC.md section 15):
+"""Phase 2 acceptance tests:
 
 * synthetic Facebook / Instagram / TikTok exports (real JSON structure, including Meta's mojibake) parse into
   the correct posts, times and media links;

@@ -65,8 +65,7 @@ You need Python 3.12, Node 20 or newer and Git. `.\scripts\check-prereqs.ps1` sa
 Python 3.12, FastAPI and SQLite behind; React, TypeScript, MapLibre and three.js in front; one window through pywebview.
 
 I planned and directed Trace and built it with the help of AI tools. The test files are made by a script, so there are no real people's
-photos in this repository. How it was built, phase by phase, is in
-[docs/LEARNING.md](docs/LEARNING.md), the plan in [SPEC.md](SPEC.md), and the country finder was measured in
+photos in this repository. How the country finder was measured is in
 [docs/COUNTRY-STUDY.md](docs/COUNTRY-STUDY.md).
 
 ## Licence

@@ -1,5 +1,5 @@
 """3D models from pictures (SPEC §20, §24). A small stand-in program plays the part of the 3D maker, so these tests need
-no graphics card; the real maker is tried by hand (docs/LEARNING.md)."""
+no graphics card; the real maker is tried by hand."""
 
 from __future__ import annotations
 

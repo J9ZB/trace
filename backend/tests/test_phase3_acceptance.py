@@ -1,4 +1,4 @@
-"""Phase 3 acceptance tests (SPEC.md section 15), backend half:
+"""Phase 3 acceptance tests, backend half:
 
 * capture-after-post is flagged (and a normal capture → post gap is not);
 * exports (CSV / JSON / PNG) are valid, hashed, audited;

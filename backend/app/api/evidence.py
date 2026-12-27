@@ -240,7 +240,7 @@ def evidence_file(evidence_id: int, download: bool = False,
 
 
 def _then_analyse(ctx: CaseContext, result: dict[str, Any]) -> dict[str, Any]:
-    """Every import queues metadata analysis for the new items (SPEC section 4)."""
+    """Every import queues metadata analysis for the new items."""
     if result["counts"]["imported"]:
         result["analysis_job"] = start_analysis(ctx)["id"]
     return result
