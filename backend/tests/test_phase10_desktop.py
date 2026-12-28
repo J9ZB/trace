@@ -137,6 +137,7 @@ def test_a_page_that_hangs_does_not_keep_the_window() -> None:
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
 def test_the_second_start_waits_for_the_first_to_end(monkeypatch: pytest.MonkeyPatch) -> None:
     name = f"Local\\TraceTest{id(monkeypatch)}"
+    monkeypatch.delenv("TRACE_HOME", raising=False)
     monkeypatch.setattr(desktop, "LOCK", name)
     monkeypatch.setattr(desktop, "_show_running", lambda: False)
     hold = ("import ctypes,sys,time; k=ctypes.WinDLL('kernel32'); k.CreateMutexW.restype=ctypes.c_void_p;"
@@ -161,3 +162,26 @@ def test_big_models_are_found_next_to_the_packaged_program(tmp_path: Path, monke
     assert model_maker.home() == project / "models/trellis"
     assert objects.model_path("yolo11s") == project / "models/yolo11s.onnx"
     assert objects.installed_models() == ["yolo11n", "yolo11s"]
+
+
+def test_without_webview_edge_gives_the_window(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    ran: list[list[str]] = []
+    clock = iter([0.0, 60.0, 0.0, 1.0])
+    monkeypatch.setattr(desktop, "_edge", lambda: "msedge.exe")
+    monkeypatch.setattr(desktop, "app_home", lambda: tmp_path)
+    monkeypatch.setattr(desktop.subprocess, "run", lambda cmd, **_k: ran.append(cmd))
+    monkeypatch.setattr(desktop.time, "monotonic", lambda: next(clock))
+    assert desktop._edge_window("http://127.0.0.1:1")
+    assert "--app=http://127.0.0.1:1" in ran[0] and f"--user-data-dir={tmp_path / 'edge'}" in ran[0]
+    assert not desktop._edge_window("http://127.0.0.1:1")  # it ended at once: the browser and a message take over
+    monkeypatch.setattr(desktop, "_edge", lambda: None)
+    assert not desktop._edge_window("http://127.0.0.1:1")
+
+
+def test_a_data_folder_of_its_own_has_its_own_lock(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("TRACE_HOME", raising=False)
+    assert desktop._lock_name() == desktop.LOCK
+    monkeypatch.setenv("TRACE_HOME", "C:\\a")
+    a = desktop._lock_name()
+    monkeypatch.setenv("TRACE_HOME", "C:\\b")
+    assert len({a, desktop._lock_name(), desktop.LOCK}) == 3

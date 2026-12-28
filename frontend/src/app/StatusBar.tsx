@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CircleHelp, House, Keyboard, Search, UserRound, WifiOff } from "lucide-react";
 import { AnalysisStatus } from "@/components/AnalysisStatus";
@@ -13,6 +14,17 @@ import { tr } from "@/lib/i18n";
 const item = "flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-start text-xs text-lamp-ink transition-colors hover:bg-lamp hover:text-fg";
 
 /** One bar for everything that is true on every screen: which project, whose account, what is running, which clock. */
+/** A short break is normal. After a few seconds without the server, Trace itself is not running. */
+function useClosed(connected: boolean): boolean {
+  const [closed, setClosed] = useState(false);
+  useEffect(() => {
+    if (connected) return setClosed(false);
+    const t = setTimeout(() => setClosed(true), 6000);
+    return () => clearTimeout(t);
+  }, [connected]);
+  return closed;
+}
+
 export function StatusBar() {
   const { data: current } = useCurrentCase();
   const navigate = useNavigate();
@@ -20,14 +32,15 @@ export function StatusBar() {
   const help = useUi((s) => s.help);
   const setHelp = useUi((s) => s.setHelp);
   const connected = useJobs((s) => s.connected);
+  const closed = useClosed(connected);
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
   const setShortcutsOpen = useUi((s) => s.setShortcutsOpen);
 
   return (
     <footer className="relative z-30 flex h-11 shrink-0 items-center gap-1 bg-lamp-deep px-2">
-      <button onClick={() => navigate("/cases")} className={`${item} max-w-64 shrink`} data-testid="current-case-button" title={current ? `${current.name}, ${plural(current.evidence_count, "item")}` : "Home"}>
+      <button onClick={() => navigate("/cases")} className={`${item} max-w-64 shrink`} data-testid="current-case-button" title={current ? `${current.name}, ${plural(current.evidence_count, "item")}` : tr("Home")}>
         <House className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden />
-        <span className="truncate font-semibold text-fg">{current ? current.name : "Home"}</span>
+        <span className="truncate font-semibold text-fg">{current ? current.name : tr("Home")}</span>
         {current && <span className="hidden shrink-0 xl:inline">{plural(current.evidence_count, "item")}</span>}
       </button>
       {current && <Subject />}
@@ -36,7 +49,7 @@ export function StatusBar() {
       <JobTray />
       {!connected && (
         <span className="flex h-8 items-center gap-1.5 px-2 text-xs text-warn" role="status">
-          <WifiOff className="h-3.5 w-3.5" aria-hidden />{tr(" Reconnecting")}
+          <WifiOff className="h-3.5 w-3.5" aria-hidden />{closed ? tr("Trace is closed. Start it again and this page goes on.") : tr(" Reconnecting")}
         </span>
       )}
       <TzToggle />

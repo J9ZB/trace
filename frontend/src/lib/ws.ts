@@ -55,6 +55,8 @@ export function connectJobsSocket(qc: QueryClient): () => void {
     const proto = location.protocol === "https:" ? "wss" : "ws";
     ws = new WebSocket(`${proto}://${location.host}/api/ws`);
     ws.onopen = () => {
+      // Trace was started again: what could not be read while it was closed is read now
+      if (retry > 0) void qc.invalidateQueries({ predicate: (q) => !FIXED.has(String(q.queryKey[0])) || q.state.status === "error" });
       retry = 0;
       useJobs.getState().setConnected(true);
       ping = setInterval(() => ws?.readyState === WebSocket.OPEN && ws.send("ping"), 20000);

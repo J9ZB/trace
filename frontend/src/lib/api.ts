@@ -40,6 +40,15 @@ async function parse(res: Response): Promise<unknown> {
   return body;
 }
 
+/** fetch from Trace's own server. When that is gone the browser only says "Failed to fetch", and that helps nobody. */
+export async function ask(path: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(path, init);
+  } catch (e) {
+    throw e instanceof TypeError ? new ApiError(0, tr("Trace is closed. Start it again, then try again here.")) : e;
+  }
+}
+
 export async function api<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const { json, ...rest } = init ?? {};
   const headers = new Headers(rest.headers);
@@ -48,7 +57,7 @@ export async function api<T>(path: string, init?: RequestInit & { json?: unknown
   const change = (rest.method ?? "GET") !== "GET";
   if (change) writes.open++;
   try {
-    const res = await fetch(path, {
+    const res = await ask(path, {
       ...rest,
       headers,
       body: json !== undefined ? JSON.stringify(json) : rest.body,
@@ -93,7 +102,7 @@ export function uploadWithProgress<T>(
         reject(new ApiError(xhr.status, serverText(detail)));
       }
     };
-    xhr.onerror = () => reject(new ApiError(0, tr("Network error")));
+    xhr.onerror = () => reject(new ApiError(0, tr("Trace is closed. Start it again, then try again here.")));
     xhr.onabort = () => reject(new ApiError(0, tr("Upload cancelled")));
     signal?.addEventListener("abort", () => xhr.abort());
     xhr.send(form);

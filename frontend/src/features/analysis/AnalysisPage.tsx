@@ -9,7 +9,7 @@ import { Link } from "react-router-dom";
 import { PinButton } from "@/features/pinned/PinButton";
 import { copyText } from "@/lib/copy";
 import { AlertTriangle, Copy, Download, FileSpreadsheet, FileText, Images, Loader2, MapPin, Play, RefreshCw, RotateCcw, Star, X } from "lucide-react";
-import { get, type AnalysisSummary, type DupCluster, type DupResult, type GpsPoint, type StatRow, type ToolStatus } from "@/lib/api";
+import { ask, get, type AnalysisSummary, type DupCluster, type DupResult, type GpsPoint, type StatRow, type ToolStatus } from "@/lib/api";
 import { startAnalysis, useRunningAnalysis } from "@/lib/analysis";
 import { useDisplayZone } from "@/lib/queries";
 import { useUi } from "@/lib/stores";
@@ -348,7 +348,7 @@ function SummaryDialog({ open, onClose }: { open: boolean; onClose: () => void }
   const { data, isLoading, error } = useQuery({
     queryKey: ["analysis", "summary.md"],
     queryFn: async () => {
-      const r = await fetch("/api/analysis/files/summary.md");
+      const r = await ask("/api/analysis/files/summary.md");
       if (!r.ok) throw new Error((await r.json()).detail ?? r.statusText);
       // the file itself carries its direction for other programs
       return (await r.text()).replace(/^<div dir="rtl">\s*|\s*<\/div>\s*$/g, "");

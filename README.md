@@ -40,14 +40,15 @@ Results such as "edited", "same place" or "this country" are estimates. Trace sh
 
 ## Get it
 
-1. Download `Trace-windows.zip` from the [latest release](../../releases/latest) and unpack it.
-2. Start `Trace.exe`. Windows may warn you, because the program is not signed: *More info*, then *Run anyway*.
+1. Download `Trace-setup.exe` from the [latest release](../../releases/latest) and open it. Windows may warn you, because
+   the program is not signed: *More info*, then *Run anyway*. It installs for you only and needs no administrator.
+2. Open Trace from the Start menu. If you would rather not install anything, take `Trace-windows.zip`, unpack it and start `Trace.exe`.
 3. Trace offers a two minute tour, and says which free helper programs are missing (ExifTool, FFmpeg, Tesseract).
 
 You need Windows 10 or 11. For 3D models you also need a graphics card with about 3 GB of free memory (5 GB for
 the detailed setting; NVIDIA is the one it was tested on) and a download of about 7 GB, which Trace offers the first time you press **Make 3D**. Nothing else needs a graphics card.
 
-To check the download, run `Get-FileHash Trace-windows.zip` and compare it with the SHA-256 next to the file on the release page.
+To check the download, run `Get-FileHash Trace-setup.exe` and compare it with the SHA-256 next to the file on the release page.
 
 ## Your data
 
@@ -66,6 +67,7 @@ You need Python 3.12, Node 20 or newer and Git. `.\scripts\check-prereqs.ps1` sa
 .\scripts\test.ps1 -E2E     # all tests
 .\scripts\build.ps1         # makes dist\Trace\Trace.exe, about 5 minutes
 .\scripts\test-build.ps1    # tries that program with an empty user folder
+.\scripts\build-setup.ps1   # makes Trace-setup.exe and Trace-windows.zip from it
 ```
 
 Python 3.12, FastAPI and SQLite behind; React, TypeScript, MapLibre and three.js in front; one window through pywebview.

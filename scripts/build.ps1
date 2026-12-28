@@ -8,11 +8,16 @@
 
 .EXAMPLE
   .\scripts\build.ps1
+
+.EXAMPLE
+  .\scripts\build.ps1 -Out C:\somewhere     # while the Trace in dist is open
 #>
+param([string]$Out)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $py = Join-Path $root '.venv\Scripts\python.exe'
-$exe = Join-Path $root 'dist\Trace\Trace.exe'
+if (-not $Out) { $Out = Join-Path $root 'dist' }
+$exe = Join-Path $Out 'Trace\Trace.exe'
 if (-not (Test-Path $py)) { throw 'Run scripts\dev.ps1 once first. It sets up what the build needs.' }
 if (Get-Process Trace -ErrorAction SilentlyContinue | Where-Object Path -eq $exe) { throw 'Trace is running. Close it and build again.' }
 
@@ -35,15 +40,15 @@ Write-Host '== Packing the program (a few minutes)' -ForegroundColor Cyan
 $path = $env:PATH
 $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
 try {
-    & $py -m PyInstaller --noconfirm --clean --log-level WARN --distpath "$root\dist" --workpath "$root\build" "$PSScriptRoot\trace.spec"
+    & $py -m PyInstaller --noconfirm --clean --log-level WARN --distpath "$Out" --workpath "$root\build" "$PSScriptRoot\trace.spec"
     if ($LASTEXITCODE -ne 0) { throw 'The program could not be packed' }
 } finally { $env:PATH = $path }
 
-Copy-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'THIRD_PARTY.md') (Join-Path $root 'dist\Trace')
+Copy-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'THIRD_PARTY.md') (Join-Path $Out 'Trace')
 
 Write-Host '== Testing the program' -ForegroundColor Cyan
-& (Join-Path $PSScriptRoot 'test-build.ps1')
+& (Join-Path $PSScriptRoot 'test-build.ps1') -Exe $exe
 
-$mb = [math]::Round((Get-ChildItem "$root\dist\Trace" -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
+$mb = [math]::Round((Get-ChildItem "$Out\Trace" -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
 Write-Host "Ready: $exe ($mb MB)" -ForegroundColor Green
 Write-Host 'Put it in the Start menu with scripts\make-shortcut.ps1. To use it on another PC, copy the whole Trace folder.'

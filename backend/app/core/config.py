@@ -16,7 +16,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, ValidationError
 
 APP_NAME = "Trace"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 
 
 def app_home() -> Path:

@@ -1,6 +1,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { Interp, RenderReport, StepValues } from "./types";
 import { constrain, fit, toImage, toScreen, zoomAt, zoomTo, type View } from "./viewport";
+import { ask } from "@/lib/api";
 import { caseUrl } from "@/lib/caseSwitch";
 import { tr } from "@/lib/i18n";
 
@@ -92,7 +93,7 @@ function useBitmap(url: string | null) {
     setError(null);
     (async () => {
       try {
-        const res = await fetch(caseUrl(url), { signal: ctl.signal });
+        const res = await ask(caseUrl(url), { signal: ctl.signal });
         if (!res.ok) {
           let msg = res.statusText;
           try {
@@ -262,7 +263,7 @@ export const ViewerCanvas = forwardRef<ViewerCanvasHandle, Props>(function Viewe
         const recipe = layerUrl === L.urlA ? [] : L.recipe;
         if (recipe.length) q.set("recipe", JSON.stringify(recipe));
         try {
-          const res = await fetch(caseUrl(`/api/viewer/${evidenceId}/view?${q}`));
+          const res = await ask(caseUrl(`/api/viewer/${evidenceId}/view?${q}`));
           if (!res.ok) continue;
           const bmp = await createImageBitmap(await res.blob());
           tilesRef.current.set(layerUrl, { key, bmp });

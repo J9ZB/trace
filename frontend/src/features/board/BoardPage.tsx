@@ -5,7 +5,7 @@ import { AlertTriangle, AlignCenterHorizontal, AlignCenterVertical, AlignEndHori
 import { useQueryClient } from "@tanstack/react-query";
 import { EmptyState, ErrorState, Loading } from "@/components/ui";
 import { filesFromDrop, filesFromInput, type PickedFile } from "@/features/collect/collectFiles";
-import { post, type ImportReport, type Job } from "@/lib/api";
+import { ask, post, type ImportReport, type Job } from "@/lib/api";
 import { errorMessage, plural } from "@/lib/format";
 import { moveMs } from "@/lib/motion";
 import { useCurrentCase, useDisplayZone } from "@/lib/queries";
@@ -250,7 +250,7 @@ function Board() {
         const seen = new Set(r.imported.map((i) => i.id));
         for (const id of new Set(r.duplicates.map((d) => d.existing_id))) {
           if (seen.has(id)) continue;
-          const kind = (await fetch(`/api/evidence/${id}`).then((x) => x.json() as Promise<{ kind?: string }>)).kind;
+          const kind = (await ask(`/api/evidence/${id}`).then((x) => x.json() as Promise<{ kind?: string }>)).kind;
           cards.push({ type: kind === "model3d" ? "model" : "media", ref_id: id, data: {} });
         }
       }

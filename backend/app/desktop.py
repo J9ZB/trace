@@ -14,8 +14,10 @@ import threading
 import time
 import urllib.request
 import webbrowser
+import zlib
 from collections.abc import Callable
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -46,7 +48,8 @@ def main() -> int:
 
 
 def run() -> int:
-    address = running(PORT)
+    # with a data folder of its own it never joins the Trace that is already there
+    address = None if os.environ.get("TRACE_HOME") else running(PORT)
     server = None if address else Server()
     if server:
         address = server.start()
@@ -54,7 +57,7 @@ def run() -> int:
     try:
         if has_webview():
             _window(address)
-        else:  # Windows 11 always has it; an older PC may not
+        elif not _edge_window(address):
             webbrowser.open(address)
             _box(Words()("Trace is open in your browser.\n\nPress OK here when you are done, and Trace stops."), 0x40)
     finally:
@@ -125,6 +128,31 @@ def has_webview() -> bool:
     except Exception:
         log.exception("No window possible")
         return False
+
+
+def _edge_window(address: str) -> bool:
+    """Without Microsoft's window part (WebView2, missing on some PCs with Windows 10): a window of Edge without tabs
+    or an address bar. Trace stops when it is closed, so no page stays behind without its server."""
+    if not (edge := _edge()):
+        return False
+    log.info("No WebView2, so the window comes from Edge")
+    began = time.monotonic()
+    try:
+        # a profile of its own: with the usual one, an open Edge takes the page over and this process ends at once
+        subprocess.run([edge, f"--app={address}", f"--user-data-dir={app_home() / 'edge'}", "--window-size=1480,940",
+                        "--no-first-run", "--no-default-browser-check", "--disable-background-mode"], check=False)
+    except OSError:
+        log.exception("Edge did not start")
+        return False
+    return time.monotonic() - began > 5
+
+
+def _edge() -> str | None:
+    for name in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"):
+        path = Path(os.environ.get(name, "")) / "Microsoft/Edge/Application/msedge.exe"
+        if path.is_absolute() and path.is_file():
+            return str(path)
+    return None
 
 
 def _window(address: str) -> None:
@@ -262,7 +290,7 @@ def _wait_for_turn(limit: float = 45) -> str:
         return "mine"
     k = ctypes.WinDLL("kernel32", use_last_error=True)
     k.CreateMutexW.restype = ctypes.c_void_p
-    lock = ctypes.c_void_p(k.CreateMutexW(None, False, LOCK))  # Windows lets go of it when this program ends
+    lock = ctypes.c_void_p(k.CreateMutexW(None, False, _lock_name()))  # Windows lets go of it when this program ends
     end = time.monotonic() + limit
     while True:
         if k.WaitForSingleObject(lock, 200) in (0, 0x80):  # free, or its owner ended without letting go
@@ -271,6 +299,12 @@ def _wait_for_turn(limit: float = 45) -> str:
             return "shown"
         if time.monotonic() > end:
             return ""
+
+
+def _lock_name() -> str:
+    """One Trace per data folder: a test with its own folder does not get in the way of the one in use."""
+    home = os.environ.get("TRACE_HOME")
+    return f"{LOCK}-{zlib.crc32(home.lower().encode()):x}" if home else LOCK
 
 
 def _show_running() -> bool:
@@ -293,7 +327,9 @@ def _find_window() -> int | None:
     hwnd, name = None, ctypes.create_unicode_buffer(100)
     while hwnd := u.FindWindowExW(None, ctypes.c_void_p(hwnd), None, APP_NAME):
         u.GetClassNameW(ctypes.c_void_p(hwnd), name, 100)
-        if name.value.startswith("WindowsForms") and u.IsWindowVisible(ctypes.c_void_p(hwnd)):
+        # its own window, the one from Edge, or the message that stands in for a window
+        ours = name.value.startswith(("WindowsForms", "Chrome_WidgetWin", "#32770"))
+        if ours and u.IsWindowVisible(ctypes.c_void_p(hwnd)):
             return int(hwnd)
     return None
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ApiError, get, post, type Job } from "@/lib/api";
+import { ApiError, ask, get, post, type Job } from "@/lib/api";
 import { waitForJob } from "@/lib/ws";
 import { toScale, type FreqScale, type View } from "./scale";
 import { caseUrl } from "@/lib/caseSwitch";
@@ -167,7 +167,7 @@ export function usePrepared(id: number | null, recipe: Step[]) {
 }
 
 async function binary(url: string, signal: AbortSignal): Promise<{ data: Float32Array; meta: Record<string, number> }> {
-  const res = await fetch(caseUrl(url), { signal });
+  const res = await ask(caseUrl(url), { signal });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { detail?: string } | null;
     throw new ApiError(res.status, body?.detail ?? res.statusText);

@@ -32,3 +32,9 @@ a = Analysis(
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, exclude_binaries=True, name="Trace", console=False, icon=str(ROOT / "scripts" / "trace.ico"))
 COLLECT(exe, a.binaries, a.datas, name="Trace")
+
+# Windows marks every file of a download, and .NET then refuses the libraries that draw the window.
+# This file next to Trace.exe allows them. Without it a downloaded Trace opens in the browser.
+(Path(DISTPATH) / "Trace" / "Trace.exe.config").write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\n<configuration><runtime><loadFromRemoteSources enabled="true"/></runtime></configuration>\n',
+    encoding="utf-8")

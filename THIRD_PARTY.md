@@ -16,6 +16,7 @@ source of that version under the same licence.
 | FastAPI, Starlette, Uvicorn, SQLAlchemy, SQLModel, Alembic, Pydantic | server and database | MIT, BSD |
 | Playwright for Python | Trace's browser | Apache-2.0 |
 | pywebview, pythonnet | the window | BSD-3-Clause, MIT |
+| Inno Setup | the setup file | Inno Setup License |
 | phonenumbers | phone numbers | Apache-2.0 |
 | py3langid | which language a text is in | BSD-3-Clause |
 | PyExifTool | talking to ExifTool | GPL-3.0-or-later or BSD |

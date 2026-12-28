@@ -5,6 +5,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { PLYLoader } from "three/examples/jsm/loaders/PLYLoader.js";
 import { insideFile } from "@/features/board/model";
+import { ask } from "@/lib/api";
 import { tr } from "@/lib/i18n";
 
 /** What the board card and the big 3D window share: reading a model file and drawing it. */
@@ -29,7 +30,7 @@ export const START = new THREE.Vector3(2.2, 1.6, 2.8);
 const CLAY = "#cbbcb8";
 
 export async function loadModel(url: string, name: string): Promise<{ root: THREE.Object3D; stats: ModelStats }> {
-  const r = await fetch(url);
+  const r = await ask(url);
   if (!r.ok) throw new Error(tr("The file could not be read ({0})", r.status));
   const buf = await r.arrayBuffer();
   const magic = new TextDecoder("latin1").decode(buf.slice(0, 4));

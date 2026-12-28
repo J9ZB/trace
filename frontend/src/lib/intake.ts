@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { PickedFile } from "@/features/collect/collectFiles";
-import { post, project, type EvidenceKind, type ImportReport, type Job } from "./api";
+import { ask, post, project, type EvidenceKind, type ImportReport, type Job } from "./api";
 import { errorMessage, plural } from "./format";
 import { serverText } from "./serverText";
 import { toast, useUi } from "./stores";
@@ -92,7 +92,7 @@ async function store(picked: PickedFile[], then?: (items: Taken[]) => void): Pro
 export async function openTaken(item: Taken, navigate: (to: string) => void) {
   let kind = item.kind;
   if (!kind) {
-    const r = await fetch(`/api/evidence/${item.id}`);
+    const r = await ask(`/api/evidence/${item.id}`);
     kind = r.ok ? ((await r.json()) as { kind: EvidenceKind }).kind : "other";
   }
   // a picture dropped while Trace asks for the second one to compare is that second one

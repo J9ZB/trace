@@ -1,3 +1,4 @@
+import { ask } from "@/lib/api";
 import { tr } from "@/lib/i18n";
 
 export interface SkyPicture {
@@ -22,7 +23,7 @@ export function rows(south: number, north: number, from: number, to: number): nu
 /** The picture comes with equal steps of latitude; a web map stretches them towards the poles. */
 export async function skyPicture(lat: number, lon: number, on: string, name: string, wide: number, signal: AbortSignal): Promise<SkyPicture> {
   const q = new URLSearchParams({ lat: String(lat), lon: String(lon), on, name, wide: String(wide) });
-  const res = await fetch(`/api/where/satellite?${q}`, { signal });
+  const res = await ask(`/api/where/satellite?${q}`, { signal });
   if (!res.ok) {
     const answer = (await res.json().catch(() => null)) as { detail?: unknown } | null;
     throw new Error(typeof answer?.detail === "string" ? answer.detail : tr("The satellite picture could not be loaded"));

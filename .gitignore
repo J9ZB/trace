@@ -108,3 +108,4 @@ private/
 
 # The built website (website/)
 website/dist/
+!scripts/setup.png

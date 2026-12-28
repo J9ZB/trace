@@ -8,7 +8,7 @@ import { ESRI, ESRI_CREDIT, TERRAIN_CREDIT } from "@/components/baseMap";
 import { ErrorState, Loading } from "@/components/ui";
 import { errorMessage } from "@/lib/format";
 import { compass, destination, formatDistance, toUnit } from "@/lib/geo";
-import { ApiError } from "@/lib/api";
+import { ApiError, ask } from "@/lib/api";
 import { contours, contourStep } from "./model";
 import { colourOf, type GridMeta, type Viewpoint } from "./types";
 import { tr, tx } from "@/lib/i18n";
@@ -22,7 +22,7 @@ interface Grid {
 }
 
 async function loadGrid(id: number, radius: number, signal: AbortSignal): Promise<Grid> {
-  const r = await fetch(`/api/terrain/viewpoints/${id}/grid?radius_m=${radius}&n=257`, { signal });
+  const r = await ask(`/api/terrain/viewpoints/${id}/grid?radius_m=${radius}&n=257`, { signal });
   if (!r.ok) throw new ApiError(r.status, ((await r.json().catch(() => null)) as { detail?: string } | null)?.detail ?? r.statusText);
   return { meta: JSON.parse(r.headers.get("X-Trace-Meta")!) as GridMeta, h: new Float32Array(await r.arrayBuffer()) };
 }
