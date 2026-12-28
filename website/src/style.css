@@ -152,7 +152,7 @@ th { color: #1a0508; font-weight: 600; width: 38%; }
 /* install */
 .install { background: #5c0a12; color: #f6dfdb; }
 .steps { list-style: none; counter-reset: s; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem 3rem; margin-top: 2.5rem; }
-.steps li { counter-increment: s; display: grid; grid-template-columns: auto 1fr; column-gap: 1.2rem; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; column-gap: 1.2rem; }
 .steps li::before { content: counter(s); grid-row: span 2; font: 800 5.5rem/.8 Shoulders, sans-serif; color: #ff8a86; }
 .steps p { margin-top: .5rem; }
 .after { margin-top: 2.5rem; }
