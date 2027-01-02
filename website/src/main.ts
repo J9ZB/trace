@@ -4,6 +4,7 @@ import { breaks, ridges } from "@app/features/cases/ridges";
 import { valueName, type Clue, type Kind } from "@app/features/where/clues";
 import { odds, percent } from "@app/features/where/odds";
 import map from "./map.json";
+import walk from "./walk.json";
 import { position, utc } from "./sun";
 
 /* The bar at the top: which section you are in, and the menu on small screens. */
@@ -24,6 +25,7 @@ const links = [...menu.querySelectorAll("a")];
 const here = () => {
   let at = "";
   for (const s of document.querySelectorAll<HTMLElement>("main > section")) if (s.getBoundingClientRect().top < innerHeight * 0.4) at = s.id;
+  if (at === "solve") at = "tools";
   if (at === "shadow" || at === "closer") at = "try";
   for (const a of links) {
     if (a.hash === `#${at}`) a.setAttribute("aria-current", "true");
@@ -36,6 +38,7 @@ here();
 /* The screens of the app. */
 const tabs = [...document.querySelectorAll<HTMLButtonElement>("[role=tab]")];
 const show = (n: number) => {
+  document.querySelector(".shots")!.classList.add("new");
   tabs.forEach((t, i) => {
     t.setAttribute("aria-selected", String(i === n));
     t.tabIndex = i === n ? 0 : -1;
@@ -63,6 +66,16 @@ const draw = (tag: string, attrs: Record<string, string>) => {
   return el;
 };
 
+/* On small screens the lists of tools fold, and only the first one starts open. */
+const narrow = matchMedia("(max-width: 48rem)");
+const groups = [...document.querySelectorAll<HTMLDetailsElement>(".groups details")];
+const fold = () => groups.forEach((g, i) => {
+  g.open = !narrow.matches || i === 0;
+  g.querySelector("summary")!.tabIndex = narrow.matches ? 0 : -1;
+});
+narrow.addEventListener("change", fold);
+fold();
+
 /* The fingerprint: the same lines as on the start screen of Trace. The light follows the pointer. */
 const lamp = $<HTMLElement>(".lamp");
 const RINGS = 40;
@@ -78,6 +91,56 @@ lamp.addEventListener("pointermove", (e) => {
   lamp.style.setProperty("--x", `${((e.clientX - r.left) / r.width) * 100}%`);
   lamp.style.setProperty("--y", `${((e.clientY - r.top) / r.height) * 100}%`);
 });
+
+/* One photo, step by step. The numbers and lines come from the program. */
+const bars = (box: HTMLElement, list: [string, number, string][]) =>
+  box.replaceChildren(
+    ...list.map(([label, part, value]) => {
+      const li = document.createElement("li");
+      const [name, bar, n] = ["span", "i", "b"].map((t) => document.createElement(t));
+      name.textContent = label;
+      bar.style.setProperty("--p", String(part));
+      n.textContent = value;
+      li.append(name, bar, n);
+      return li;
+    }),
+  );
+const stage = $<HTMLElement>(".stage");
+{
+  const marks = $("#marks");
+  marks.append(
+    draw("path", { class: "found", d: "M308 452H394V488H308Z" }),
+    draw("path", { class: "words", d: "M132 462H182V490H132ZM110 538H197V567H110ZM511 428H562V465H511ZM500 563H588V609H500Z" }),
+    draw("path", { class: "ridge", d: walk.seen, pathLength: "1" }),
+    draw("path", { class: "horizon", d: walk.calc }),
+  );
+  const [low, high] = [Math.min(...walk.grid), Math.max(...walk.grid)];
+  const heat = $("#heat");
+  walk.grid.forEach((v, i) => {
+    const [x, y] = [600 + ((i % 7) - 3) * 126, 450 + (Math.floor(i / 7) - 3) * 124];
+    const cell = draw("rect", { x: String(x - 60), y: String(y - 59), width: "120", height: "118", rx: "6", "fill-opacity": (0.05 + 0.85 * (1 - (v - low) / (high - low)) ** 5).toFixed(2) });
+    cell.style.animationDelay = `${(i % 7) * 40 + Math.floor(i / 7) * 60}ms`;
+    heat.append(cell);
+    if (v !== low) return;
+    // the camera: 64 degrees wide, towards 330
+    const ray = (a: number) => `${(x + 230 * Math.sin((a * Math.PI) / 180)).toFixed(0)} ${(y - 230 * Math.cos((a * Math.PI) / 180)).toFixed(0)}`;
+    queueMicrotask(() => heat.append(draw("path", { class: "cone", d: `M${x} ${y}L${ray(298)}A230 230 0 0 1 ${ray(362)}Z` }), draw("circle", { class: "spot", cx: String(x), cy: String(y), r: "15" })));
+  });
+  const german = odds([["speech", "de"], ["side", "R"]].map(([kind, value]) => ({ id: `${kind}:${value}`, kind: kind as Kind, value, label: value, sure: true })), {}, "people").filter((r) => r.p > 0);
+  bars($("#odds"), german.slice(0, 5).map((r) => [r.country.name, r.p / german[0].p, percent(r.p, german.length === 1)]));
+  bars($("#places"), (walk.places as [string, number][]).slice(0, 5).map(([name, score]) => [name, score / 100, String(score)]));
+  const steps = [...document.querySelectorAll<HTMLButtonElement>("#walk button")];
+  steps.forEach((b, n) =>
+    b.addEventListener("click", () => {
+      steps.forEach((x, i) => x.setAttribute("aria-expanded", String(i === n)));
+      stage.dataset.step = String(n);
+      // on phones the photo stays on top: bring the opened step right below it
+      if (getComputedStyle(stage).position !== "sticky") return;
+      const under = parseFloat(getComputedStyle(stage).top) + stage.offsetHeight;
+      scrollBy({ top: b.getBoundingClientRect().top - under, behavior: still.matches ? "instant" : "smooth" });
+    }),
+  );
+}
 
 /* The country finder: the program's own table and calculation, with fewer clues to choose from. */
 const GROUPS: { kind: Kind; title: string; many?: boolean; values: string[] }[] = [
@@ -381,3 +444,57 @@ function shine() {
 }
 for (const el of [place, day, time]) el.addEventListener("input", shine);
 shine();
+
+/* The demos show themselves once when you reach them, and stop as soon as you touch them. */
+function play(box: Element, ms: number, frame: (t: number) => void, end?: () => void) {
+  if (still.matches) return;
+  let run = 0;
+  const hands = ["pointerdown", "keydown", "input"];
+  const stop = (e?: Event) => {
+    watch.disconnect();
+    cancelAnimationFrame(run);
+    for (const h of hands) box.removeEventListener(h, stop, true);
+    if (e?.type !== "input") end?.();
+  };
+  const watch = new IntersectionObserver((seen) => {
+    if (!seen.some((s) => s.isIntersecting)) return;
+    watch.disconnect();
+    const began = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, now - began) / ms);
+      if (t === 1) return stop();
+      frame(t);
+      run = requestAnimationFrame(step);
+    };
+    step(began);
+  }, { threshold: 0.5 });
+  watch.observe(box);
+  for (const h of hands) box.addEventListener(h, stop, true);
+}
+const soft = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
+
+const START = [...picked];
+let ticked = -1;
+const tick = (n: number) => {
+  if (n === ticked) return;
+  ticked = n;
+  picked.clear();
+  for (const id of START.slice(0, n)) picked.add(id);
+  press();
+  work();
+};
+play($(".desk"), 3200, (t) => tick(Math.floor(t * 4)), () => ticked >= 0 && tick(START.length));
+
+play($("#shadow"), 3000, (t) => {
+  time.value = String(360 + Math.round((soft(t) * 210) / 5) * 5);
+  shine();
+}, () => {
+  time.value = "570";
+  shine();
+});
+
+play(pair, 1900, (t) => pair.style.setProperty("--cut", `${100 - 48 * soft(t)}%`), move);
+play(turn, 9000, (t) => {
+  spin.value = String(Math.round(soft(t) * VIEWS) % VIEWS);
+  face();
+});
