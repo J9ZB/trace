@@ -1,4 +1,5 @@
 import { tr } from "@/lib/i18n";
+import { clockText } from "@/lib/time";
 
 /** Pure timeline maths: timezone-aware axis ticks, span labels and lane stacking. No DOM. */
 
@@ -51,7 +52,6 @@ export function fromWall(y: number, mo: number, d: number, h: number, mi: number
 // ---------------------------------------------------------------- ticks
 
 const MONTHS = [tr("Jan"), tr("Feb"), tr("Mar"), tr("Apr"), tr("May"), tr("Jun"), tr("Jul"), tr("Aug"), tr("Sep"), tr("Oct"), tr("Nov"), tr("Dec")];
-const pad = (n: number) => String(n).padStart(2, "0");
 
 const STEPS = [MIN, 5 * MIN, 15 * MIN, 30 * MIN, HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, DAY, 2 * DAY, 7 * DAY, 30 * DAY, 91 * DAY, 365 * DAY];
 
@@ -111,7 +111,7 @@ export function ticks(start: number, end: number, msPerPx: number, zone: string,
     if (t >= start) {
       const w = wall(t, zone);
       const midnight = w.h === 0 && w.mi === 0;
-      out.push({ t, label: midnight ? `${MONTHS[w.mo]} ${w.d}` : `${pad(w.h)}:${pad(w.mi)}`, major: midnight });
+      out.push({ t, label: midnight ? `${MONTHS[w.mo]} ${w.d}` : clockText(w.h, w.mi), major: midnight });
     }
     tw += step;
   }

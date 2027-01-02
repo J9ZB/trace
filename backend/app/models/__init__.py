@@ -560,6 +560,19 @@ class SunCheck(SQLModel, table=True):
     created_at: str = Field(default_factory=lambda: utcnow_iso())
 
 
+class Lookup(SQLModel, table=True):
+    """One question from the Look up page: what was asked, who was asked, and what each of them said."""
+
+    __table_args__ = {"sqlite_autoincrement": True}  # pins point to the number, so it is never given out again
+
+    id: int | None = Field(default=None, primary_key=True)
+    kind: str  # lookup/detect.py KINDS
+    target: str
+    status: str = "running"  # running | done | stopped
+    results_json: str = "{}"
+    created_at: str = Field(default_factory=lambda: utcnow_iso())
+
+
 class PinSection(SQLModel, table=True):
     """A named part of the pinned list. Its text becomes the text of that part in the report."""
 
@@ -574,7 +587,7 @@ class Pinned(SQLModel, table=True):
     """Something the user wants at hand: a pointer to an item, never a copy of it."""
 
     id: int | None = Field(default=None, primary_key=True)
-    kind: str  # evidence | post | place | audio | horizon | sun
+    kind: str  # evidence | post | place | audio | horizon | sun | lookup
     ref_id: int
     frame: int | None = None  # video frame, for evidence
     title: str = ""  # its name when it was pinned, for when the item itself is deleted later

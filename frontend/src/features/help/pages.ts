@@ -7,7 +7,7 @@ const GROUPS: { title: string; pages: [string, string][] }[] = [
   { title: tr("First steps"), pages: [["start", tr("Start here")], ["home", tr("Home and projects")], ["collect", tr("Import")], ["pinned", tr("Pinned and reports")], ["privacy", tr("What stays on your PC")]] },
   { title: tr("Files"), pages: [["library", tr("Library")], ["viewer", tr("Viewer")], ["compare", tr("Compare two pictures")], ["models", tr("3D models")], ["analysis", tr("Metadata")], ["texts", tr("Text search")], ["objects", tr("Objects")], ["audio", tr("Audio")]] },
   { title: tr("Location and time"), pages: [["landmark", tr("Map")], ["terrain", tr("Terrain")], ["sun", tr("Sun and shadow")], ["where", tr("Find location")], ["timeline", tr("Timeline")]] },
-  { title: tr("Work"), pages: [["board", tr("Board")], ["browser", tr("Browser")], ["practice", tr("Practice")], ["session", tr("Project")], ["log", tr("Activity log")], ["settings", tr("Settings")]] },
+  { title: tr("Work"), pages: [["lookup", tr("Look up")], ["board", tr("Board")], ["browser", tr("Browser")], ["practice", tr("Practice")], ["session", tr("Project")], ["log", tr("Activity log")], ["settings", tr("Settings")]] },
 ];
 
 /** The text of a page. */

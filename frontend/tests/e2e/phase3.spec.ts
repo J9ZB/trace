@@ -140,7 +140,7 @@ test("phase 3 click-through: timeline lanes, flags, timezone, events, exports, 2
       expect(t.label).toBe(new Date(t.t + offsetH * 3_600_000).toISOString().slice(11, 16));
     }
   };
-  await page.getByRole("button", { name: "24 h" }).click();
+  await page.getByRole("button", { name: "24 h" }).and(page.locator(":not([data-testid=clock-toggle])")).click();
   await tickCheck(3);
   await page.getByRole("radiogroup", { name: "Display timezone" }).getByRole("radio", { name: /^UTC/ }).click();
   await expect(page.getByTestId("timeline-range")).toContainText("from 2024-05-02 09:00:00 UTC to 2024-05-10 09:00:00 UTC");
@@ -291,7 +291,7 @@ test("phase 3 click-through: timeline lanes, flags, timezone, events, exports, 2
     });
 
   const all = await measure(); // everything in view
-  await page.getByRole("button", { name: "24 h" }).click();
+  await page.getByRole("button", { name: "24 h" }).and(page.locator(":not([data-testid=clock-toggle])")).click();
   const day = await measure(); // dense 24 h window
   console.log("pan perf (fit-all):", JSON.stringify(all));
   console.log("pan perf (24 h):", JSON.stringify(day));

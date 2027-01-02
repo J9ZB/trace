@@ -26,6 +26,7 @@ from app.services import audio_lab as lab
 from app.services import landmark as lm
 from app.services import terrain as tr
 from app.services.doc_out import DocOut, jpeg, utc
+from app.services.lookup import hub
 from app.services.pdf import PdfError
 from app.services.viewer import ViewerError
 
@@ -209,7 +210,15 @@ def _sun(ctx: CaseContext, o: DocOut, p: dict[str, Any]) -> None:
         o.text(o.t.known(w))
 
 
-BLOCKS = {"evidence": _evidence, "post": _post, "place": _map_pin, "audio": _audio, "horizon": _horizon, "sun": _sun}
+def _lookup(ctx: CaseContext, o: DocOut, p: dict[str, Any]) -> None:
+    row = hub.get(ctx, p["ref_id"])
+    _facts(o, [["What it is", o.t(p["detail"])], ["Asked", _ms(row["created_at"])]])
+    for name, lines in hub.told(row, o.t):
+        o.text("\n".join(lines), name)
+
+
+BLOCKS = {"evidence": _evidence, "post": _post, "place": _map_pin, "audio": _audio, "horizon": _horizon, "sun": _sun,
+          "lookup": _lookup}
 
 
 # ---------------------------------------------------------------- the whole

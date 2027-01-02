@@ -12,7 +12,7 @@ import { PinButton } from "@/features/pinned/PinButton";
 import { api, get, post, project } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
 import { toast } from "@/lib/stores";
-import { dayOf, formatTime } from "@/lib/time";
+import { dayOf, hourOf } from "@/lib/time";
 import { checkBody, clock, minuteText, num, photoBody, reopen, useSun } from "./model";
 import { PhotoMarker } from "./PhotoMarker";
 import { Readout, clueText } from "./Readout";
@@ -353,7 +353,7 @@ function ShadowInputs({ v, set, measured, error, info, drawing, onDraw, onChoose
               <button className="btn btn-sm" onClick={onMark}><Pencil className="h-3.5 w-3.5" />{tr(" Mark the shadow")}</button>
               <button className="btn btn-sm" onClick={onChoose}>{tr("Another photo")}</button>
               {info?.lat != null && info.lon !== null && <button className="btn btn-sm" onClick={() => onPlace(info.lat!, info.lon!)}>{tr("Use the place in the file")}</button>}
-              {info?.taken && v.question === "places" && <button className="btn btn-sm" onClick={() => { const t = formatTime(info.taken, v.tz); set({ date: t.slice(0, 10), time: t.slice(11, 16) }); }}>{tr("Use the time in the file")}</button>}
+              {info?.taken && v.question === "places" && <button className="btn btn-sm" onClick={() => set({ date: dayOf(info.taken!, v.tz), time: hourOf(info.taken!, v.tz) })}>{tr("Use the time in the file")}</button>}
               {info?.taken && v.question === "times" && <button className="btn btn-sm" onClick={() => set({ date: dayOf(info.taken!, v.tz), range: false })}>{tr("Use the day in the file")}</button>}
             </div>
           </div>

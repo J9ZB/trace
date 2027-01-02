@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { Job } from "./api";
-import type { TzMode } from "./time";
+import { currentClock, setClock, type Clock, type TzMode } from "./time";
 
 // ---- jobs (fed by the WebSocket) -----------------------------------------------------
 
@@ -76,6 +76,9 @@ function loadTz(): TzMode {
 interface UiState {
   tzMode: TzMode;
   setTzMode: (m: TzMode) => void;
+  /** 24-hour or 12-hour times */
+  clock: Clock;
+  setClock: (c: Clock) => void;
   paletteOpen: boolean;
   setPaletteOpen: (o: boolean) => void;
   shortcutsOpen: boolean;
@@ -161,6 +164,11 @@ export const useUi = create<UiState>((set) => ({
       /* ignore */
     }
     set({ tzMode });
+  },
+  clock: currentClock(),
+  setClock: (clock) => {
+    setClock(clock);
+    set({ clock });
   },
   paletteOpen: false,
   setPaletteOpen: (paletteOpen) => set({ paletteOpen }),

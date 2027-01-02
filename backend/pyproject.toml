@@ -37,6 +37,8 @@ dependencies = [
     "phonenumbers>=9.0",
     # Phase 13: which language a text is in, offline (BSD-3-Clause)
     "py3langid==0.4.0",
+    # Phase 16: a current list of certificates for the sources of a look-up (MPL-2.0)
+    "certifi>=2026.11",
 ]
 
 [project.optional-dependencies]

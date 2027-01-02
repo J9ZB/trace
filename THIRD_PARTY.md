@@ -46,6 +46,8 @@ ExifTool, FFmpeg and Tesseract are not part of Trace. It uses them when they are
 | Esri World Imagery | satellite pictures | Esri's terms; the source is shown on the map |
 | Terrain Tiles on AWS | heights | several sources, listed by the Terrain Tiles project |
 | NASA GIBS and NASA POWER | satellite picture of a day, weather | free to use, with credit |
+| WhatsMyName by Micah Hoffman (WebBreacher) | where a username can be checked, fetched when you use it | CC BY-SA 4.0 |
+| Free public services under **Look up** | answers about an email, website, IP address and so on | each has its own terms and limits; the program names and links the source next to every answer |
 | Unicode CLDR, Wikidata, Wikipedia | facts about countries | Unicode License, CC0, CC BY-SA 4.0 |
 
 The exercises of Sofia Santos (gralhix.com) are not part of Trace. The practice screen only opens her pages. Trace is not connected to her.

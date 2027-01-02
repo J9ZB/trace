@@ -10,6 +10,8 @@ Your files stay on this PC. There is no account and no usage data is sent.
 | Paste a short Google link | Google | that link |
 | Save or browse a web page | that website | a normal visit without your logins |
 | Do a reverse search | the search engine you pick | the picture that you give it |
+| Look something up | the sources that you leave ticked | what you look up |
+| Check a username | about 550 websites | that username |
 | Set up 3D models | GitHub and Hugging Face | only that the files are downloaded |
 
 Text and object detection, sound analysis and 3D models all run on this PC.

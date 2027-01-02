@@ -1169,11 +1169,15 @@ def terrain_server(port: int = 0):
             from urllib.parse import parse_qs
 
             text = self.rfile.read(int(self.headers["Content-Length"])).decode()
+            if self.path.startswith("/lookup/"):
+                return self.look_up()
             self.server.questions.append(parse_qs(text)["data"][0])
             self.answer(json.dumps(TOWN).encode(), "application/json")
 
         def do_GET(self) -> None:  # name fixed by the base class
             self.server.asked.append(self.path)
+            if self.path.startswith("/lookup/"):
+                return self.look_up()
             if self.path.startswith("/weather?"):
                 return self.answer(json.dumps(made_weather(self.path)).encode(), "application/json")
             if self.path.startswith("/sky?"):
@@ -1192,8 +1196,14 @@ def terrain_server(port: int = 0):
             self.end_headers()
             self.wfile.write(body)
 
-        def answer(self, body: bytes, kind: str) -> None:
-            self.send_response(200)
+        def look_up(self) -> None:
+            import lookup_answers
+
+            status, kind, body = lookup_answers.answer(self.path.removeprefix("/lookup"))
+            self.answer(body, kind, status)
+
+        def answer(self, body: bytes, kind: str, status: int = 200) -> None:
+            self.send_response(status)
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()

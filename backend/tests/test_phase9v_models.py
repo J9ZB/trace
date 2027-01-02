@@ -25,7 +25,7 @@ from app.core.case import current_case
 from app.core.config import app_home
 from app.core.jobs import JobError, manager
 from app.models import Evidence
-from app.services import maker_files, model_maker, photo_paint
+from app.services import maker_files, model_maker, model_obj, photo_paint
 from app.services.importer import ImportItem, import_items
 from app.services.reverse_search import ReverseError
 
@@ -334,6 +334,54 @@ def test_the_3d_program_ends_when_trace_goes_away() -> None:
 def _runs(pid: int) -> bool:
     out = subprocess.run(["tasklist", "/fi", f"PID eq {pid}", "/nh"], capture_output=True, text=True).stdout
     return str(pid) in out
+
+
+def test_a_model_as_obj(client: Any, open_case: dict, maker: dict, tmp_path: Path) -> None:
+    eid = make(client, add(client, tmp_path))["result"]["id"]
+    r = client.post(f"/api/models3d/{eid}/obj")
+    assert r.status_code == 200, r.text
+    got = r.json()
+    data = client.get(f"/api/models3d/exports/{got['name']}").content
+    assert hashlib.sha256(data).hexdigest() == got["sha256"] and got["triangles"] == 59 * 59 * 2
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        rows = z.read("model.obj").decode().splitlines()
+        assert "map_Kd colours.jpg" in z.read("model.mtl").decode()
+        assert Image.open(io.BytesIO(z.read("colours.jpg"))).format == "JPEG"
+    assert "guess" in rows[0].lower()
+    pos, uv, tri = lump()
+    v = np.array([r.split()[1:] for r in rows if r.startswith("v ")], float)
+    vt = np.array([r.split()[1:] for r in rows if r.startswith("vt ")], float)
+    f = [r.split()[1:] for r in rows if r.startswith("f ")]
+    assert np.allclose(np.linalg.norm(v, axis=1), np.linalg.norm(pos, axis=1), atol=1e-4)  # turned, not bent
+    assert np.allclose(vt[:, 1], 1 - uv[:, 1], atol=1e-5)
+    assert f[0] == [f"{i + 1}/{i + 1}" for i in tri[0]]
+    trail = client.get(f"/api/evidence/{eid}/detail").json()["audit"]
+    assert any(a["action"] == "model3d.export" and a["details"]["sha256"] == got["sha256"] for a in trail)
+
+
+def test_a_model_without_colours_as_obj(client: Any, open_case: dict, maker: dict, tmp_path: Path) -> None:
+    photo = add(client, tmp_path)
+    assert client.post(f"/api/models3d/{photo}/obj").status_code == 400
+    assert client.get("/api/models3d/exports/other.zip").status_code == 404
+    pos, _, tri = lump()
+    body = pos.tobytes() + tri.tobytes()
+    doc = {"asset": {"version": "2.0"}, "nodes": [{"mesh": 0, "rotation": [0, 1, 0, 0], "translation": [1, 0, 0]}],
+           "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}],
+           "accessors": [{"bufferView": 0, "componentType": 5126, "count": len(pos), "type": "VEC3"},
+                         {"bufferView": 1, "componentType": 5125, "count": tri.size, "type": "SCALAR"}],
+           "bufferViews": [{"buffer": 0, "byteLength": pos.nbytes},
+                           {"buffer": 0, "byteOffset": pos.nbytes, "byteLength": tri.nbytes}],
+           "buffers": [{"byteLength": len(body)}]}
+    out = tmp_path / "o.zip"
+    model_obj.write(photo_paint.pack(doc, struct.pack("<I4s", len(body), b"BIN\0") + body), "note", out)
+    with zipfile.ZipFile(out) as z:
+        assert sorted(z.namelist()) == ["model.mtl", "model.obj"]
+        rows = z.read("model.obj").decode().splitlines()
+    first = np.array(next(r for r in rows if r.startswith("v ")).split()[1:], float)
+    assert np.allclose(first, pos[0] * (-1, 1, -1) + (1, 0, 0), atol=1e-5)
+    assert next(r for r in rows if r.startswith("f ")) == "f " + " ".join(str(i + 1) for i in tri[0])
+    with pytest.raises(model_obj.ObjError):
+        model_obj.write(b"glTF" + b"\0" * 30, "note", out)
 
 
 def test_library_picture_of_a_model(client: Any, open_case: dict, maker: dict, tmp_path: Path) -> None:

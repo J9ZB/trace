@@ -24,6 +24,7 @@ export const STEPS: Step[] = [
   { path: "/sun", at: "[data-testid=sun-panel]", title: tr("Read a shadow"), text: tr("From a shadow you can find the time of day, the date or the places where it is possible. Mark the shadow in your photo or type its length.") },
   { path: "/board", title: tr("Put it together"), text: tr("Place photos, posts, maps and notes on the board and connect them. The Timeline shows the same things in order of time. From Pinned you can make a report.") },
   { path: "/browser", title: tr("Collect from the web"), text: tr("Open pages in Trace, highlight words and save the page with its date and address, so that you still have it when it is gone.") },
+  { path: "/lookup", at: link("/lookup"), title: tr("Ask about a name or number"), text: tr("Type an email address, username, website, phone number, plane or ship. You see who is asked before anything is sent. Under Websites and Tools there is more, such as reading a QR code without opening it.") },
   { path: "/practice", title: tr("Practise with exercises"), text: tr("Type the number of one of Sofia Santos's exercises, collect your clues, and check how far your answer is from the solution.") },
   { path: "/help", at: link("/help"), title: tr("Need more?"), text: tr("Help explains every screen, and you can start this tour again from there. Ctrl+K searches files, words and screens. Press ? for all keyboard shortcuts.") },
 ];

@@ -112,6 +112,9 @@ test("phase 8 click-through: viewpoints, horizon, map, 3D, skyline comparison, e
   await page.getByLabel("Wireframe").check();
   await page.getByLabel("Heights").fill("2.5");
   await shot(page, "p8-07-3d-wire");
+  await page.getByLabel("Light line").check();
+  await shot(page, "p8-07b-3d-light");
+  await page.getByLabel("Light line").uncheck();
   await page.getByLabel("Wireframe").uncheck();
   await page.getByLabel("Surface").selectOption("satellite");
   await expect(page.getByText("The satellite pictures could not be loaded, so the relief is shown.")).toBeVisible({ timeout: 20_000 });

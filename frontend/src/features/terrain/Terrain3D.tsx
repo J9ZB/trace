@@ -12,8 +12,10 @@ import { ApiError, ask } from "@/lib/api";
 import { contours, contourStep } from "./model";
 import { colourOf, type GridMeta, type Viewpoint } from "./types";
 import { tr, tx } from "@/lib/i18n";
+import { drawSweep, useSweep } from "@/features/model/sweep";
 
 const SIZE = 10; // width of the ground in the 3D scene
+const EAST: [number, number, number] = [1, 0, 0];
 const HOME = new THREE.Vector3(0, 6.5, 8.5);
 
 interface Grid {
@@ -137,9 +139,11 @@ interface SceneProps {
   lines: boolean;
   opacity: number;
   tall: number;
+  sweep: boolean;
 }
 
-function Scene({ grid, picture, viewpoints, main, azimuth, wire, lines: withLines, opacity, tall }: SceneProps) {
+function Scene({ grid, picture, viewpoints, main, azimuth, wire, lines: withLines, opacity, tall, sweep }: SceneProps) {
+  const line = useSweep(sweep, EAST, -SIZE / 2, SIZE / 2, 0.045);
   const invalidate = useThree((s) => s.invalidate);
   const { h, meta } = grid;
   const k = SIZE / (2 * meta.radius_m);
@@ -196,6 +200,12 @@ function Scene({ grid, picture, viewpoints, main, azimuth, wire, lines: withLine
     m.needsUpdate = true;
     invalidate();
   }, [mesh, texture, opacity, invalidate]);
+
+  useEffect(() => {
+    drawSweep(mesh.material, line);
+    drawSweep(net.material as THREE.Material, line);
+    invalidate();
+  }, [mesh, net, line, invalidate]);
 
   const pins = useMemo(() => {
     const group = new THREE.Group();
@@ -292,6 +302,7 @@ export default function Terrain3D({ main, viewpoints, azimuth, onAzimuth }: { ma
   const [opacity, setOpacity] = useState(1);
   const [tall, setTall] = useState(1);
   const [spin, setSpin] = useState(false);
+  const [sweep, setSweep] = useState(false);
   const controls = useRef<OrbitImpl>(null);
 
   useEffect(() => {
@@ -341,6 +352,7 @@ export default function Terrain3D({ main, viewpoints, azimuth, onAzimuth }: { ma
         </label>
         <label className="flex items-center gap-1.5"><input type="checkbox" checked={withLines} onChange={(e) => setWithLines(e.target.checked)} />{tr(" Contour lines")}</label>
         <label className="flex items-center gap-1.5"><input type="checkbox" checked={wire} onChange={(e) => setWire(e.target.checked)} />{tr(" Wireframe")}</label>
+        <label className="flex items-center gap-1.5" title={tr("A glowing line runs over the ground and shows its shape")}><input type="checkbox" checked={sweep} onChange={(e) => setSweep(e.target.checked)} />{tr(" Light line")}</label>
         <label className="flex items-center gap-1.5">{tr("Opacity ")}<input type="range" className="w-20" min={0.2} max={1} step={0.05} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} /></label>
         <label className="flex items-center gap-1.5">{tr("Heights ")}<input type="range" className="w-20" min={1} max={4} step={0.5} value={tall} onChange={(e) => setTall(Number(e.target.value))} /> <span className="w-24 text-fg tabular-nums">×{tall} {tall === 1 ? tr("(true)") : tr("(stretched)")}</span></label>
         <span className="ms-auto flex gap-2">
@@ -350,9 +362,9 @@ export default function Terrain3D({ main, viewpoints, azimuth, onAzimuth }: { ma
       </div>
       <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-line bg-well">
         {error ? <ErrorState error={errorMessage(error)} onRetry={() => setAgain((n) => n + 1)} /> : !grid || !picture ? <Loading label={tr("Loading elevation…")} /> : (
-          <Canvas resize={{ offsetSize: true }} frameloop={spin ? "always" : "demand"} dpr={[1, 2]} camera={{ position: HOME.toArray(), fov: 42, near: 0.05, far: 200 }}>
+          <Canvas resize={{ offsetSize: true }} frameloop={spin || sweep ? "always" : "demand"} dpr={[1, 2]} camera={{ position: HOME.toArray(), fov: 42, near: 0.05, far: 200 }}>
             <color attach="background" args={["#141414"]} />
-            <Scene grid={grid} picture={picture} viewpoints={viewpoints} main={main} azimuth={azimuth} wire={wire} lines={withLines} opacity={opacity} tall={tall} />
+            <Scene grid={grid} picture={picture} viewpoints={viewpoints} main={main} azimuth={azimuth} wire={wire} lines={withLines} opacity={opacity} tall={tall} sweep={sweep} />
             <OrbitControls ref={controls} makeDefault autoRotate={spin} autoRotateSpeed={1.5} enableDamping={false} maxPolarAngle={Math.PI * 0.52} minDistance={1} maxDistance={40} />
           </Canvas>
         )}

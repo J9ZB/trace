@@ -4,7 +4,7 @@ import * as Tabs from "@radix-ui/react-tabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, AudioWaveform, Box, Copy, Download, ExternalLink, FolderOpen, Loader2, MapPin, ScanEye, X } from "lucide-react";
-import { LandmarkButton, CompareButton, Make3dButton, ReverseButton, SunButton, WideButton } from "./placeButtons";
+import { CodesButton, LandmarkButton, CompareButton, Make3dButton, ReverseButton, SunButton, WideButton } from "./placeButtons";
 import { FileMarks } from "@/features/where/FileMarks";
 import { PinButton } from "@/features/pinned/PinButton";
 import { SendToBoard } from "@/features/board/send";
@@ -80,7 +80,7 @@ function DrawerBody({ id }: { id: number }) {
         )}
         <PinButton kind="evidence" id={ev.id} />
         <SendToBoard type={ev.kind === "model3d" ? "model" : "media"} refId={ev.id} />
-        {(ev.kind === "image" || ev.kind === "video") && <><LandmarkButton id={ev.id} frame={null} /><ReverseButton id={ev.id} frame={ev.kind === "video" ? 0 : null} /><SunButton id={ev.id} frame={ev.kind === "video" ? 0 : null} /><WideButton id={ev.id} /></>}
+        {(ev.kind === "image" || ev.kind === "video") && <><LandmarkButton id={ev.id} frame={null} /><ReverseButton id={ev.id} frame={ev.kind === "video" ? 0 : null} /><CodesButton id={ev.id} frame={ev.kind === "video" ? 0 : null} /><SunButton id={ev.id} frame={ev.kind === "video" ? 0 : null} /><WideButton id={ev.id} /></>}
         {ev.kind === "image" && <><CompareButton id={ev.id} frame={null} /><Make3dButton id={ev.id} frame={null} /></>}
         {SHOWN.test(ev.mime) && (
           <a className="btn btn-sm" href={caseUrl(`/api/evidence/${ev.id}/file`)} target="_blank" rel="noreferrer" title={tr("Open the stored original in a new window")}>

@@ -1,5 +1,15 @@
 # Changes
 
+## 1.1.0, not released yet
+
+- **Look up:** one box for an email, username, website, IP address, phone number, company, aircraft, ship, VIN, bank number, crypto address, file hash or place. It shows who will be asked before anything is sent, and keeps every answer with time and checksum
+- Converters that work without internet: coordinates, checksums, decoding, QR and barcodes in a picture, mail headers, search queries
+- A list of good free websites, opened with what you typed already filled in
+- Compare: "Changes" marks in colour what is different between two pictures
+- 3D models: a light line, light from one side, and saving as OBJ. The light line is in the terrain view too
+- 12 or 24 hours for all times
+- The lines of the mains hum are drawn in the sound picture
+
 ## 1.0.1, 28 December 2026
 
 - A setup file, `Trace-setup.exe`. It puts Trace in the Start menu and can remove it again.

@@ -18,6 +18,7 @@ import { LandmarkPage } from "@/features/landmark/LandmarkPage";
 import { BrowserPage } from "@/features/browser/BrowserPage";
 import { SunPage } from "@/features/sun/SunPage";
 import { WherePage } from "@/features/where/WherePage";
+import { LookUpPage } from "@/features/lookup/LookUpPage";
 import { PracticePage } from "@/features/practice/PracticePage";
 import { ScreenError } from "@/components/ScreenError";
 import { RequireCase } from "@/components/RequireCase";
@@ -37,6 +38,7 @@ const screens: Record<string, JSX.Element> = {
   "/browser": <RequireCase><BrowserPage /></RequireCase>,
   "/sun": <RequireCase><SunPage /></RequireCase>,
   "/where": <RequireCase><WherePage /></RequireCase>,
+  "/lookup": <RequireCase><LookUpPage /></RequireCase>,
   "/practice": <RequireCase><PracticePage /></RequireCase>,
   "/log": <RequireCase><LogPage /></RequireCase>,
   "/session": <RequireCase><SessionPage /></RequireCase>,

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, AudioWaveform, Box, Clock, Download, Earth, FileSearch, Images, Lightbulb, Loader2, type LucideIcon, MapPin, Mountain, Network, Plus, ScanSearch, ShieldCheck, Sun, Upload, Wand2, X } from "lucide-react";
+import { Archive, AtSign, AudioWaveform, Box, Clock, Download, Earth, FileSearch, Images, Lightbulb, Loader2, type LucideIcon, MapPin, Mountain, Network, Plus, QrCode, ScanSearch, ShieldCheck, Sun, Upload, Wand2, X } from "lucide-react";
 import {
   get,
   post,
@@ -95,6 +95,11 @@ function Start({ c }: { c: CaseInfo }) {
     if (!t || busy) return;
     setBusy(true);
     setWords("");
+    // an address, a number or an @name is no place: it goes straight to Look up
+    const found = await post<{ kind: string }[]>("/api/lookup/detect", { text: t }).catch(() => []);
+    const kind = found[0]?.kind;
+    const street = kind === "vin" && /\s/.test(t); // "10000 Sunset Blvd LA" has the length of a car number
+    if (kind && !street && !["place", "link", "domain", "name"].includes(kind) && (kind !== "username" || t.startsWith("@"))) return navigate(`/lookup?${new URLSearchParams({ q: t })}`);
     try {
       const [p] = await post<{ lat: number; lon: number; name: string; how: string; size_m: number | null }[]>("/api/landmark/search", { text: t, near: null });
       navigate(`/landmark?${new URLSearchParams({ lat: String(p.lat), lon: String(p.lon), label: p.name, how: p.how, ...(p.size_m ? { size: String(p.size_m) } : {}) })}`);
@@ -118,7 +123,7 @@ function Start({ c }: { c: CaseInfo }) {
       <h1 dir="auto" className="title line-clamp-3 max-w-5xl pb-[0.12em] text-[clamp(56px,8vw,112px)] !leading-[0.88] break-words" title={c.name}>{c.is_workspace ? tr("Drop a file to start") : c.name}</h1>
       {c.description && <p dir="auto" className="mt-4 line-clamp-2 max-w-2xl text-[16px] leading-relaxed text-lamp-ink">{c.description}</p>}
       <form className="mt-5 flex max-w-3xl flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void go(); }}>
-        <input className="h-13 min-w-0 flex-[1_1_20rem] rounded-md border border-lamp-ink/45 bg-lamp-deep/80 px-4 text-[16px] text-fg outline-none placeholder:text-lamp-ink focus:border-accent" dir="auto" value={text} onChange={(e) => { setText(e.target.value); setWords(""); }} placeholder={tr("Paste a link, coordinates or the name of a place")} aria-label={tr("Link, coordinates or place name")} spellCheck={false} />
+        <input className="h-13 min-w-0 flex-[1_1_20rem] rounded-md border border-lamp-ink/45 bg-lamp-deep/80 px-4 text-[16px] text-fg outline-none placeholder:text-lamp-ink focus:border-accent" dir="auto" value={text} onChange={(e) => { setText(e.target.value); setWords(""); }} placeholder={tr("Paste a link, place, coordinates, email, @username or phone number")} aria-label={tr("Link, place, coordinates, email, username or phone number")} spellCheck={false} />
         {text.trim() ? (
           <button className="btn btn-primary btn-lg !h-13" disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}{tr(" Open")}</button>
         ) : (
@@ -129,6 +134,7 @@ function Start({ c }: { c: CaseInfo }) {
       {words ? (
         <p className="mt-3 max-w-3xl text-[14px] text-lamp-ink" role="alert">
           {tx("{0} You can also look on {1} or {2}, then paste its address here.", problem, <a className="font-semibold text-fg underline" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(words)}`}>{tr("OpenStreetMap")}</a>, <a className="font-semibold text-fg underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(words)}`}>{tr("Google Maps")}</a>)}
+          {" "}{tx("Not a place? {0}", <button className="font-semibold text-fg underline" onClick={() => navigate(`/lookup?${new URLSearchParams({ q: words })}`)}>{tr("Look it up as a name, username or company")}</button>)}
         </p>
       ) : (
         <p className="mt-3 text-[14px] text-lamp-ink">{tr("You can also drop files on any screen, or paste a screenshot with Ctrl+V. Your files stay on this PC.")}</p>
@@ -152,9 +158,11 @@ function Tools() {
     [tr("Metadata"), tr("Camera, date, location and everything else in a file"), FileSearch, "", (id) => setOpenEvidence(id)],
     [tr("Photo to 3D model"), tr("Turn one photo into a 3D model"), Box, "image/*", (id) => setMaker({ id, frame: null })],
     [tr("Compare pictures"), tr("Slide, blend or line up two pictures"), Images, "image/*", (id) => setCompare({ a: { id, frame: null }, b: null })],
+    [tr("QR codes and barcodes"), tr("Read a code from a picture without opening its link"), QrCode, PICTURES, (id) => navigate(`/lookup?tab=tools&tool=codes&evidence=${id}`)],
     [tr("Audio analysis"), tr("Spectrogram, noise filters, mains hum and cuts"), AudioWaveform, "audio/*,video/*", (id) => navigate(`/audio?id=${id}`)],
   ];
   const places: [string, string, LucideIcon, string][] = [
+    [tr("Look up"), tr("Email, username, website, phone, plane, ship and more"), AtSign, "/lookup"],
     [tr("Map"), tr("Satellite map with pins, photos and measurements"), MapPin, "/landmark"],
     [tr("Find location"), tr("Find the country, nearby places and past weather"), Earth, "/where"],
     [tr("Terrain"), tr("Compare hills and skylines with your photo"), Mountain, "/terrain"],

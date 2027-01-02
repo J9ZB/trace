@@ -5,6 +5,7 @@ Archive = zip (stored, no compression for media) containing:
   case.db         consistent snapshot (SQLite backup API)
   evidence/...    originals + derived
   captures/...    web captures
+  lookups/...     answers of looked up sources, as they came
   log/audit.jsonl audit mirror
 """
 
@@ -29,7 +30,7 @@ from app.services.importer import remove_tree, set_read_only
 
 FORMAT = "tracecase"
 FORMAT_VERSION = 1
-INCLUDE_DIRS = ("evidence", "captures", "log")
+INCLUDE_DIRS = ("evidence", "captures", "lookups", "log")
 STORED_EXT = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic", ".mp4", ".mov", ".mkv", ".webm", ".mp3",
               ".m4a", ".aac", ".ogg", ".opus", ".flac", ".zip", ".glb", ".avif"}
 

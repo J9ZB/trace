@@ -7,7 +7,7 @@ See sound, measure it and look for signs of editing. Videos work too.
 
 ## What the analyses tell you
 
-- **Mains hum:** power grids hum at 50 or 60 Hz, so the hum narrows down the part of the world. The map shows which countries use which.
+- **Mains hum:** power grids hum at 50 or 60 Hz, so the hum narrows down the part of the world. The map shows which countries use which. The lines of the hum are drawn in the picture.
 - **Recording environment:** noise floor and echo. A change in the middle can mean that two recordings were joined.
 - **Edit points, resampling and AI signs** are indicators. The one for AI is an experiment: never rely on it alone.
 

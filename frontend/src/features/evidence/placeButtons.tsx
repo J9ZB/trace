@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Box, GalleryHorizontal, Images, Loader2, Satellite, ScanSearch, Sun } from "lucide-react";
+import { Box, GalleryHorizontal, Images, Loader2, QrCode, Satellite, ScanSearch, Sun } from "lucide-react";
 import { get, type EvidenceDetail } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
 import { OWN_WINDOW } from "@/lib/ownWindow";
@@ -66,6 +66,21 @@ export function ReverseButton({ id, frame, disabled }: Props) {
   return (
     <button className="btn btn-sm" onClick={() => setReverse({ id, frame })} disabled={disabled} title={tr("Search the web for this picture")}>
       <ScanSearch className="h-3.5 w-3.5" />{tr(" Reverse search")}
+    </button>
+  );
+}
+
+export function CodesButton({ id, frame, disabled }: Props) {
+  const navigate = useNavigate();
+  const go = () => {
+    const ui = useUi.getState();
+    ui.closeViewer();
+    ui.setOpenEvidence(null);
+    navigate(`/lookup?${new URLSearchParams({ tab: "tools", tool: "codes", evidence: String(id), ...(frame !== null ? { frame: String(frame) } : {}) })}`);
+  };
+  return (
+    <button className="btn btn-sm" onClick={go} disabled={disabled} title={tr("Read a QR code or barcode in this picture")}>
+      <QrCode className="h-3.5 w-3.5" />{tr(" Read code")}
     </button>
   );
 }

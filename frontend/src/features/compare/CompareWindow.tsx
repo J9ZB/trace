@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowLeftRight, Blend, Columns2, Contrast, Download, Eye, FolderOpen, Images, Loader2, Maximize2, Minimize2, Scan, SeparatorHorizontal, SeparatorVertical, X, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, Blend, Columns2, Contrast, Highlighter, Download, Eye, FolderOpen, Images, Loader2, Maximize2, Minimize2, Scan, SeparatorHorizontal, SeparatorVertical, X, type LucideIcon } from "lucide-react";
 import { Thumb } from "@/components/evidence";
 import { FramePick } from "@/components/FramePick";
 import { EmptyState, ErrorState, Loading } from "@/components/ui";
@@ -15,13 +15,14 @@ import { constrain, fit, toImage, zoomAt, type View } from "@/features/viewer/vi
 import { centred, css, toPixels, type Matrix, type Size } from "./layout";
 import { tr } from "@/lib/i18n";
 
-type Mode = "across" | "down" | "side" | "blend" | "difference" | "blink";
+type Mode = "across" | "down" | "side" | "blend" | "difference" | "changes" | "blink";
 const MODES: [Mode, string, LucideIcon][] = [
   ["across", tr("Slide across"), SeparatorVertical],
   ["down", tr("Slide down"), SeparatorHorizontal],
   ["side", tr("Side by side"), Columns2],
   ["blend", tr("Blend"), Blend],
   ["difference", tr("Difference"), Contrast],
+  ["changes", tr("Changes"), Highlighter],
   ["blink", tr("Blink"), Eye],
 ];
 interface LineUp {
@@ -152,6 +153,8 @@ function Stage({ a, b, kept }: { a: Shot; b: Shot; kept: { current: Mode } }) {
   const [lined, setLined] = useState<LineUp | null>(null);
   const [useLine, setUseLine] = useState(false);
   const [busy, setBusy] = useState<"" | "line" | "save">("");
+  const [fine, setFine] = useState(0.5); // how small a change is marked
+  const [marked, setMarked] = useState<{ picture: string; share: number } | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const drag = useRef<{ kind: "pan" | "cut"; sx: number; sy: number; v: View } | null>(null);
 
@@ -159,6 +162,27 @@ function Stage({ a, b, kept }: { a: Shot; b: Shot; kept: { current: Mode } }) {
   const pane: Size = side ? { w: box.w / 2, h: box.h } : box;
   const ready = !!(sizeA && sizeB && box.w);
   const matrix = sizeA && sizeB ? (useLine && lined?.matrix ? toPixels(lined.matrix, sizeA, sizeB) : centred(sizeA, sizeB)) : null;
+
+  const lay = useLine ? (lined?.matrix ?? null) : null;
+  useEffect(() => setMarked(null), [mode, lay, a.id, a.frame, b.id, b.frame]); // the marks belong to these two pictures only
+  useEffect(() => {
+    if (mode !== "changes") return;
+    let here = true;
+    const t = setTimeout(() => {
+      post<{ picture: string; share: number }>("/api/compare/changes", { a: a.id, a_frame: a.frame, b: b.id, b_frame: b.frame, amount: fine, matrix: lay }).then(
+        (r) => here && setMarked(r),
+        (e) => {
+          if (!here) return;
+          setMarked(null);
+          toast.error(tr("The changes could not be marked"), errorMessage(e));
+        },
+      );
+    }, 200);
+    return () => {
+      here = false;
+      clearTimeout(t);
+    };
+  }, [mode, fine, lay, a.id, a.frame, b.id, b.frame]);
 
   useLayoutEffect(() => {
     const el = stage.current!;
@@ -224,7 +248,7 @@ function Stage({ a, b, kept }: { a: Shot; b: Shot; kept: { current: Mode } }) {
     setBusy("save");
     // the slider stands somewhere on the screen; the saved picture has the size of A
     const [x, y] = toImage(view, cut * box.w, cut * box.h);
-    const at = mode === "across" ? x / sizeA!.w : mode === "down" ? y / sizeA!.h : amount;
+    const at = mode === "across" ? x / sizeA!.w : mode === "down" ? y / sizeA!.h : mode === "changes" ? fine : amount;
     try {
       const r = await post<{ name: string }>("/api/compare/export", { a: a.id, a_frame: a.frame, b: b.id, b_frame: b.frame, mode, amount: Math.min(1, Math.max(0, at)), matrix: useLine ? lined?.matrix : null });
       const link = document.createElement("a");
@@ -271,7 +295,12 @@ function Stage({ a, b, kept }: { a: Shot; b: Shot; kept: { current: Mode } }) {
       >
         <div className="isolate" style={{ visibility: ready ? "visible" : "hidden" }}>
           <div className="absolute top-0 bottom-0 start-0 overflow-hidden" style={{ width: pane.w, clipPath: clipA, visibility: mode === "blink" && showB ? "hidden" : undefined }}>{sheet("a")}</div>
-          <div className="absolute top-0 bottom-0 overflow-hidden" style={{ left: side ? pane.w : 0, width: pane.w, clipPath: clipB, opacity: mode === "blend" ? amount : 1, mixBlendMode: mode === "difference" ? "difference" : undefined, visibility: mode === "blink" && !showB ? "hidden" : undefined }}>{sheet("b")}</div>
+          <div className="absolute top-0 bottom-0 overflow-hidden" style={{ left: side ? pane.w : 0, width: pane.w, clipPath: clipB, opacity: mode === "blend" ? amount : 1, mixBlendMode: mode === "difference" ? "difference" : undefined, visibility: mode === "changes" || (mode === "blink" && !showB) ? "hidden" : undefined }}>{sheet("b")}</div>
+          {mode === "changes" && marked && (
+            <div className="absolute inset-0 overflow-hidden">
+              <img src={marked.picture} alt={tr("Changes between A and B")} draggable={false} data-testid="changes" className="absolute top-0 start-0 max-w-none origin-top-left select-none" style={{ width: sizeA?.w, height: sizeA?.h, transform: `scale(${view.scale}) translate(${-view.x0}px, ${-view.y0}px)` }} />
+            </div>
+          )}
         </div>
         {!ready && (failed ? <ErrorState error={new Error(tr("One of the pictures could not be opened"))} /> : <Loading label={tr("Opening both pictures")} />)}
         {ready && (mode === "across" || mode === "down") && (
@@ -298,13 +327,19 @@ function Stage({ a, b, kept }: { a: Shot; b: Shot; kept: { current: Mode } }) {
         )}
         {ready && side && <div className="absolute inset-y-0 w-0.5 bg-fg" style={{ left: pane.w - 1 }} />}
         {ready && <Corner className="top-3 start-3" letter={mode === "blink" && showB ? "B" : "A"} />}
-        {ready && mode !== "blink" && <Corner className={mode === "down" ? "bottom-3 start-3" : "top-3 end-3"} letter="B" />}
+        {ready && mode !== "blink" && mode !== "changes" && <Corner className={mode === "down" ? "bottom-3 start-3" : "top-3 end-3"} letter="B" />}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-line bg-panel px-3 py-2" role="toolbar" aria-label={tr("Compare")}>
         {MODES.map(([m, label, Icon]) => (
           <button key={m} className={`btn btn-sm ${mode === m ? "border-accent text-accent" : ""}`} aria-pressed={mode === m} onClick={() => setMode(m)}><Icon className="h-4 w-4" /> {label}</button>
         ))}
         {mode === "blend" && <label className="ms-2 flex w-52 items-center gap-2 text-[13px] text-muted">A<input type="range" min={0} max={1} step={0.01} value={amount} onChange={(e) => setAmount(Number(e.target.value))} aria-label={tr("Opacity of B")} className="min-w-0 flex-1 accent-[var(--color-accent)]" />B</label>}
+        {mode === "changes" && (
+          <>
+            <label className="ms-2 flex items-center gap-2 text-[13px] text-muted">{tr("Small changes too")}<input type="range" min={0} max={1} step={0.05} value={fine} onChange={(e) => setFine(Number(e.target.value))} className="w-28 accent-[var(--color-accent)]" /></label>
+            {marked && <span className="text-xs text-muted" data-testid="changed-share" title={tr("Light, shadows and a slightly different angle also count as changes. Line up the pictures first.")}>{tr("{0}% of the picture is different. Yellow is a small change, red a large one.", (marked.share * 100).toFixed(1))}</span>}
+          </>
+        )}
         <span className="mx-1 h-5 w-px bg-line" />
         <button className={`btn btn-sm ${useLine ? "border-accent text-accent" : ""}`} aria-pressed={useLine} disabled={!ready || !!busy || lined?.found === false} onClick={() => void lineUp()} title={tr("Move and stretch B so that it matches A. Works best when both were taken from nearly the same spot")}>
           {busy === "line" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Scan className="h-4 w-4" />}{tr(" Line up")}

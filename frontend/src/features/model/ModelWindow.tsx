@@ -1,16 +1,16 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Box, Download, Grid3x3, Info, Maximize2, Minimize2, Palette, RotateCcw, RotateCw, Rotate3d, X } from "lucide-react";
+import { Box, Download, Grid3x3, Info, Loader2, Maximize2, Minimize2, Palette, RotateCcw, RotateCw, Rotate3d, ScanLine, X } from "lucide-react";
 import { PinButton } from "@/features/pinned/PinButton";
 import { SendToBoard } from "@/features/board/send";
 import { ErrorState, Loading } from "@/components/ui";
-import { api, get } from "@/lib/api";
+import { api, get, post } from "@/lib/api";
 import { caseUrl } from "@/lib/caseSwitch";
-import { formatBytes } from "@/lib/format";
-import { useUi } from "@/lib/stores";
+import { errorMessage, formatBytes } from "@/lib/format";
+import { toast, useUi } from "@/lib/stores";
 import { useWindowGeometry } from "@/lib/useWindowGeometry";
 import type { Motion } from "./ModelCanvas";
-import type { ModelStats, ModelView } from "./scene";
+import type { Light, ModelStats, ModelView } from "./scene";
 import type { ModelInfo } from "./types";
 import { tr, tx } from "@/lib/i18n";
 
@@ -30,6 +30,9 @@ function Frame({ id }: { id: number }) {
   const [stats, setStats] = useState<ModelStats | null>(null);
   const [view, setView] = useState<ModelView>(AS_FILE);
   const [motion, setMotion] = useState<Motion>("still");
+  const [light, setLight] = useState<Light>("even");
+  const [sweep, setSweep] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [resets, setResets] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const close = () => openModel(null);
@@ -53,9 +56,25 @@ function Frame({ id }: { id: number }) {
       /* the library shows a symbol instead; the next opening tries again */
     }
   };
+  const saveObj = async () => {
+    setSaving(true);
+    try {
+      const r = await post<{ name: string }>(`/api/models3d/${id}/obj`);
+      const link = document.createElement("a");
+      link.href = caseUrl(`/api/models3d/exports/${r.name}`);
+      link.download = r.name;
+      link.click();
+      toast.success(tr("Model saved as OBJ"), tr("{0} is in the exports folder too.", r.name));
+    } catch (e) {
+      toast.error(tr("The model could not be saved as OBJ"), errorMessage(e));
+    }
+    setSaving(false);
+  };
   const reset = () => {
     setView(AS_FILE);
     setMotion("still");
+    setLight("even");
+    setSweep(false);
     setResets((n) => n + 1);
   };
   const d = info.data;
@@ -70,6 +89,7 @@ function Frame({ id }: { id: number }) {
         <PinButton kind="evidence" id={id} />
         <SendToBoard type="model" refId={id} />
         <a className="btn btn-sm" href={caseUrl(`/api/evidence/${id}/file?download=true`)} download title={tr("A GLB file opens in Blender, Windows 3D Viewer and most 3D programs")}><Download className="h-3.5 w-3.5" />{tr(" Save copy")}</a>
+        {made && <button className="btn btn-sm" disabled={saving} onClick={() => void saveObj()} title={tr("For programs that do not read GLB. The ZIP holds the shape and its colour picture")}>{saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{tr("Save as OBJ")}</button>}
         <button className="btn btn-sm btn-ghost" onClick={() => { close(); setOpenEvidence(id); }}><Info className="h-3.5 w-3.5" />{tr(" Details")}</button>
         <button className="btn btn-sm btn-ghost" onClick={win.toggleMax} aria-label={win.maxed ? tr("Restore window") : tr("Maximise window")}>{win.maxed ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}</button>
         <button className="btn btn-sm btn-ghost" onClick={close} aria-label={tr("Close 3D model")}><X className="h-4 w-4" /></button>
@@ -79,7 +99,7 @@ function Frame({ id }: { id: number }) {
         <>
           <div className="relative min-h-0 flex-1" data-ready={stats ? "1" : "0"} data-testid="model-stage">
             <Suspense fallback={<Loading label={tr("Starting the 3D view")} />}>
-              <ModelCanvas url={caseUrl(`/api/evidence/${id}/file`)} name={d.name} view={view} motion={motion} resets={resets} onLoad={setStats} onPicture={d.has_thumb ? undefined : (p) => void keepPicture(p)} />
+              <ModelCanvas url={caseUrl(`/api/evidence/${id}/file`)} name={d.name} view={view} motion={motion} light={light} sweep={sweep} resets={resets} onLoad={setStats} onPicture={d.has_thumb ? undefined : (p) => void keepPicture(p)} />
             </Suspense>
             <div className="pointer-events-none absolute top-0 start-0 max-w-[60%] p-5">
               {stats && (
@@ -106,9 +126,18 @@ function Frame({ id }: { id: number }) {
             <Tool label={tr("Reset")} onClick={reset} icon={<RotateCcw className="h-4 w-4" />} />
             <Tool label={tr("Swing")} on={motion === "swing"} onClick={() => setMotion((m) => (m === "swing" ? "still" : "swing"))} icon={<Rotate3d className="h-4 w-4" />} />
             <Tool label={tr("Spin")} on={motion === "spin"} onClick={() => setMotion((m) => (m === "spin" ? "still" : "spin"))} icon={<RotateCw className="h-4 w-4" />} />
+            <Tool label={tr("Light line")} on={sweep} onClick={() => setSweep((v) => !v)} icon={<ScanLine className="h-4 w-4" />} title={tr("A glowing line runs over the model and shows its shape")} />
             <span className="mx-1 h-5 w-px bg-line" />
             <Tool label={tr("Wireframe")} on={!!view.wireframe} onClick={() => setView((v) => ({ ...v, wireframe: !v.wireframe }))} icon={<Grid3x3 className="h-4 w-4" />} />
             <Tool label={tr("Colours")} on={view.materials !== false} onClick={() => setView((v) => ({ ...v, materials: v.materials === false }))} icon={<Palette className="h-4 w-4" />} />
+            <label className="ms-2 flex items-center gap-2 text-[13px] text-muted">{tr("Light")}
+              <select className="input h-7 w-auto py-0 text-[13px]" value={light} onChange={(e) => setLight(e.target.value as Light)} title={tr("Light from one side shows scratches, folds and other small shapes")}>
+                <option value="even">{tr("Even")}</option>
+                <option value="left">{tr("From the left")}</option>
+                <option value="right">{tr("From the right")}</option>
+                <option value="above">{tr("From above")}</option>
+              </select>
+            </label>
             <label className="ms-2 flex min-w-48 flex-1 items-center gap-3 text-[13px] text-muted">
               {tr("See through")}
               <input type="range" min={0} max={0.9} step={0.05} value={1 - (view.opacity ?? 1)} onChange={(e) => setView((v) => ({ ...v, opacity: 1 - Number(e.target.value) }))} className="min-w-0 flex-1 accent-[var(--color-accent)]" />
@@ -123,6 +152,6 @@ function Frame({ id }: { id: number }) {
   );
 }
 
-function Tool({ label, on, onClick, icon }: { label: string; on?: boolean; onClick: () => void; icon: React.ReactNode }) {
-  return <button className={`btn btn-sm ${on ? "border-accent text-accent" : ""}`} aria-pressed={on} onClick={onClick}>{icon} {label}</button>;
+function Tool({ label, on, onClick, icon, title }: { label: string; on?: boolean; onClick: () => void; icon: React.ReactNode; title?: string }) {
+  return <button className={`btn btn-sm ${on ? "border-accent text-accent" : ""}`} aria-pressed={on} onClick={onClick} title={title}>{icon} {label}</button>;
 }

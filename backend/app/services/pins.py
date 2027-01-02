@@ -13,6 +13,7 @@ from app.models import (
     Account,
     AudioResult,
     Evidence,
+    Lookup,
     MapPin,
     Metadata,
     Pinned,
@@ -23,9 +24,10 @@ from app.models import (
     Viewpoint,
 )
 from app.services import analysis, audio_lab
+from app.services.lookup import hub
 
 TABLES: dict[str, Any] = {"evidence": Evidence, "post": Post, "place": MapPin, "audio": AudioResult,
-                          "horizon": Viewpoint, "sun": SunCheck}
+                          "horizon": Viewpoint, "sun": SunCheck, "lookup": Lookup}
 SUN = {"day": "Sun on a day", "times": "Time or date from a shadow", "places": "Places that fit a shadow"}
 CHUNK = 500
 
@@ -89,6 +91,11 @@ def _sun(c: SunCheck) -> dict[str, Any]:
             "lat": i["lat"] if here else None, "lon": i["lon"] if here else None}
 
 
+def _lookup(r: Lookup) -> dict[str, Any]:
+    return {"title": r.target, "type": "lookup", "detail": hub.KIND_NAMES.get(r.kind, r.kind), "thumb": None,
+            "time_utc": None, "lat": None, "lon": None}
+
+
 def describe(ctx: CaseContext, s: Session, pins: list[Pinned]) -> list[dict[str, Any]]:
     """Every pin with what its item says now. An item that was deleted keeps its old name."""
     ids: dict[str, set[int]] = defaultdict(set)
@@ -121,7 +128,8 @@ def describe(ctx: CaseContext, s: Session, pins: list[Pinned]) -> list[dict[str,
         elif p.kind == "audio":
             d = _audio(r, sound.get(r.evidence_id))
         else:
-            plain: dict[str, Any] = {"place": _place, "horizon": _horizon, "sun": _sun}
+            plain: dict[str, Any] = {"place": _place, "horizon": _horizon, "sun": _sun,
+                                     "lookup": _lookup}
             d = plain[p.kind](r)
         out.append({**p.model_dump(exclude={"title"}), **d, "gone": r is None})
     return out

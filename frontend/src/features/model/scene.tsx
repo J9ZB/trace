@@ -7,6 +7,7 @@ import { PLYLoader } from "three/examples/jsm/loaders/PLYLoader.js";
 import { insideFile } from "@/features/board/model";
 import { ask } from "@/lib/api";
 import { tr } from "@/lib/i18n";
+import { drawSweep, type SweepLine } from "./sweep";
 
 /** What the board card and the big 3D window share: reading a model file and drawing it. */
 
@@ -97,8 +98,18 @@ export function dispose(root: THREE.Object3D) {
   });
 }
 
-/** Together about pi on a side that faces you: such a side then shows the colours that are in the file. Needs a `flat` canvas. */
-export function Lights() {
+export type Light = "even" | "left" | "right" | "above";
+const FROM = { left: [-5, 1.5, 1.5], right: [5, 1.5, 1.5], above: [0, 6, 0.8] } as const;
+
+/** Even light is together about pi on a side that faces you: such a side then shows the colours that are in the file.
+ * Light from one side throws the small shapes into relief. Needs a `flat` canvas. */
+export function Lights({ from = "even" }: { from?: Light }) {
+  if (from !== "even") return (
+    <>
+      <ambientLight intensity={0.35} />
+      <directionalLight position={[...FROM[from]]} intensity={4.2} />
+    </>
+  );
   return (
     <>
       <ambientLight intensity={1.7} />
@@ -108,7 +119,7 @@ export function Lights() {
   );
 }
 
-export function Scene({ root, view }: { root: THREE.Object3D; view: ModelView }) {
+export function Scene({ root, view, sweep }: { root: THREE.Object3D; view: ModelView; sweep?: SweepLine }) {
   const invalidate = useThree((s) => s.invalidate);
   const plain = useMemo(() => new THREE.MeshStandardMaterial({ color: CLAY, side: THREE.DoubleSide, roughness: 0.8 }), []);
   useEffect(() => () => plain.dispose(), [plain]);
@@ -126,13 +137,14 @@ export function Scene({ root, view }: { root: THREE.Object3D; view: ModelView })
         mat.opacity = op;
         mat.depthWrite = op >= 1;
         if ("wireframe" in mat) (mat as THREE.MeshStandardMaterial).wireframe = !!view.wireframe;
+        if (sweep) drawSweep(mat, sweep);
         mat.needsUpdate = true;
       }
     });
     invalidate();
     // put the file's own materials back, so clearing up reaches them and their pictures
     return () => kept.forEach((m, mesh) => void (mesh.material = m));
-  }, [root, view.materials, view.opacity, view.wireframe, plain, invalidate]);
+  }, [root, view.materials, view.opacity, view.wireframe, plain, sweep, invalidate]);
   return <primitive object={root} />;
 }
 

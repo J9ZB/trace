@@ -6,6 +6,8 @@ import { tr, tx } from "@/lib/i18n";
 export function TzToggle() {
   const mode = useUi((s) => s.tzMode);
   const setMode = useUi((s) => s.setTzMode);
+  const clock = useUi((s) => s.clock);
+  const setClock = useUi((s) => s.setClock);
   const { data } = useCurrentCase();
   const now = new Date();
   const opts: { mode: TzMode; label: string; zone: string }[] = [
@@ -35,6 +37,9 @@ export function TzToggle() {
           </button>
         ))}
       </div>
+      <button onClick={() => setClock(clock === "24" ? "12" : "24")} title={clock === "24" ? tr("Show times as 7:30 PM") : tr("Show times as 19:30")} data-testid="clock-toggle" className="rounded-md bg-lamp px-2 py-1.5 text-xs font-medium hover:text-fg">
+        {clock === "24" ? tr("24 h") : tr("12 h")}
+      </button>
     </div>
   );
 }

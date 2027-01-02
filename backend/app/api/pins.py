@@ -24,7 +24,7 @@ def _do(fn: Callable[..., Any], *args: Any) -> Any:
 
 
 class PinIn(BaseModel):
-    kind: Literal["evidence", "post", "place", "audio", "horizon", "sun"]
+    kind: Literal["evidence", "post", "place", "audio", "horizon", "sun", "lookup"]
     ref_id: int
     frame: int | None = Field(None, ge=0)
     section_id: int | None = None

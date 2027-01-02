@@ -67,6 +67,34 @@ def test_every_sentence_of_a_report_is_translated():
         assert word in arabic._book()["plurals"], word
 
 
+def test_every_word_of_look_up_is_translated():
+    """Labels, sentences and errors of the sources. Names of services stay as they are."""
+    from app.services.lookup.hub import KIND_NAMES
+    from app.services.lookup.sources import SOURCES
+
+    known = arabic._book()["texts"] | arabic._book()["own"]
+    want = set(KIND_NAMES.values()) | {x for s in SOURCES for x in (s.about, s.sends)}
+    for path in [*(APP / "services" / "lookup").glob("*.py"), APP / "api" / "lookup.py"]:
+        for n in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(n, ast.Call):
+                continue
+            name = ast.unparse(n.func)
+            parts = [k.value for k in n.keywords if k.arg == "say"]
+            if n.args and (name == "Fact" or (name.endswith("Error") and name != "OSError")):
+                parts.append(n.args[0])
+            if name == "HTTPException" and len(n.args) > 1:
+                parts.append(n.args[1])
+            for p in parts:
+                for x in [p.body, p.orelse] if isinstance(p, ast.IfExp) else [p]:
+                    if isinstance(x, ast.Constant) and re.search("[a-z]", str(x.value)):
+                        want.add(str(x.value))
+                    if isinstance(x, ast.JoinedStr):
+                        said = [str(v.value) if isinstance(v, ast.Constant) else "{}" for v in x.values]
+                        want.add("".join(said).replace("{}", "{0}", 1).replace("{}", "{1}", 1))
+    assert len(want) > 200
+    assert sorted(want - set(known)) == []
+
+
 def test_blanks_are_the_same_in_both_languages():
     for key, text in (arabic._book()["texts"] | arabic._book()["own"]).items():
         assert set(arabic.HOLE.findall(key)) == set(arabic.HOLE.findall(text)), key

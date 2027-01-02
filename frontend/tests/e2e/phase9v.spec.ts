@@ -64,6 +64,14 @@ test("phase 9V: a 3D model from one picture", async ({ page }) => {
   await win.getByRole("button", { name: "Reset" }).click();
   await win.getByLabel("See through").fill("0.6");
   await shot(page, "p9v-06-see-through");
+  await win.getByRole("button", { name: "Reset" }).click();
+  await win.getByRole("button", { name: "Light line" }).click();
+  await win.getByRole("combobox", { name: "Light", exact: true }).selectOption({ label: "From the left" });
+  await shot(page, "p9v-06b-light");
+  const obj = page.waitForEvent("download");
+  await win.getByRole("button", { name: "Save as OBJ" }).click();
+  expect((await obj).suggestedFilename()).toMatch(/^model-.*-obj\.zip$/);
+  await win.getByRole("button", { name: "Reset" }).click();
   await win.getByRole("button", { name: "Swing" }).click();
   await expect(win.getByRole("button", { name: "Swing" })).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Escape");
@@ -121,6 +129,13 @@ test("phase 9V: compare two pictures, name the phone, open a reflection, mains m
     await win.getByRole("button", { name }).click();
     await shot(page, `p9v-${file}`);
   }
+  await win.getByRole("button", { name: "Changes", exact: true }).click();
+  await expect(win.getByTestId("changed-share")).toContainText("% of the picture is different");
+  await expect.poll(() => win.getByTestId("changes").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await shot(page, "p9v-27b-changes");
+  const marked = page.waitForEvent("download");
+  await win.getByRole("button", { name: "Save picture" }).click();
+  await (await marked).saveAs(path.join(e2e, "screens", "p9v-27c-changes-saved.png"));
   await win.getByRole("button", { name: "Blink" }).click();
   await win.getByRole("button", { name: "Swap A and B" }).click();
   await expect(stage).toHaveAttribute("data-ready", "1");

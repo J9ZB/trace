@@ -28,7 +28,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { LandmarkButton, CompareButton, Make3dButton, ReverseButton, SunButton, WideButton } from "@/features/evidence/placeButtons";
+import { CodesButton, LandmarkButton, CompareButton, Make3dButton, ReverseButton, SunButton, WideButton } from "@/features/evidence/placeButtons";
 import { reveal } from "@/lib/reveal";
 import { PinButton } from "@/features/pinned/PinButton";
 import { SendToBoard } from "@/features/board/send";
@@ -332,6 +332,7 @@ function ViewerFrame({ target }: { target: ViewerTarget }) {
         <ClueButton top start={{ evidence_id: id, frame: isVideo ? frame : null }} disabled={!ev || playing} />
         <LandmarkButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <ReverseButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
+        <CodesButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <SunButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <CompareButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />
         <Make3dButton id={id} frame={isVideo ? frame : null} disabled={!ev || playing} />

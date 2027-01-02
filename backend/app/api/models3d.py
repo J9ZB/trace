@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import io
+import re
 import threading
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import FileResponse
 from PIL import Image
 from pydantic import BaseModel, Field
 
@@ -15,7 +17,7 @@ from app.api.deps import require_case
 from app.core.case import CaseContext
 from app.core.jobs import JobContext, job_to_dict, manager
 from app.models import Evidence
-from app.services import analysis, maker_files, model_maker, reverse_search
+from app.services import analysis, maker_files, model_maker, model_obj, reverse_search
 from app.services import landmark as lm
 
 router = APIRouter(prefix="/api/models3d", tags=["models3d"])
@@ -98,6 +100,25 @@ def info(evidence_id: int, ctx: CaseContext = Depends(require_case)) -> dict[str
     return {"id": ev.id, "name": ev.original_name, "size": ev.size, "sha256": ev.sha256, "mime": ev.mime, "made": made,
             "source_exists": bool(source and made and source.sha256 == made.get("from_sha256")),
             "has_thumb": analysis.thumb_path(ctx, ev).exists()}
+
+
+@router.post("/{evidence_id}/obj")
+def as_obj(evidence_id: int, ctx: CaseContext = Depends(require_case)) -> dict[str, Any]:
+    """A copy as OBJ in the exports folder."""
+    ev = _ev(ctx, evidence_id)
+    if not model_maker.origin_of(ev):
+        raise HTTPException(400, "Only 3D models that Trace made can be saved as OBJ")
+    try:
+        return model_obj.export(ctx, ev, model_maker.GUESSED)
+    except model_obj.ObjError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.get("/exports/{name}")
+def exported(name: str, ctx: CaseContext = Depends(require_case)) -> FileResponse:
+    if not re.fullmatch(r"model-[\w-]+\.zip", name) or not (ctx.exports / name).is_file():
+        raise HTTPException(404, "This file is not in the exports folder")
+    return FileResponse(ctx.exports / name, filename=name)
 
 
 @router.put("/{evidence_id}/thumb")

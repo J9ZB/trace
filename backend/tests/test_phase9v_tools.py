@@ -85,6 +85,28 @@ def test_what_is_drawn_is_what_was_chosen() -> None:
     assert compare.draw(a, b[:50], "side", 0, None).shape == (100, 200 + 4 + 200, 3)
 
 
+def test_changes_are_marked_where_they_are() -> None:
+    a = poster_wall(1200, 800)
+    b = a.copy()
+    b[300:380, 500:620] = (250, 250, 250) - b[300:380, 500:620] // 2
+    img, share = compare.changes(a, b, 0.5, None)
+    grey = np.ptp(img.astype(int), axis=2) < 3
+    assert img.shape == a.shape
+    assert (~grey[305:375, 505:615]).mean() > 0.8
+    grey[290:390, 490:630] = True
+    assert grey.all()
+    assert 0.5 * 9600 / 960_000 < share < 1.3 * 9600 / 960_000
+    assert (compare.draw(a, b, "changes", 0.5, None) == img).all()
+
+
+def test_a_shift_and_other_light_are_not_changes() -> None:
+    a = poster_wall(1200, 800)
+    b = np.clip(np.roll(a, 1, 1).astype(int) + 12, 0, 255).astype(np.uint8)
+    b = np.clip(b + np.random.default_rng(1).normal(0, 3, b.shape), 0, 255).astype(np.uint8)
+    assert compare.changes(a, b, 0.5, None)[1] < 0.002
+    assert compare.changes(a, a, 1, None)[1] == 0
+
+
 def test_the_saved_picture_lies_where_the_screen_shows_it() -> None:
     a = np.zeros((400, 3200, 3), np.uint8)
     b = np.full((40, 80, 3), 255, np.uint8)  # enlarged ten times, in the middle: from 1200 to 2000

@@ -31,6 +31,7 @@ from app.api import (
     jobs,
     landmark,
     log,
+    lookup,
     models3d,
     objects,
     pins,
@@ -81,7 +82,7 @@ for r in (system.router, cases.router, evidence.router, analysis.router, log.rou
           posts.router, collect.router, session.router, timeline.router, viewer.router, texts.router, objects.router,
           board.router, audio.router, terrain.router, landmark.router,
           browser.router, models3d.router, compare.router, sun.router, practice.router,
-          pins.router, report.router, where.router):
+          pins.router, report.router, where.router, lookup.router):
     app.include_router(r)
 
 

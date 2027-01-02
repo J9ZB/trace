@@ -21,6 +21,7 @@ METHOD = "SIFT points matched with a ratio test, one flat plane fitted with RANS
 WORK_SIDE = 1600  # matching works on a smaller copy
 SHOW_SIDE = 4096
 FEWEST = 12
+CHANGE_SIDE = 1600  # changes are looked for on a smaller copy, which also hides the grain of the camera
 
 
 class CompareError(Exception):
@@ -113,11 +114,48 @@ def _shift(by: float) -> np.ndarray:
     return np.array([[1, 0, by], [0, 1, by], [0, 0, 1.0]])
 
 
+def changes(a: np.ndarray, b: np.ndarray, amount: float,
+            matrix: list[list[float]] | None) -> tuple[np.ndarray, float]:
+    """A in grey with what is different in B on it, from yellow (a little) to red (a lot), and the part of the shared
+    area that is different. ``amount`` (0 to 1) says how small a difference counts. A pixel counts only when it does not
+    fit any of its neighbours in the other picture, so edges that are off by a pixel stay quiet."""
+    h, w = a.shape[:2]
+    k = min(1.0, CHANGE_SIDE / max(h, w))
+    sw, sh = max(1, round(w * k)), max(1, round(h * k))
+    small = cv2.resize(a, (sw, sh), interpolation=cv2.INTER_AREA) if k < 1 else a
+    over = _fit(b, sw, sh, matrix)
+    there = _fit(np.full((*b.shape[:2], 1), 255, np.uint8), sw, sh, matrix) > 250
+    x, y = (cv2.GaussianBlur(p, (3, 3), 0).astype(np.int16) for p in (small, over))
+    if there.any():  # one picture a bit lighter all over is not a change
+        y += np.round(np.median(x[there], 0) - np.median(y[there], 0)).astype(np.int16)
+    near = np.ones((3, 3), np.uint8)
+    off = np.zeros((sh, sw), np.int16)
+    for p, q in ((x, y), (y, x)):
+        off = np.maximum(off, np.maximum(p - cv2.dilate(q, near), cv2.erode(q, near) - p).max(2))
+    off[~there] = 0
+    least = 6 + 60 * (1 - amount)
+    hit = cv2.morphologyEx((off > least).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    n, spots, stats, _ = cv2.connectedComponentsWithStats(hit, connectivity=8)
+    big = stats[:, cv2.CC_STAT_AREA] >= 6  # single dots are noise
+    big[0] = False
+    mask = big[spots] if n > 1 else np.zeros_like(there)
+    far: np.ndarray = cv2.dilate(off, np.ones((5, 5), np.uint8)).astype(np.float32)
+    strong = np.clip((far - least) / 90, 0, 1).astype(np.float32)
+    share = int(np.count_nonzero(mask)) / max(1, int(np.count_nonzero(there)))
+    cover = cv2.resize(mask.astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR)[..., None]
+    red = cv2.resize(strong, (w, h), interpolation=cv2.INTER_LINEAR)[..., None]
+    grey = np.repeat(a.mean(2, keepdims=True, dtype=np.float32), 3, 2) * 0.6
+    paint = np.array([255, 205, 0], np.float32) * (1 - red) + np.array([255, 40, 20], np.float32) * red
+    return np.clip(grey * (1 - 0.8 * cover) + paint * 0.8 * cover, 0, 255).astype(np.uint8), share
+
+
 def draw(a: np.ndarray, b: np.ndarray, mode: str, amount: float, matrix: list[list[float]] | None) -> np.ndarray:
     h, w = a.shape[:2]
     over = _fit(b, w, h, matrix)
     if mode == "side":
         return np.hstack([a, np.full((h, max(4, w // 150), 3), 255, np.uint8), over])
+    if mode == "changes":
+        return changes(a, b, amount, matrix)[0]
     if mode == "difference":
         return cv2.absdiff(a, over)
     if mode == "blend":

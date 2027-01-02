@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import base64
+import io
 import re
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse, Response
+from PIL import Image
 from pydantic import BaseModel, Field
 
 from app.api.deps import require_case
@@ -43,17 +46,40 @@ def line_up(body: Pair, ctx: CaseContext = Depends(require_case)) -> dict[str, A
         raise HTTPException(422, str(exc)) from exc
 
 
-class ExportIn(Pair):
-    mode: Literal["across", "down", "side", "blend", "difference"]
+class Laid(Pair):
     amount: float = Field(0.5, ge=0, le=1)
     matrix: list[list[float]] | None = None
 
 
-@router.post("/export")
-def export(body: ExportIn, ctx: CaseContext = Depends(require_case)) -> dict[str, Any]:
-    m = body.matrix
+class ExportIn(Laid):
+    mode: Literal["across", "down", "side", "blend", "difference", "changes"]
+
+
+def _matrix(m: list[list[float]] | None) -> list[list[float]] | None:
     if m is not None and (len(m) != 3 or any(len(r) != 3 or any(abs(v) > 1e6 or v != v for v in r) for r in m)):
         raise HTTPException(422, "The matrix must be 3 by 3")
+    return m
+
+
+@router.post("/changes")
+def changes(body: Laid, ctx: CaseContext = Depends(require_case)) -> dict[str, Any]:
+    """What is different in B, marked on A, in a size for the screen."""
+    m = _matrix(body.matrix)
+    try:
+        a, b = (compare.picture(ctx, *p)[1] for p in ((body.a, body.a_frame), (body.b, body.b_frame)))
+    except compare.CompareError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if max(a.shape[:2]) > compare.CHANGE_SIDE:
+        a = enhance.thumbnail(a, compare.CHANGE_SIDE)
+    img, share = compare.changes(a, b, body.amount, m)
+    out = io.BytesIO()
+    Image.fromarray(img).save(out, "JPEG", quality=92)
+    return {"picture": "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode(), "share": round(share, 4)}
+
+
+@router.post("/export")
+def export(body: ExportIn, ctx: CaseContext = Depends(require_case)) -> dict[str, Any]:
+    m = _matrix(body.matrix)
     try:
         return compare.export(ctx, (body.a, body.a_frame), (body.b, body.b_frame), body.mode, body.amount, m)
     except compare.CompareError as exc:

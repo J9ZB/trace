@@ -21,6 +21,7 @@ research. Your files stay on your PC. English and Arabic.
 | **Read a shadow.** Get the time, the date or the possible places from the sun. | ![Sun and shadow](docs/pictures/sun.png) |
 | **Listen with your eyes.** Spectrogram, noise filters, cuts, and the 50 or 60 Hz hum of the mains. | ![Audio](docs/pictures/audio.png) |
 | **Make it 3D.** Turn one photo into a 3D model on your own graphics card. The sides you cannot see are guessed. | ![3D model](docs/pictures/model.png) |
+| **Look it up.** Type an email, a username, a website, a phone number, a plane or a ship. Trace asks the free public sources for you and puts the answers on one page. | ![Look up](docs/pictures/lookup.png) |
 | **Put it together.** Connect photos, posts, places and notes on a board, then make a report. | ![Board](docs/pictures/board.png) |
 
 Also in it:
@@ -32,6 +33,7 @@ Also in it:
 - Satellite map with pins, distances, areas and photos
 - Search for things that stand near each other, weather and satellite picture of a past day
 - A 3D model from one photo, made on your own graphics card
+- Coordinates, checksums, QR codes, mail headers and more, worked out without internet
 - A browser that saves pages with date, address and checksum
 - A timeline, a report as PDF, and a log of everything that was done
 - A practice screen for [Sofia Santos's OSINT exercises](https://gralhix.com/list-of-osint-exercises/) that keeps your clues and checks how far off you were

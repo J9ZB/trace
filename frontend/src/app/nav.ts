@@ -1,4 +1,4 @@
-import { AudioWaveform, ChartColumn, CircleHelp, Clock, Earth, FileText, FolderInput, FolderOpen, Globe, House, Images, type LucideIcon, Lightbulb, MapPin, Mountain, Network, ScanSearch, ScrollText, Settings, Sun } from "lucide-react";
+import { AudioWaveform, ChartColumn, CircleHelp, Clock, Earth, FileText, FolderInput, FolderOpen, Globe, House, Images, type LucideIcon, Lightbulb, MapPin, Mountain, Network, ScanSearch, ScrollText, Search, Settings, Sun } from "lucide-react";
 import { tr } from "@/lib/i18n";
 
 export interface NavItem {
@@ -44,6 +44,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: tr("Work"),
     items: [
+      { path: "/lookup", label: tr("Look up"), icon: Search, description: tr("Email, username, website, phone, plane, ship and more") },
       { path: "/board", label: tr("Board"), icon: Network, description: tr("Connect people, posts, photos and maps") },
       { path: "/timeline", label: tr("Timeline"), icon: Clock, description: tr("Photos, posts and events in order of time") },
       { path: "/browser", label: tr("Browser"), icon: Globe, description: tr("Browse the web, highlight text and save pages") },

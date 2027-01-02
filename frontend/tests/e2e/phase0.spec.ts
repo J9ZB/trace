@@ -77,11 +77,11 @@ test("phase 0 click-through: workspace → drop and paste → project → import
   await shot(page, "02b-home-with-files");
 
   // the big box: coordinates go to the map, plain words say what to do
-  await page.getByLabel("Link, coordinates or place name").fill("the old harbour");
+  await page.getByLabel("Link, place, coordinates, email, username or phone number").fill("the old harbour");
   await page.getByTestId("current-case").getByRole("button", { name: "Open", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("knows no place called");
   consoleErrors.splice(0); // the map search says no to plain words, on purpose
-  await page.getByLabel("Link, coordinates or place name").fill("25.2875, 51.5333");
+  await page.getByLabel("Link, place, coordinates, email, username or phone number").fill("25.2875, 51.5333");
   await page.getByTestId("current-case").getByRole("button", { name: "Open", exact: true }).click();
   await expect(page).toHaveURL(/\/landmark/);
   await expect(page.getByTestId("found-card")).toContainText("25.287500, 51.533300");

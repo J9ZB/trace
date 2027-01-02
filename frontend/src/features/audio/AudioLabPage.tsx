@@ -688,12 +688,13 @@ function Lab({ item, items, schema, onOpen, sound, reload }: DeskProps & { sound
 const NO_STEPS: Step[] = [];
 const Dot = ({ c }: { c: string }): ReactNode => <span className="mx-1 inline-block h-2 w-2 rounded-full" style={{ background: c }} />;
 
-const drawable = (r: Result) => r.result.found && ["harmonics", "resampling", "edits"].includes(r.kind);
+const drawable = (r: Result) => r.result.found && ["harmonics", "resampling", "edits", "enf"].includes(r.kind);
 
 function overlayOf(r: Result | undefined): { marks?: { t: number; label: string }[]; lines?: { f: number; label: string }[] } {
   if (!r || !drawable(r)) return {};
   if (r.kind === "edits") return { marks: r.result.candidates.map((c: { t: number; confidence: string }) => ({ t: c.t, label: `${c.t.toFixed(2)} s, ${c.confidence}` })) };
   if (r.kind === "resampling") return { lines: [{ f: r.result.cutoff_hz, label: tr("ends at {0} kHz", (r.result.cutoff_hz / 1000).toFixed(2)) }] };
+  if (r.kind === "enf") return { lines: r.result.harmonics.filter((h: { share: number }) => h.share >= 0.2).map((h: { freq: number }) => ({ f: h.freq, label: tr("Mains hum {0} Hz", h.freq) })) };
   return { lines: r.result.partials.map((p: { n: number; freq: number }) => ({ f: p.freq, label: tr("{0}: {1} Hz", p.n, p.freq.toFixed(1)) })) };
 }
 

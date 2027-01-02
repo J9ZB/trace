@@ -7,7 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const e2e = path.resolve(__dirname, "..", "..", ".e2e", process.env.TRACE_E2E_SLOT ?? "");
 const file = (n: string) => path.join(e2e, "fixtures", "phase1", n);
 const FILES = ["gps_riyadh.jpg", "gps_lima.jpg", "hum_50hz.wav", "video_a.mp4"];
-const SCREENS = ["cases", "collect", "library", "analysis", "texts", "objects", "audio", "landmark", "where", "terrain", "sun", "board", "timeline", "browser", "practice", "session", "log", "settings", "help"];
+const SCREENS = ["cases", "collect", "library", "analysis", "texts", "objects", "audio", "landmark", "where", "terrain", "sun", "board", "timeline", "browser", "practice", "lookup", "session", "log", "settings", "help"];
 /** names that are the same in every language: products, formats, units, keys, and the files of this test */
 const NAMES = new RegExp([
   "Trace\\w*", "English", "Python", "FFmpeg", "FFprobe", "ExifTool", "Tesseract", "Chromium", "yt-dlp", "WebView2?", "React Flow( attribution)?", "MapLibre", "Leaflet", "OpenStreetMap",

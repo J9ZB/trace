@@ -4,6 +4,8 @@ import type { Lane, Mode, Prepared } from "./types";
 import { caseUrl } from "@/lib/caseSwitch";
 import { plural } from "@/lib/format";
 import { tr, tx } from "@/lib/i18n";
+import { useUi } from "@/lib/stores";
+import { clockText } from "@/lib/time";
 
 // ---------------------------------------------------------------- geometry
 
@@ -132,6 +134,7 @@ export const TimelineCanvas = forwardRef<TimelineHandle, Props>(function Timelin
 ) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const clock = useUi((s) => s.clock);
   const [width, setWidth] = useState(800);
   const [tip, setTip] = useState<{ x: number; y: number; laid: Laid } | null>(null);
 
@@ -269,7 +272,7 @@ export const TimelineCanvas = forwardRef<TimelineHandle, Props>(function Timelin
     invalidate();
   }, [items, extent, width, low, fit, invalidate]);
 
-  useEffect(invalidate, [mode, zone, selected, until, invalidate]);
+  useEffect(invalidate, [mode, zone, clock, selected, until, invalidate]);
 
   // size
   useEffect(() => {
@@ -492,7 +495,14 @@ export const TimelineCanvas = forwardRef<TimelineHandle, Props>(function Timelin
         ctx.closePath();
         ctx.fill();
         ctx.font = `600 10px ${FONT}`;
-        ctx.fillText("until", x + 9, AXIS_H - 9);
+        const w = wall(u, z);
+        const label = tr("Until {0}", clockText(w.h, w.mi));
+        const wide = ctx.measureText(label).width;
+        ctx.fillStyle = P.panel;
+        const at = x + 9 + wide > LABEL_W + iw ? x - 9 - wide : x + 9;
+        ctx.fillRect(at - 3, AXIS_H - 20, wide + 6, 14);
+        ctx.fillStyle = P.warn;
+        ctx.fillText(label, at, AXIS_H - 9);
       }
     }
 
@@ -807,7 +817,7 @@ function drawPost(ctx: CanvasRenderingContext2D, P: Palette, l: Laid, x: number,
   ctx.textBaseline = "alphabetic";
   ctx.font = `10px ${MONO}`;
   ctx.fillStyle = P.muted;
-  const head = `${String(w.h).padStart(2, "0")}:${String(w.mi).padStart(2, "0")}  ${it.account ? `@${it.account.handle}` : it.platform ?? ""}`;
+  const head = `${clockText(w.h, w.mi)}  ${it.account ? `@${it.account.handle}` : it.platform ?? ""}`;
   ctx.fillText(head.length > 26 ? `${head.slice(0, 25)}…` : head, x + 8, y + 13);
   if (it.has_text) badge(ctx, P, x + l.w - 20, y + 3, "T", P.lineStrong, P.fg);
   let c = cache.get(it.key);
@@ -862,7 +872,7 @@ function drawEvent(ctx: CanvasRenderingContext2D, P: Palette, l: Laid, x: number
 function fmt(t: number, zone: string) {
   const w = wall(t, zone);
   const p = (n: number) => String(n).padStart(2, "0");
-  return `${w.y}-${p(w.mo + 1)}-${p(w.d)} ${p(w.h)}:${p(w.mi)}:${p(w.s)}`;
+  return `${w.y}-${p(w.mo + 1)}-${p(w.d)} ${clockText(w.h, w.mi, w.s)}`;
 }
 
 function Tooltip({ tip, zone, mode, width }: { tip: { x: number; y: number; laid: Laid }; zone: string; mode: Mode; width: number }) {

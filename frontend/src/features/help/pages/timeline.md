@@ -8,4 +8,4 @@ When things were taken, when they were posted and what else happened.
 
 ## Timezones
 
-The clock in the bar below switches between UTC, the zone of the project and the zone of this PC. A camera time without a zone is read in the zone of the project, and the item says so.
+The clock in the bar below switches between UTC, the zone of the project and the zone of this PC. A camera time without a zone is read in the zone of the project, and the item says so. The button next to it switches between 19:30 and 7:30 PM everywhere.

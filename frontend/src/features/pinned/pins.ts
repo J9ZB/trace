@@ -5,7 +5,7 @@ import { useUi } from "@/lib/stores";
 import { tr } from "@/lib/i18n";
 import { serverText } from "@/lib/serverText";
 
-export type PinKind = "evidence" | "post" | "place" | "audio" | "horizon" | "sun";
+export type PinKind = "evidence" | "post" | "place" | "audio" | "horizon" | "sun" | "lookup";
 
 export interface PinnedItem {
   id: number;
@@ -53,6 +53,7 @@ export const TYPE_NAME: Record<string, string> = {
   place: tr("Places"),
   horizon: tr("Horizons"),
   sun: tr("Sun checks"),
+  lookup: tr("Look-ups"),
 };
 
 /** A sound file and a result measured on it are both "audio" to the server. */
@@ -129,6 +130,7 @@ export function openPin(p: PinnedItem, navigate: (to: string) => void): void {
     place: `/landmark?map=${p.map_id}&pin=${p.ref_id}`,
     horizon: `/terrain?viewpoint=${p.ref_id}`,
     sun: `/sun?check=${p.ref_id}`,
+    lookup: `/lookup?id=${p.ref_id}`,
   }[p.kind]);
 }
 
