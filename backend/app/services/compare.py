@@ -135,6 +135,7 @@ def changes(a: np.ndarray, b: np.ndarray, amount: float,
     off[~there] = 0
     least = 6 + 60 * (1 - amount)
     hit = cv2.morphologyEx((off > least).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    spots: Any  # the type labels of OpenCV and NumPy disagree here
     n, spots, stats, _ = cv2.connectedComponentsWithStats(hit, connectivity=8)
     big = stats[:, cv2.CC_STAT_AREA] >= 6  # single dots are noise
     big[0] = False

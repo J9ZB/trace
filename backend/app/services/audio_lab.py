@@ -595,7 +595,7 @@ def _clean_annotation(data: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(pts, list) or not 1 <= len(pts) <= 5000:
         raise AudioError("A drawing needs between 1 and 5000 points")
     try:
-        arr = np.array(pts, dtype=np.float64)
+        arr: np.ndarray[Any, Any] = np.array(pts, dtype=np.float64)
     except (TypeError, ValueError) as exc:
         raise AudioError("The points of the drawing are not numbers") from exc
     if arr.ndim != 2 or arr.shape[1] != 2 or not np.isfinite(arr).all() or arr.min() < 0:
