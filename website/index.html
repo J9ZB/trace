@@ -14,7 +14,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://traceosint.app/">
 <link rel="icon" href="/trace.svg" type="image/svg+xml">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Trace", "description": "A free Windows app that helps you find out where and when a photo, video or sound was made. It runs on your own PC, with no account.", "applicationCategory": "MultimediaApplication", "operatingSystem": "Windows 10, Windows 11", "softwareVersion": "1.0.1", "url": "https://traceosint.app/", "image": "https://traceosint.app/img/share.jpg", "downloadUrl": "https://github.com/J9ZB/trace/releases/latest/download/Trace-setup.exe", "license": "https://github.com/J9ZB/trace/blob/main/LICENSE", "sameAs": ["https://github.com/J9ZB/trace", "https://www.instagram.com/traceosint.app/"], "author": {"@type": "Person", "name": "~rax"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Trace", "description": "A free Windows app that helps you find out where and when a photo, video or sound was made. It runs on your own PC, with no account.", "applicationCategory": "MultimediaApplication", "operatingSystem": "Windows 10, Windows 11", "softwareVersion": "1.1.0", "url": "https://traceosint.app/", "image": "https://traceosint.app/img/share.jpg", "downloadUrl": "https://github.com/J9ZB/trace/releases/latest/download/Trace-setup.exe", "license": "https://github.com/J9ZB/trace/blob/main/LICENSE", "sameAs": ["https://github.com/J9ZB/trace", "https://www.instagram.com/traceosint.app/"], "author": {"@type": "Person", "name": "~rax"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -61,6 +61,7 @@
     <button type="button" role="tab" id="tab-terrain" aria-controls="shot-terrain" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="/icons.svg#mountain-snow"></use></svg>Hills</button>
     <button type="button" role="tab" id="tab-audio" aria-controls="shot-audio" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="/icons.svg#audio-lines"></use></svg>Sound</button>
     <button type="button" role="tab" id="tab-board" aria-controls="shot-board" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="/icons.svg#waypoints"></use></svg>Board</button>
+    <button type="button" role="tab" id="tab-lookup" aria-controls="shot-lookup" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="/icons.svg#search"></use></svg>Look up</button>
   </div>
   <div class="shots">
     <figure role="tabpanel" id="shot-home" aria-labelledby="tab-home">
@@ -90,6 +91,10 @@
     <figure role="tabpanel" id="shot-board" aria-labelledby="tab-board" hidden>
       <img class="at-board" src="/img/screen-board.webp" width="1440" height="900" loading="lazy" alt="The board: a note and four pictures laid out on a dark canvas.">
       <figcaption>Put photos, places and notes on one board, connect them, and save it all as a PDF report.</figcaption>
+    </figure>
+    <figure role="tabpanel" id="shot-lookup" aria-labelledby="tab-lookup" hidden>
+      <img class="at-lookup" src="/img/screen-lookup.webp" width="1440" height="900" loading="lazy" alt="The look up screen: a made-up email address with the public profile, encryption key and mail setup that belong to it.">
+      <figcaption>Type an email, a username, a website, a plane or a ship. Trace asks the free public sources and puts the answers on one page. The person in this picture is made up.</figcaption>
     </figure>
   </div>
 </section>
@@ -166,7 +171,7 @@
       <ul>
         <li><svg class="ico" aria-hidden="true"><use href="/icons.svg#wand-sparkles"></use></svg><p><strong>Photo and video viewer</strong> Sharpen, crop, flatten a reflection, read single frames.</p></li>
         <li><svg class="ico" aria-hidden="true"><use href="/icons.svg#file-search"></use></svg><p><strong>Metadata</strong> Camera, date and location of many files at once.</p></li>
-        <li><svg class="ico" aria-hidden="true"><use href="/icons.svg#layers"></use></svg><p><strong>Compare pictures</strong> Slide, blend or blink between two pictures.</p></li>
+        <li><svg class="ico" aria-hidden="true"><use href="/icons.svg#layers"></use></svg><p><strong>Compare pictures</strong> Slide, blend or blink between two pictures, or colour what changed.</p></li>
         <li><svg class="ico" aria-hidden="true"><use href="/icons.svg#scan-eye"></use></svg><p><strong>Editing checks</strong> Hints that a photo was changed.</p></li>
         <li><svg class="ico" aria-hidden="true"><use href="/icons.svg#images"></use></svg><p><strong>Wide picture</strong> Joins the frames of a turning video into one view.</p></li>
         <li><svg class="ico" aria-hidden="true"><use href="/icons.svg#box"></use></svg><p><strong>Photo to 3D</strong> Builds a model from one photo.</p></li>
@@ -186,6 +191,7 @@
     <div>
       <h3>Search and listen</h3>
       <ul>
+        <li><svg class="ico" aria-hidden="true"><use href="/icons.svg#search"></use></svg><p><strong>Look up</strong> An email, username, website, phone number, plane, ship and more, in 38 free sources.</p></li>
         <li><svg class="ico" aria-hidden="true"><use href="/icons.svg#scan-search"></use></svg><p><strong>Reverse image search</strong> Google Lens, Yandex, Bing and TinEye.</p></li>
         <li><svg class="ico" aria-hidden="true"><use href="/icons.svg#text-search"></use></svg><p><strong>Text search</strong> Finds words inside pictures and videos.</p></li>
         <li><svg class="ico" aria-hidden="true"><use href="/icons.svg#images"></use></svg><p><strong>Object search</strong> People, cars, animals and 77 other kinds.</p></li>
@@ -224,6 +230,7 @@
           <tr><th scope="row">Maps and hills</th><td>The area you look at</td></tr>
           <tr><th scope="row">Place search</th><td>The name you type</td></tr>
           <tr><th scope="row">Reverse search</th><td>The picture you choose to search with</td></tr>
+          <tr><th scope="row">Look up</th><td>What you typed, to the sources you see first</td></tr>
           <tr><th scope="row">Browser</th><td>A normal visit, without your logins</td></tr>
           <tr><th scope="row">3D setup</th><td>One download</td></tr>
         </tbody>
@@ -252,7 +259,7 @@
     <details><summary>Is it really free?<svg class="ico" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></summary><p>Yes. There is no paid version, no ads and no account. The code is public under the AGPL-3.0 licence.</p></details>
     <details><summary>Why does Windows warn me?<svg class="ico" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></summary><p>Signing a program costs money every year, and Trace isn't signed. Windows shows a blue warning for programs like that. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. The code is on GitHub if you want to check it first.</p></details>
     <details><summary>How sure are the results?<svg class="ico" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></summary><p>They are hints. Trace shows how it got to each one and how sure it is. A sign can be misread and a photo can be staged, so check anything important a second way.</p></details>
-    <details><summary>Can it find a person from a photo?<svg class="ico" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></summary><p>No. Trace has no face recognition, and it doesn't collect accounts or posts.</p></details>
+    <details><summary>Can it find a person from a photo?<svg class="ico" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></summary><p>No. Trace has no face recognition. Look up can tell you that a username exists on a website, but not who it belongs to, and it doesn't collect posts.</p></details>
     <details><summary>What do I need for 3D models?<svg class="ico" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></summary><p>A graphics card with at least 4 GB of memory, better 8 GB. Open a photo and press Make 3D. The first time, Trace asks to download the 3D maker, about 7 GB. Press Download and it shows how long is left. After that it works without internet. It was tested on NVIDIA. Everything else works without a graphics card.</p></details>
     <details><summary>Is there a version for Mac or phones?<svg class="ico" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></summary><p>No, only for Windows 10 and 11.</p></details>
     <details><summary>Does it speak Arabic?<svg class="ico" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></summary><p>Yes, it does lol. You can switch the whole app to Arabic in the settings, and it turns right to left.</p></details>

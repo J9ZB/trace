@@ -219,6 +219,7 @@ footer { position: relative; overflow: hidden; isolation: isolate; background: #
   .shots .at-terrain { object-position: 82% 0; }
   .shots .at-audio { object-position: 100% 0; }
   .shots .at-board { object-position: 52% 0; }
+  .shots .at-lookup { object-position: 30% 0; }
   .shots figcaption { padding: 1.1rem var(--side) 1.3rem; font-size: 1.1rem; min-height: 9rem; }
   .groups { columns: 1; }
   .foot { grid-template-columns: 1fr 1fr; }

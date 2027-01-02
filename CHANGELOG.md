@@ -1,6 +1,6 @@
 # Changes
 
-## 1.1.0, not released yet
+## 1.1.0, 2 January 2027
 
 - **Look up:** one box for an email, username, website, IP address, phone number, company, aircraft, ship, VIN, bank number, crypto address, file hash or place. It shows who will be asked before anything is sent, and keeps every answer with time and checksum
 - Converters that work without internet: coordinates, checksums, decoding, QR and barcodes in a picture, mail headers, search queries
